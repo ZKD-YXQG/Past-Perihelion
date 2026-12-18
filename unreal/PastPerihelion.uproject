@@ -1,0 +1,5 @@
+{
+  "FileVersion": 3, "EngineAssociation": "5.8", "Category": "Games",
+  "Description": "Past Perihelion | First Light: original first-person ship-repair slice",
+  "Plugins":[{"Name":"ProceduralMeshComponent","Enabled":true}], "Modules": [ {"Name":"PastPerihelion","Type":"Runtime","LoadingPhase":"Default"} ]
+}

@@ -1,0 +1,16 @@
+Binaries/
+BuildOutput/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.suo
+BuildFirstLight-r2/
+*.log
+*.zip
+*.sha256
+*.pid
+Checks/
+Build/
+*.blend1

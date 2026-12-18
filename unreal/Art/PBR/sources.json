@@ -1,0 +1,32 @@
+[
+  {
+    "name": "snow_03_Diffuse",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_03/snow_03_diff_2k.jpg",
+    "md5": "ca00d0c9f972fb13531964ac1a9c1186"
+  },
+  {
+    "name": "snow_03_nor_dx",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_03/snow_03_nor_dx_2k.jpg",
+    "md5": "c3a4fb94ba14f7215aee3931d8eb33a1"
+  },
+  {
+    "name": "snow_03_arm",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/snow_03/snow_03_arm_2k.jpg",
+    "md5": "abbb04fd322461b04cb976e1264d80d2"
+  },
+  {
+    "name": "metal_plate_02_Diffuse",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_diff_2k.jpg",
+    "md5": "519b43cf88b4b6ea74bd259e976f2170"
+  },
+  {
+    "name": "metal_plate_02_nor_dx",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_nor_dx_2k.jpg",
+    "md5": "246271985ad08dcf2a54fbdce24af517"
+  },
+  {
+    "name": "metal_plate_02_arm",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/metal_plate_02/metal_plate_02_arm_2k.jpg",
+    "md5": "4034385b453f33877eb7619bb834a8ea"
+  }
+]

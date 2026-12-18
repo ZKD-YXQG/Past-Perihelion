@@ -1,0 +1,131 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "RepairLoop.h"
+#include "PPShip.generated.h"
+
+class UStaticMesh;
+class UMaterialInterface;
+class UStaticMeshComponent;
+class UPointLightComponent;
+class UCameraComponent;
+class USceneComponent;
+
+UCLASS()
+class PASTPERIHELION_API APPShip : public AActor {
+    GENERATED_BODY()
+public:
+    APPShip();
+    virtual void BeginPlay() override;
+    virtual void Tick(float Delta) override;
+    int32 Target(const FVector& Eye,const FVector& Aim) const;
+    const TCHAR* Objective() const;
+    const TCHAR* Hint(int32 Id) const;
+    void StopUse();
+    void BeginUse(int32 Id);
+    void UpdateUse(int32 Id,float Delta);
+    void CheckCrossing(const FVector& Position);
+    ERepairStage Stage() const {return Loop.Stage;}
+    float Progress() const {return Work;}
+    bool bLinked=false;
+    void CycleAirlock();
+    bool bAirlock=false;
+    bool bOutside=false;
+    bool bSurveyed=false;
+    static double Height(double X,double Y);
+    static FVector Beacon(){return FVector(-1320,-2310,Height(-1320,-2310)+62);}
+    float RangeToDoor(FVector P) const {return FVector::Dist2D(P,Position(1225,-370,0));}
+    FString Message;
+    float MessageUntil = 0;
+    FVector Position(double X,double Y,double Z) const {return GetActorLocation()+FVector(X,Y,Z);}
+private:
+    FRepairLoop Loop;
+    UPROPERTY() TObjectPtr<UStaticMesh> Cube;
+    UPROPERTY() TObjectPtr<UStaticMesh> Sphere;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Surface;
+    UPROPERTY() TObjectPtr<UMaterialInterface> WallMaterial;
+    UPROPERTY() TObjectPtr<UMaterialInterface> FloorMaterial;
+    UPROPERTY() TObjectPtr<UMaterialInterface> RockMaterial;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Hatch;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> GeneratorTarget;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> HatchTarget;
+    UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> BusLamps;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Strips;
+    UStaticMeshComponent* Shape(UStaticMesh* Mesh,FVector P,FVector Dimensions,FLinearColor Color,bool Solid=false);
+    UPointLightComponent* Lamp(FVector P,FLinearColor Color,float Power,float Reach);
+    void Tint(UStaticMeshComponent* Part,FLinearColor Color);
+    void Effects();
+    void BuildPods();
+    void BuildSurface();
+    void BuildWreck();
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> OuterDoor;
+    UPROPERTY() TObjectPtr<USceneComponent> Firmament;
+    float OuterLift=0;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Alloy;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Snow;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Glow;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Sky;
+    void BuildGiant();
+    void Announce(const TCHAR* Text);
+    int32 Working = 0;
+    float Work = 0;
+    float DoorLift = 0;
+};
+
+UCLASS()
+class PASTPERIHELION_API APPPilot : public ACharacter {
+    GENERATED_BODY()
+public:
+    APPPilot();
+    virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+    virtual void Tick(float Delta) override;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
+    int32 AimTarget() const;
+    APPShip* Ship() const;
+    enum class EWake : uint8 { Waiting, Male, Female };
+    EWake Wake=EWake::Waiting;
+    bool bClearView=false;
+    bool bScanning=false;
+    UPROPERTY() TObjectPtr<ACharacter> Rover;
+    FVector ViewPosition() const {return Rover?Rover->GetActorLocation():GetActorLocation();}
+    void Tool();
+    void StopTool();
+    void ToggleView();
+    void Answer();
+    void WakeMale(); void WakeFemale();
+    void Choose(EWake Who);
+private:
+    void Forward(float V); void Strafe(float V); void Turn(float V); void Look(float V);
+    void PressUse(); void ReleaseUse(); void Replay();
+    bool bHeld=false;
+#if !UE_BUILD_SHIPPING
+    void VerifyTick(float Delta); int32 VerifyPhase=0; float VerifyClock=0;
+#endif
+};
+
+UCLASS()
+class PASTPERIHELION_API APPHud : public AHUD {
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
+};
+
+UCLASS()
+class PASTPERIHELION_API APPGameMode : public AGameModeBase {
+    GENERATED_BODY()
+public:
+    APPGameMode();
+    virtual void InitGame(const FString& MapName,const FString& Options,FString& ErrorMessage) override;
+    virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+    UPROPERTY() TObjectPtr<APPShip> Ship;
+    UPROPERTY() TObjectPtr<AActor> Dock;
+};
+
+
+
+
+
+
+

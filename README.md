@@ -4,9 +4,9 @@
 
 ## 简体中文
 
-《近日点之后》源自「动态太阳系」，是一款开源太空探索游戏的原型。故事从一艘破损的飞船开始：你一点点修好它，踏上寻找失散爱人的旅程，逐渐揭开人类毁灭的真相。**这是暂定的游戏方向，尚未完整实现。**
+星舰坠毁在气态巨星的冰封卫星上。三名幸存者分散在损毁的舱段，你要恢复电力、穿过冰原并寻找飞行记录器。当前开发集中在 [虚幻引擎 5.8 独立工程](unreal/)。[下载发布版本](https://github.com/ZKD-YXQG/Past-Perihelion/releases)。
 
-### 现在可以体验什么
+### 早期原型（网页端暂停开发）
 
 - **离线 2D 太阳系观览**：下载仓库，用浏览器打开 [`web/index.html`](web/index.html)，无需账号或服务器。拖动平移，滚轮或滑块缩放；触屏支持轻点选中和双指缩放。点击天体查看简介，也可以暂停或调速。轨道和比例仅作示意，天体资料为内置历史快照。轨道按实际帧间隔推进，切回页面时不会补算后台经过的时间。
 - **3D 轨道预览**：新建一个团结引擎 2022.3 或 Unity 2022.3 空项目，把 [`SolarOrbitPreview.cs`](tuanjie/Assets/Scripts/SolarOrbitPreview.cs)、[`SmokeOrbit.cs`](tuanjie/Assets/Scripts/SmokeOrbit.cs) 和 [`SmokeSpin.cs`](tuanjie/Assets/Scripts/SmokeSpin.cs) 复制到 `Assets`。新建场景，给空物体挂上 `SolarOrbitPreview`，点击 Play。预览使用引擎基础球体生成太阳和八颗行星，不依赖原场景或美术。
@@ -19,11 +19,11 @@
 
 ### 发布范围与许可
 
-本仓库的公开源码采用 [GNU GPL v3.0](LICENSE)（GPL-3.0-only）。不分发引擎、完整编辑器工程、第三方字体和贴图、私有配置、调试截图、签名资料或 APK/HAP 安装包。这里发布的是观览与技术原型，不是完整版游戏。
+网页、团结引擎及其测试沿用 [GPL-3.0-only](LICENSE)。虚幻工程及其素材的授权范围见 [unreal/README.md](unreal/README.md)。
 
 ## English
 
-*Past Perihelion* grew out of a dynamic solar system viewer and is now an open-source prototype for a space exploration game. The story begins aboard a damaged spacecraft. You repair it piece by piece, search for the person you love, and uncover what led to humanity’s downfall. **This is the planned direction, not a finished campaign.**
+A starship lies half buried on an icy moon. Restore power, explore the wreck and retrieve its flight recorder. Development is now focused on the [standalone Unreal Engine 5.8 project](unreal/). [Releases](https://github.com/ZKD-YXQG/Past-Perihelion/releases).
 
 ### What you can try today
 
@@ -38,4 +38,5 @@
 
 ### Release scope and license
 
-The published source in this repository is licensed under the [GNU GPL v3.0](LICENSE) (GPL-3.0-only). This repository does not distribute the engine, a complete editor project, third-party fonts or textures, private configuration, debug screenshots, signing material, or APK/HAP installers. It ships a viewer and technical prototypes, not the full game.
+The legacy web and Tuanjie projects and their tests remain [GPL-3.0-only](LICENSE). The standalone Unreal project and its assets are covered separately in [unreal/README.md](unreal/README.md).
+
