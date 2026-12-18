@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>动态太阳系</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: radial-gradient(ellipse at 50% 35%, #141b38 0%, #0A0E1E 55%, #050510 100%);
+    overflow: hidden;
+    font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    color: #fff;
+    user-select: none;
+  }
+
+  canvas { display: block; }
+
+  /* ---- 魔法粒子背景层(金/青光点,原神式漂浮感) ---- */
+  #magicDust { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  #magicDust i {
+    position: absolute; display: block; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,217,102,.9), rgba(255,217,102,0) 70%);
+    animation: dustFloat linear infinite;
+    opacity: 0;
+  }
+  #magicDust i.cyan { background: radial-gradient(circle, rgba(126,232,255,.85), rgba(126,232,255,0) 70%); }
+  @keyframes dustFloat {
+    0%   { transform: translateY(0) scale(.6); opacity: 0; }
+    12%  { opacity: var(--o, .5); }
+    85%  { opacity: var(--o, .5); }
+    100% { transform: translateY(-110vh) scale(1.15); opacity: 0; }
+  }
+
+  /* ---- 控制面板(原神式半透明玻璃 + 金边 + 圆角) ---- */
+  .controls {
+    position: fixed; top: 20px; left: 20px; z-index: 10;
+    background: linear-gradient(160deg, rgba(22,28,54,.88), rgba(12,16,36,.82));
+    border: 1px solid rgba(255,217,102,.32);
+    border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 0 24px rgba(255,217,102,.08), 0 8px 32px rgba(0,0,0,.45);
+    min-width: 200px; max-width: calc(100vw - 40px);
+    transition: opacity .3s, transform .3s ease;
+    animation: panelIn .45s ease-out;
+  }
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(-14px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  /* 魔法光晕描边(呼吸) */
+  .controls::after {
+    content: ''; position: absolute; inset: -1px; border-radius: 14px; pointer-events: none;
+    box-shadow: inset 0 0 18px rgba(255,217,102,.10);
+    animation: goldBreath 3.2s ease-in-out infinite;
+  }
+  @keyframes goldBreath {
+    0%, 100% { opacity: .55; }
+    50%      { opacity: 1; }
+  }
+  /* 折叠状态：面板滑出屏幕左侧 */
+  .controls.collapsed {
+    transform: translateX(-130%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .controls h2 {
+    font-size: 15px; margin-bottom: 12px; letter-spacing: 4px; font-weight: 700;
+    background: linear-gradient(135deg, #FFE9A8, #FFD966 45%, #F0A830);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 18px rgba(255,217,102,.25);
+  }
+  .controls-head { display: flex; align-items: center; justify-content: space-between; padding-right: 34px; }
+  .controls-head h2 { margin-bottom: 0; }
+  /* 折叠按钮：圆角胶囊 + 金色 */
+  .collapse-btn {
+    position: absolute; top: 12px; right: 12px;
+    background: rgba(255,217,102,.08); border: 1px solid rgba(255,217,102,.45);
+    color: #ffd966; border-radius: 10px; cursor: pointer; font-size: 12px;
+    width: 26px; height: 26px; margin-left: 10px; line-height: 1;
+    transition: .2s;
+  }
+  .collapse-btn:hover { background: rgba(255,217,102,.22); color: #ffe9a8; box-shadow: 0 0 12px rgba(255,217,102,.35); }
+  /* 展开按钮（面板收起时显示在左上角） */
+  .controls-toggle {
+    position: fixed; top: 20px; left: 20px; z-index: 11;
+    background: linear-gradient(160deg, rgba(22,28,54,.9), rgba(12,16,36,.85));
+    border: 1px solid rgba(255,217,102,.45); border-radius: 12px;
+    color: #ffd966; font-size: 12px; letter-spacing: 2px; cursor: pointer;
+    padding: 10px 16px; transition: opacity .3s, transform .3s, box-shadow .2s;
+    opacity: 0; pointer-events: none; box-shadow: 0 4px 18px rgba(0,0,0,.4);
+  }
+  .controls-toggle.show { opacity: 1; pointer-events: auto; }
+  .controls-toggle:hover { background: rgba(255,217,102,.16); box-shadow: 0 0 16px rgba(255,217,102,.3); }
+  .ctrl-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13px; }
+  .ctrl-row label { color: #9fb0d8; letter-spacing: 1px; font-size: 12px; }
+  .ctrl-row span { color: #ffd966; font-size: 12px; min-width: 34px; text-align: right; }
+  input[type=range] {
+    -webkit-appearance: none; width: 100px; height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, rgba(255,217,102,.35), rgba(255,255,255,.14));
+    outline: none; transition: box-shadow .2s;
+  }
+  input[type=range]:hover { box-shadow: 0 0 8px rgba(255,217,102,.25); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #FFE9A8, #FFD966 55%, #E8A93C);
+    cursor: pointer; box-shadow: 0 0 8px rgba(255,217,102,.6);
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .btn {
+    padding: 6px 13px; border: 1px solid rgba(255,217,102,.38); border-radius: 18px;
+    background: rgba(255,217,102,.06); color: #dbe4f8; font-size: 12px; letter-spacing: 1px;
+    cursor: pointer; transition: transform .18s, box-shadow .18s, background .18s, border-color .18s;
+  }
+  .btn:hover {
+    background: rgba(255,217,102,.16); border-color: #ffd966; color: #ffe9a8;
+    transform: translateY(-2px); box-shadow: 0 4px 14px rgba(255,217,102,.28);
+  }
+  .btn:active { transform: scale(.94); }
+
+  /* ---- 右侧信息面板(原神式上浮 + 玻璃) ---- */
+  .info-panel {
+    position: fixed; top: 20px; right: 20px; z-index: 20;
+    background: linear-gradient(160deg, rgba(22,28,54,.92), rgba(12,16,36,.88));
+    border: 1px solid rgba(255,217,102,.3); border-radius: 14px;
+    padding: 18px 20px; min-width: 260px; max-width: 320px;
+    box-shadow: 0 0 24px rgba(255,217,102,.08), 0 8px 32px rgba(0,0,0,.45);
+    opacity: 0; transition: opacity .3s, transform .3s;
+    transform: translateY(14px) scale(.97); pointer-events: none;
+  }
+  .info-panel.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .info-panel h3 {
+    font-size: 19px; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; letter-spacing: 1px;
+    color: #ffe9a8; text-shadow: 0 0 14px rgba(255,217,102,.3);
+  }
+  .info-panel .en-name { font-size: 12px; color: #7a88b5; font-weight: normal; letter-spacing: 1px; }
+  .info-panel .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; box-shadow: 0 0 10px currentColor; }
+  .info-panel .desc { font-size: 13px; color: #b6c2e0; line-height: 1.7; margin-bottom: 12px; margin-top: 8px; border-bottom: 1px solid rgba(255,217,102,.16); padding-bottom: 10px; }
+  .info-panel .stat { display: flex; justify-content: space-between; font-size: 12.5px; padding: 4px 0; }
+  .info-panel .stat span:first-child { color: #7f90bd; letter-spacing: 1px; }
+  .info-panel .stat span:last-child { color: #ffd966; }
+
+  /* ---- 底部提示 ---- */
+  .hint {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; color: rgba(255,255,255,.38); letter-spacing: 2px; z-index: 10;
+    text-shadow: 0 0 8px rgba(0,0,0,.6);
+  }
+  .hint b { color: rgba(255,217,102,.8); font-weight: 600; }
+
+  /* ---- FPS ---- */
+  .fps-display {
+    position: fixed; bottom: 20px; right: 20px; font-size: 11px;
+    color: rgba(255,217,102,.55); letter-spacing: 1px; z-index: 10;
+    text-shadow: 0 0 8px rgba(255,217,102,.3);
+  }
+
+  /* ---- 选中指示器 ---- */
+  .selected-badge {
+    position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #ffe9a8; z-index: 10; opacity: 0; transition: opacity .3s;
+    background: rgba(16,22,44,.85); padding: 6px 16px; border-radius: 16px;
+    border: 1px solid rgba(255,217,102,.35); letter-spacing: 1px;
+    box-shadow: 0 0 16px rgba(255,217,102,.12);
+  }
+  .selected-badge.show { opacity: 1; }
+
+  /* ---- 地球极限缩放进度条 ---- */
+  .earth-progress {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+    width: 240px; z-index: 15; opacity: 0; transition: opacity .5s;
+    text-align: center; pointer-events: none;
+  }
+  .earth-progress.show { opacity: 1; }
+  .earth-progress .bar-bg {
+    width: 100%; height: 5px; background: rgba(255,255,255,.12); border-radius: 3px;
+    overflow: hidden; margin-top: 4px;
+  }
+  .earth-progress .bar-fill {
+    width: 0%; height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, #7FE8FF, #FFD966);
+    box-shadow: 0 0 10px rgba(126,232,255,.5);
+    transition: width .15s ease-out;
+  }
+  .earth-progress .bar-label {
+    font-size: 10px; color: rgba(255,255,255,.55); letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<!-- 魔法粒子背景(金/青漂浮光点) -->
+<div id="magicDust"></div>
+
+<script>
+// 魔法粒子生成(原神式漂浮金/青光点,独立于主渲染循环)
+(function() {
+  const layer = document.getElementById('magicDust');
+  const N = window.innerWidth < 800 ? 22 : 38;
+  for (let i = 0; i < N; i++) {
+    const p = document.createElement('i');
+    const size = 3 + Math.random() * 5;
+    const cyan = Math.random() < 0.3;
+    p.className = cyan ? 'cyan' : '';
+    p.style.cssText =
+      'left:' + (Math.random() * 100) + '%;' +
+      'top:' + (Math.random() * 110) + '%;' +
+      'width:' + size + 'px;height:' + size + 'px;' +
+      '--o:' + (0.4 + Math.random() * 0.5).toFixed(2) + ';' +
+      'animation-duration:' + (8 + Math.random() * 12).toFixed(1) + 's;' +
+      'animation-delay:' + (-Math.random() * 18).toFixed(1) + 's;';
+    layer.appendChild(p);
+  }
+})();
+</script>
+
+<!-- 控制面板 -->
+<div class="controls" id="controlsPanel">
+  <div class="controls-head">
+    <h2>☀ 太阳系控制台</h2>
+    <button class="collapse-btn" id="btnCollapse" title="收起控制台">—</button>
+  </div>
+  <div class="ctrl-row">
+    <label>速度</label>
+    <input type="range" id="speedSlider" min="0" max="500" value="30">
+    <span id="speedVal">0.3x</span>
+  </div>
+  <div class="ctrl-row">
+    <label>缩放</label>
+    <input type="range" id="zoomSlider" min="20" max="1500" value="100">
+    <span id="zoomVal">1.0x</span>
+  </div>
+  <div class="ctrl-row">
+    <label>轨道线</label>
+    <input type="range" id="orbitSlider" min="0" max="100" value="60">
+  </div>
+  <div class="btn-row">
+    <button class="btn" id="btnPause">暂停</button>
+    <button class="btn" id="btnReset">重置视角</button>
+    <button class="btn" id="btnLabels">标签</button>
+    <button class="btn" id="btnMusic">🎵 音乐</button>
+  </div>
+  <div style="margin-top:10px;font-size:12px;color:#889;margin-bottom:4px;">航天器筛选：</div>
+  <div class="btn-row" id="categoryFilters"></div>
+  <div style="margin-top:10px;font-size:10.5px;color:#667;line-height:1.8;">
+    <span style="color:#00ccff">■</span> ISS &nbsp;
+    <span style="color:#ff6644">■</span> 天宫 &nbsp;
+    <span style="color:#44aaff">■</span> NASA &nbsp;
+    <span style="color:#ffaa33">■</span> CNSA &nbsp;
+    <span style="color:#88bbff">■</span> Roscosmos &nbsp;
+    <span style="color:#88ff88">■</span> SpaceX &nbsp;
+    <span style="color:#aaddff">■</span> 彗星
+  </div>
+</div>
+
+<!-- 展开控制台按钮 -->
+<button class="controls-toggle" id="btnToggleOpen" title="展开控制台">☰ 控制台</button>
+
+<!-- 右侧信息面板 -->
+<div class="info-panel" id="infoPanel"></div>
+
+<!-- 选中提示 -->
+<div class="selected-badge" id="selectedBadge">已选中：太阳 — 点击空白处取消</div>
+
+<div class="hint">🖱 滚轮缩放 · 拖拽平移 · <b>点击</b>天体或航天器查看详情 · 左上角控制台调节速度/缩放</div>
+<div class="earth-progress" id="earthProgress">
+  <div class="bar-label">🌍 地球探索进度</div>
+  <div class="bar-bg"><div class="bar-fill" id="earthBarFill"></div></div>
+</div>
+<div class="fps-display" id="fpsDisplay">FPS: --</div>
+
+<script>
+// ===================== 数据定义 =====================
+const SUN = {
+  name:'太阳', en:'Sun', color:'#ffcc33', radius:28, orbit:0, period:1, isSun:true,
+  info:'太阳系的中心恒星，占太阳系总质量的 99.86%，表面温度约 5500°C，核心温度高达 1500 万°C',
+  diameter:'1,392,700 km', dayLen:'25.4 地球日', moons:'—', temp:'表面 ~5500°C / 核心 ~1500 万°C',
+  mass:'1.989 × 10³⁰ kg', type:'G2V 黄矮星', age:'~46 亿年', luminosity:'3.828 × 10²⁶ W'
+};
+
+const PLANETS = [
+  { name:'水星', en:'Mercury', color:'#b5a7a7', radius:3, orbit:58,  period:0.24,  info:'距太阳最近的行星，昼夜温差极大（-180°C ~ 430°C）', diameter:'4,879 km', dayLen:'58.6 地球日', moons:0, temp:'-180~430°C' },
+  { name:'金星', en:'Venus',   color:'#e8cda0', radius:5, orbit:85,  period:0.62,  info:'自转方向与公转相反，表面温度高达 465°C，被称为"启明星"', diameter:'12,104 km', dayLen:'243 地球日', moons:0, temp:'~465°C' },
+  { name:'地球', en:'Earth',   color:'#4da6ff', radius:5.5,orbit:115, period:1.00,  info:'我们的家园，目前已知唯一存在生命的天体', diameter:'12,756 km', dayLen:'24 小时', moons:1, temp:'-89~57°C' },
+  { name:'火星', en:'Mars',    color:'#e07745', radius:4, orbit:150, period:1.88,  info:'被称为"红色星球"，拥有太阳系最高山峰——奥林帕斯山', diameter:'6,792 km', dayLen:'24.6 小时', moons:2, temp:'-140~20°C' },
+  { name:'木星', en:'Jupiter', color:'#d4a574', radius:14, orbit:210, period:11.86, info:'太阳系最大的行星，质量是其他所有行星总和的 2.5 倍', diameter:'142,984 km', dayLen:'9.9 小时', moons:95, temp:'~-110°C' },
+  { name:'土星', en:'Saturn',  color:'#e8d5a3', radius:12, orbit:275, period:29.46, ring:true, info:'拥有壮观的环系统，主要由冰粒和岩石碎片组成', diameter:'120,536 km', dayLen:'10.7 小时', moons:146, temp:'~-140°C' },
+  { name:'天王星',en:'Uranus', color:'#a8dce0', radius:8, orbit:340, period:84.01, info:'自转轴几乎平躺，是一颗"躺着跑步"的行星', diameter:'51,118 km', dayLen:'17.2 小时', moons:28, temp:'~-195°C' },
+  { name:'海王星',en:'Neptune',color:'#5b7fcf', radius:7.5,orbit:400, period:164.8, info:'太阳系最远的行星，风速可达 2,100 km/h', diameter:'49,528 km', dayLen:'16.1 小时', moons:16, temp:'~-200°C' },
+];
+
+// ===================== 空间站 & 航天器 =====================
+// 颜色编码：ISS=#00ccff, Tiangong=#ff6644, NASA=#44aaff, CNSA=#ffaa33, Roscosmos=#88bbff, SpaceX=#88ff88
+
+const SPACE_STATIONS = [
+  {
+    name:'国际空间站', en:'ISS', color:'#00ccff', radius:2.5, orbitOffset:12, period:0.06,
+    parent:'Earth', info:'人类历史上最大的太空合作工程，由美、俄、日、欧、加等16国共建，持续有人驻留超过25年',
+    type:'space_station', category:'iss',
+    detail:{ altitude:'~408 km', inclination:'51.6°', crew:'6-7 人', mass:'420,000 kg', size:'109m × 73m', firstLaunch:'1998年', operator:'国际合作' }
+  },
+  {
+    name:'天宫空间站', en:'Tiangong', color:'#ff6644', radius:2.5, orbitOffset:18, period:0.075,
+    parent:'Earth', info:'中国独立建造的空间站，"T"字构型，由天和核心舱、问天实验舱和梦天实验舱组成',
+    type:'space_station', category:'tiangong',
+    detail:{ altitude:'~390 km', inclination:'41.5°', crew:'3-6 人', mass:'~60,000 kg', size:'20m × 17m', firstLaunch:'2021年', operator:'中国国家航天局' }
+  },
+];
+
+const SPACECRAFT = [
+  // ---- NASA ----
+  { name:'旅行者1号', en:'Voyager 1', color:'#44aaff', radius:1.8, orbit:350, period:28, parent:'Sun', info:'人类最远的航天器，已飞出日球层进入星际空间，距离地球约240亿公里', type:'spacecraft', category:'nasa',
+    detail:{ launch:'1977年9月', operator:'NASA', status:'运行中（信号延迟约22小时）', orbit:'双曲线星际轨道', note:'离太阳最远的人造物体' }},
+  { name:'旅行者2号', en:'Voyager 2', color:'#44aaff', radius:1.8, orbit:365, period:32, parent:'Sun', info:'唯一访问过天王星和海王星的探测器，同样已进入星际空间', type:'spacecraft', category:'nasa',
+    detail:{ launch:'1977年8月', operator:'NASA', status:'运行中（信号延迟约18小时）', orbit:'双曲线星际轨道', note:'探测了四大行星' }},
+  { name:'好奇号火星车', en:'Curiosity', color:'#44aaff', radius:1.5, parent:'Mars', info:'尺寸如汽车的火星漫游车，在盖尔陨石坑持续探索了超过8年', type:'spacecraft', category:'nasa', surface:true,
+    detail:{ launch:'2011年11月', operator:'NASA/JPL', status:'运行中', orbit:'火星表面', note:'核动力，寿命不限' }},
+  { name:'毅力号火星车', en:'Perseverance', color:'#44aaff', radius:1.5, parent:'Mars', info:'携带"机智号"直升机的火星采样任务，正在收集岩石样本等待未来带回地球', type:'spacecraft', category:'nasa', surface:true,
+    detail:{ launch:'2020年7月', operator:'NASA/JPL', status:'运行中', orbit:'杰泽罗陨石坑', note:'携带火星样品返回计划' }},
+  { name:'哈勃望远镜', en:'Hubble', color:'#44aaff', radius:1.5, orbitOffset:8, period:0.096, parent:'Earth', info:'人类最成功的太空望远镜，30多年来彻底改变了我们对宇宙的认知', type:'spacecraft', category:'nasa',
+    detail:{ launch:'1990年4月', operator:'NASA/ESA', status:'运行中', orbit:'近地轨道 ~547 km', note:'观测波长：紫外-可见光-近红外' }},
+  { name:'韦伯望远镜', en:'JWST', color:'#44aaff', radius:1.6, orbit:380, period:180, parent:'Sun', info:'迄今最大的太空望远镜，主镜6.5米，运行在日地L2拉格朗日点', type:'spacecraft', category:'nasa',
+    detail:{ launch:'2021年12月', operator:'NASA/ESA/CSA', status:'运行中', orbit:'日地L2点 (~150万公里)', note:'红外波段，日盾防晒' }},
+  { name:'阿波罗11号', en:'Apollo 11', color:'#44aaff', radius:1.3, orbitOffset:22, period:0.85, parent:'Earth', info:'人类首次登月任务，阿姆斯特朗和奥尔德林在月球表面留下了脚印', type:'spacecraft', category:'nasa',
+    detail:{ launch:'1969年7月', operator:'NASA', status:'历史任务', orbit:'地月转移轨道', note:'"这是我个人的一小步..."' }},
+
+  // ---- CNSA (中国) ----
+  { name:'神舟载人飞船', en:'Shenzhou', color:'#ffaa33', radius:1.5, orbitOffset:10, period:0.068, parent:'Earth', info:'中国第三代载人飞船，负责将航天员送往天宫空间站，可搭载3人', type:'spacecraft', category:'cnsa',
+    detail:{ launch:'1999年至今', operator:'中国国家航天局', status:'常态化运行', orbit:'近地轨道', note:'已执行50+次任务' }},
+  { name:'嫦娥五号', en:'Chang\'e 5', color:'#ffaa33', radius:1.4, orbitOffset:28, period:0.85, parent:'Earth', info:'中国首个成功从月球采样的探测器，带回1731克月壤样本', type:'spacecraft', category:'cnsa',
+    detail:{ launch:'2020年11月', operator:'国家航天局(CNSA)', status:'已完成任务', orbit:'地月转移+月球轨道', note:'采样约1.7kg' }},
+  { name:'天问一号', en:'Tianwen-1', color:'#ffaa33', radius:1.5, parent:'Mars', info:'中国首次火星探测任务，一次性完成"绕、着、巡"三大目标', type:'spacecraft', category:'cnsa', surface:true,
+    detail:{ launch:'2020年7月', operator:'中国国家航天局', status:'着陆器已停止工作，祝融号漫游车运行中', orbit:'火星表面', note:'首次尝试即成功' }},
+  { name:'嫦娥四号', en:'Chang\'e 4', color:'#ffaa33', radius:1.3, parent:'Earth', info:'人类首个在月球背面软着陆的探测器，通过"鹊桥"中继星通信', type:'spacecraft', category:'cnsa', surface:true,
+    detail:{ launch:'2018年12月', operator:'CNSA', status:'运行中（休眠模式）', orbit:'月球背面', note:'人类首次月背着陆' }},
+
+  // ---- Roscosmos (俄罗斯/苏联) ----
+  { name:'联盟号飞船', en:'Soyuz', color:'#88bbff', radius:1.4, orbitOffset:9, period:0.065, parent:'Earth', info:'人类最可靠的载人航天器，超过50年持续服役，已发射200+次', type:'spacecraft', category:'roscosmos',
+    detail:{ launch:'1967年至今', operator:'俄罗斯联邦航天局', status:'常态化运行', orbit:'近地轨道', note:'"太空出租车"——运送宇航员到ISS' }},
+  { name:'火星3号', en:'Mars 3', color:'#88bbff', radius:1.2, parent:'Mars', info:'人类首个在火星表面软着陆的探测器（1971年），仅工作了约14.5秒', type:'spacecraft', category:'roscosmos', surface:true,
+    detail:{ launch:'1971年5月', operator:'苏联科学院', status:'已停止工作', orbit:'火星表面', note:'人类首个火星软着陆' }},
+  { name:'金星8号', en:'Venera 8', color:'#88bbff', radius:1.2, parent:'Venus', info:'苏联金星探测计划中的成功任务，在极端环境下传回了1分钟数据', type:'spacecraft', category:'roscosmos', surface:true,
+    detail:{ launch:'1972年3月', operator:'苏联', status:'已停止工作', orbit:'金星表面', note:'表面温度~475°C，压力90atm' }},
+
+  // ---- SpaceX ----
+  { name:'龙飞船 Crew Dragon', en:'Crew Dragon', color:'#88ff88', radius:1.6, orbitOffset:11, period:0.072, parent:'Earth', info:'首个将宇航员送入轨道的商业航天器，可重复使用，自动对接空间站', type:'spacecraft', category:'spacex',
+    detail:{ launch:'2020年首次载人', operator:'SpaceX', status:'常态化运行', orbit:'近地轨道', note:'美国重返载人航天里程碑' }},
+  { name:'星链卫星', en:'Starlink', color:'#88ff88', radius:1.0, orbitOffset:6, period:0.082, parent:'Earth', info:'SpaceX部署的低轨互联网星座，已在轨超过4000颗卫星', type:'spacecraft', category:'spacex',
+    detail:{ launch:'2019年至今持续部署', operator:'SpaceX', status:'在运 ~5000 颗', orbit:'~550 km 太阳同步轨道', note:'目标4.2万颗' }},
+];
+
+// ===================== 彗星 =====================
+const COMETS = [
+  { name:'哈雷彗星', en:'Halley', color:'#aaddff', radius:3, a:190, e:0.967, period:75.3, tilt:162.4, info:'最著名的短周期彗星，每75-76年回归一次，下次出现是2061年', type:'comet',
+    detail:{ perihelion:'0.586 AU (近日点)', aphelion:'35.1 AU (远日点)', period:'75.3 年', inclination:'162.4° (逆行轨道)', nucleusSize:'约 15 × 8 km', nextApproach:'~2061年' }},
+  { name:'海尔-波普彗星', en:'Hale-Bopp', color:'#ccddff', radius:2.5, a:267, e:0.995, period:4244, tilt:89.4, info:'1997年大彗星，肉眼可见长达18个月，是20世纪最著名的彗星', type:'comet',
+    detail:{ perihelion:'0.914 AU', aphelion:'~372 AU', period:'约 2520 年', inclination:'89.4°', nucleusSize:'约 37 km', nextApproach:'约 4380年' }},
+  { name:'恩克彗星', en:'Encke', color:'#bbccff', radius:2, a:55, e:0.85, period:3.3, tilt:117.9, info:'周期最短的彗星之一，仅3.3年一圈，也是唯一以发现者名字命名的彗星', type:'comet',
+    detail:{ perihelion:'0.46 AU', aphelion:'5.8 AU', period:'3.3 年', inclination:'117.9°', nucleusSize:'约 4.8 km', nextApproach:'2027年' }},
+];
+
+// 所有可点击的航天器对象
+const ALL_SPACE_OBJECTS = [...SPACE_STATIONS, ...SPACECRAFT];
+
+// 类别定义
+const CATEGORIES = [
+  { key: 'all', label: '全部', color: '#fff' },
+  { key: 'iss', label: '🇮🇸 ISS', color: '#00ccff' },
+  { key: 'tiangong', label: '🇨🇳 天宫', color: '#ff6644' },
+  { key: 'nasa', label: '🇺🇸 NASA', color: '#44aaff' },
+  { key: 'cnsa', label: '🇨🇳 CNSA', color: '#ffaa33' },
+  { key: 'roscosmos', label: '🇷🇺 Roscosmos', color: '#88bbff' },
+  { key: 'spacex', label: '🚀 SpaceX', color: '#88ff88' },
+  { key: 'comet', label: '☄️ 彗星', color: '#aaddff' },
+];
+
+// 当前可见类别（默认全部）
+let visibleCategories = new Set(CATEGORIES.filter(c => c.key !== 'all').map(c => c.key));
+
+// 所有可点击的天体（太阳 + 行星 + 空间站 + 航天器 + 彗星）
+const ALL_BODIES = [SUN, ...PLANETS, ...ALL_SPACE_OBJECTS, ...COMETS];
+
+// ===================== Canvas 初始化 =====================
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H, cx, cy;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  cx = W / 2; cy = H / 2;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ===================== 状态变量 =====================
+let speedMul = 0.3, zoomLevel = 1.0, orbitAlpha = 0.6;
+let paused = false, showLabels = true;
+let panX = 0, panY = 0, dragging = false, dragStart = {x:0,y:0}, panStart = {x:0,y:0};
+let mouseX = -9999, mouseY = -9999;
+let hoveredBody = null;
+
+// 选中状态（点击锁定）
+let selectedBody = null; // SUN 或 PLANET 对象
+
+let time = 0;
+
+// FPS
+let frameCount = 0, lastFpsTime = performance.now(), fps = '--';
+
+// ===================== 星空背景 =====================
+const stars = [];
+for (let i = 0; i < 900; i++) {
+  stars.push({
+    x: Math.random() * 2 - 1,
+    y: Math.random() * 2 - 1,
+    r: Math.random() * 1.5 + 0.3,
+    a: Math.random() * 0.6 + 0.2,
+    twinkleSpeed: Math.random() * 2 + 1,
+    twinkleOffset: Math.random() * Math.PI * 2,
+  });
+}
+
+function drawStars(t) {
+  for (const s of stars) {
+    const sx = (s.x * 0.5 + 0.5) * W;
+    const sy = (s.y * 0.5 + 0.5) * H;
+    const flicker = Math.sin(t * s.twinkleSpeed + s.twinkleOffset) * 0.4 + 0.8;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${s.a * flicker})`;
+    ctx.fill();
+  }
+}
+
+// ===================== 太阳绘制 =====================
+function drawSun() {
+  const sx = cx + panX;
+  const sy = cy + panY;
+  const baseR = SUN.radius * zoomLevel;
+
+  // 外层光晕（增强版）
+  for (let i = 5; i >= 1; i--) {
+    const r = baseR + i * 18 * zoomLevel;
+    const grad = ctx.createRadialGradient(sx, sy, baseR * 0.3, sx, sy, r);
+    grad.addColorStop(0, `rgba(255,200,50,${0.12 / i})`);
+    grad.addColorStop(1, 'rgba(255,80,0,0)');
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  // 日冕动态效果
+  const coronaR = baseR + 12 * zoomLevel + Math.sin(time * 3) * 4 * zoomLevel;
+  const coronaGrad = ctx.createRadialGradient(sx, sy, baseR * 0.8, sx, sy, coronaR);
+  coronaGrad.addColorStop(0, 'rgba(255,180,30,0.45)');
+  coronaGrad.addColorStop(0.6, 'rgba(255,100,0,0.15)');
+  coronaGrad.addColorStop(1, 'rgba(255,50,0,0)');
+  ctx.beginPath();
+  ctx.arc(sx, sy, coronaR, 0, Math.PI * 2);
+  ctx.fillStyle = coronaGrad;
+  ctx.fill();
+
+  // 太阳本体（卡通金色系）
+  const sunGrad = ctx.createRadialGradient(sx - baseR*0.2, sy - baseR*0.2, baseR*0.1, sx, sy, baseR);
+  sunGrad.addColorStop(0, '#fffbe8');
+  sunGrad.addColorStop(0.3, '#ffe982');
+  sunGrad.addColorStop(0.7, '#ffcc44');
+  sunGrad.addColorStop(1, '#f0a830');
+  ctx.beginPath();
+  ctx.arc(sx, sy, baseR, 0, Math.PI * 2);
+  ctx.fillStyle = sunGrad;
+  ctx.fill();
+  // 卡通描边
+  ctx.beginPath();
+  ctx.arc(sx, sy, baseR, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,240,200,0.6)';
+  ctx.lineWidth = Math.max(1.5, baseR * 0.06);
+  ctx.stroke();
+  // 魔法符文环（金色旋转光圈,卡通魔法感）
+  ctx.beginPath();
+  ctx.arc(sx, sy, baseR + 6 * zoomLevel, 0, Math.PI * 2);
+  ctx.setLineDash([baseR * 0.12, baseR * 0.10]);
+  ctx.lineDashOffset = -time * 8 * zoomLevel;
+  ctx.strokeStyle = 'rgba(255,217,102,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 表面纹理（卡通斑点,柔和金色）
+  for (let i = 0; i < 6; i++) {
+    const angle = time * 0.5 + i * 0.79;
+    const dist = baseR * 0.45;
+    const px = sx + Math.cos(angle) * dist;
+    const py = sy + Math.sin(angle) * dist;
+    const spotR = (6 + Math.sin(time * 2 + i) * 3) * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(px, py, spotR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,200,80,0.28)';
+    ctx.fill();
+  }
+
+  // 存储位置用于碰撞检测
+  SUN._x = sx; SUN._y = sy; SUN._r = baseR + 8 * zoomLevel;
+
+  // 选中高亮
+  if (selectedBody === SUN) {
+    const pulseR = baseR + 14 * zoomLevel + Math.sin(time * 5) * 6 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,217,102,0.7)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // 外圈虚线
+    const outerR = baseR + 24 * zoomLevel + Math.sin(time * 3) * 4 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(sx, sy, outerR, 0, Math.PI * 2);
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = 'rgba(255,217,102,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (hoveredBody === SUN) {
+    const pulseR = baseR + 10 * zoomLevel + Math.sin(time * 5) * 4 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,217,102,0.5)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // 太阳标签
+  if (showLabels) {
+    ctx.font = `${Math.max(11, 13 * zoomLevel)}px "Microsoft YaHei", sans-serif`;
+    ctx.fillStyle = 'rgba(255,220,100,0.8)';
+    ctx.textAlign = 'center';
+    ctx.fillText('太阳', sx, sy + baseR + 16 * zoomLevel);
+  }
+}
+
+// ===================== 轨道绘制 =====================
+function drawOrbits() {
+  for (const p of PLANETS) {
+    const r = p.orbit * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(cx + panX, cy + panY, r, 0, Math.PI * 2);
+
+    // 选中行星时高亮其轨道
+    if (selectedBody === p) {
+      ctx.strokeStyle = `rgba(255,217,102,${orbitAlpha * 0.4})`;
+      ctx.lineWidth = 1.5;
+    } else {
+      ctx.strokeStyle = `rgba(255,255,255,${orbitAlpha * 0.18})`;
+      ctx.lineWidth = 0.8;
+    }
+    ctx.stroke();
+  }
+}
+
+// ===================== 行星绘制 =====================
+function drawPlanet(p, idx) {
+  const angle = (time / p.period) * Math.PI * 2 + idx * 0.7; // 错开初始角度
+  const r = p.orbit * zoomLevel;
+  const px = cx + panX + Math.cos(angle) * r;
+  const py = cy + panY + Math.sin(angle) * r;
+
+  // 存储位置用于碰撞检测
+  p._x = px; p._y = py; p._r = p.radius * zoomLevel;
+
+  // 土星环（在行星后面画一半）
+  if (p.ring) {
+    drawRing(px, py, p, false);
+  }
+
+  // 行星本体（卡通化：描边 + 魔法光晕）
+  const pr = Math.max(p.radius * zoomLevel, 2);
+  const grad = ctx.createRadialGradient(px - pr*0.3, py - pr*0.3, pr*0.1, px, py, pr);
+  grad.addColorStop(0, lightenColor(p.color, 40));
+  grad.addColorStop(0.7, p.color);
+  grad.addColorStop(1, darkenColor(p.color, 40));
+  ctx.beginPath();
+  ctx.arc(px, py, pr, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  // 卡通描边（圆润感）
+  ctx.beginPath();
+  ctx.arc(px, py, pr, 0, Math.PI * 2);
+  ctx.strokeStyle = p.isSun ? 'rgba(255,220,140,0.55)' : 'rgba(255,240,220,0.35)';
+  ctx.lineWidth = Math.max(1.2, pr * 0.08);
+  ctx.stroke();
+  // 魔法光晕（金/青柔光，卡通感）
+  const glowR = pr * (p.isSun ? 2.1 : 1.55);
+  const glowGrad = ctx.createRadialGradient(px, py, pr * 0.6, px, py, glowR);
+  const glowColor = p.isSun ? '255,200,90' : '126,232,255';
+  glowGrad.addColorStop(0, `rgba(${glowColor},0.30)`);
+  glowGrad.addColorStop(0.6, `rgba(${glowColor},0.08)`);
+  glowGrad.addColorStop(1, `rgba(${glowColor},0)`);
+  ctx.beginPath();
+  ctx.arc(px, py, glowR, 0, Math.PI * 2);
+  ctx.fillStyle = glowGrad;
+  ctx.fill();
+
+  // 行星高光（卡通大光斑）
+  ctx.beginPath();
+  ctx.arc(px - pr*0.25, py - pr*0.25, pr*0.35, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fill();
+
+  // 土星环（在行星前面画一半）
+  if (p.ring) {
+    drawRing(px, py, p, true);
+  }
+
+  // 标签
+  if (showLabels && zoomLevel > 0.4) {
+    ctx.font = `${Math.max(10, 12 * zoomLevel)}px "Microsoft YaHei", sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.name, px, py + pr + 14 * zoomLevel);
+  }
+
+  // 地球的小月亮
+  if (p.en === 'Earth') {
+    const moonAngle = time * 8;
+    const moonDist = 16 * zoomLevel;
+    const mx = px + Math.cos(moonAngle) * moonDist;
+    const my = py + Math.sin(moonAngle) * moonDist;
+    const mr = Math.max(2 * zoomLevel, 1);
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fillStyle = '#ccc';
+    ctx.fill();
+  }
+
+  // 木星的大红斑
+  if (p.en === 'Jupiter') {
+    const spotAngle = time * 1.5;
+    const spotX = px + Math.cos(spotAngle) * pr * 0.3;
+    const spotY = py + pr * 0.25;
+    ctx.beginPath();
+    ctx.ellipse(spotX, spotY, pr*0.22, pr*0.14, 0.2, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(200,80,50,0.35)';
+    ctx.fill();
+  }
+
+  // 选中高亮（脉冲环）
+  if (selectedBody === p) {
+    const pulseR = pr + 10 * zoomLevel + Math.sin(time * 5) * 5 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(px, py, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,217,102,0.7)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // 外圈虚线
+    const outerR = pr + 20 * zoomLevel + Math.sin(time * 3) * 4 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(px, py, outerR, 0, Math.PI * 2);
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = 'rgba(255,217,102,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (hoveredBody === p) {
+    const pulseR = pr + 6 * zoomLevel + Math.sin(time * 5) * 3 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(px, py, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,217,102,0.5)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+function drawRing(px, py, p, front) {
+  const innerR = (p.radius + 5) * zoomLevel;
+  const outerR = (p.radius + 14) * zoomLevel;
+  const tilt = 0.35;
+
+  ctx.save();
+  ctx.translate(px, py);
+
+  if (front) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, outerR, outerR * tilt, 0, 0, Math.PI);
+    ctx.ellipse(0, 0, innerR, innerR * tilt, 0, Math.PI, 0, true);
+    ctx.closePath();
+  } else {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, outerR, outerR * tilt, 0, Math.PI, Math.PI * 2);
+    ctx.ellipse(0, 0, innerR, innerR * tilt, 0, 0, Math.PI, true);
+    ctx.closePath();
+  }
+
+  const ringGrad = ctx.createLinearGradient(-outerR, 0, outerR, 0);
+  ringGrad.addColorStop(0, 'rgba(210,190,150,0)');
+  ringGrad.addColorStop(0.3, 'rgba(210,190,150,0.4)');
+  ringGrad.addColorStop(0.5, 'rgba(230,210,170,0.55)');
+  ringGrad.addColorStop(0.7, 'rgba(210,190,150,0.4)');
+  ringGrad.addColorStop(1, 'rgba(210,190,150,0)');
+  ctx.fillStyle = ringGrad;
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ===================== LOD 细节层级 =====================
+// 初始视图保持简约：天体附近的密集图标随缩放逐级显现
+//   L0 zoom<1.2:   仅太阳+行星+轨道（最简约）
+//   L1 1.2-2.5:    + 彗星 / 深空探测器（旅行者、韦伯）
+//   L2 2.5-4.5:    + 行星表面着陆器（火星车、月球探测器）
+//   L3 >=4.5:      + 近地轨道密集区（空间站、卫星群）
+function getLodLevel() {
+  if (zoomLevel < 1.2) return 0;
+  if (zoomLevel < 2.5) return 1;
+  if (zoomLevel < 4.5) return 2;
+  return 3;
+}
+function objLod(obj) {
+  if (obj.surface) return 2;                       // 行星表面着陆器
+  if (obj.parent === 'Earth' && obj.orbitOffset) return 3; // 近地轨道簇
+  return 1;                                        // 深空探测器/彗星
+}
+
+// ===================== 空间站 & 航天器绘制 =====================
+function drawSpaceObject(obj, idx) {
+  // LOD 细节层级过滤：初始视图保持简约，放大后逐级显现
+  if (getLodLevel() < objLod(obj) || !visibleCategories.has(obj.category)) {
+    obj._x = undefined; // 清除陈旧位置，避免隐藏时仍触发悬停
+    return;
+  }
+
+  // 计算父天体位置
+  let parentX, parentY, parentPlanet = null;
+  const pIdx = PLANETS.findIndex(p => p.en === obj.parent);
+  if (pIdx >= 0) {
+    parentPlanet = PLANETS[pIdx];
+    const pa = (time / parentPlanet.period) * Math.PI * 2 + pIdx * 0.7;
+    const pr = parentPlanet.orbit * zoomLevel;
+    parentX = cx + panX + Math.cos(pa) * pr;
+    parentY = cy + panY + Math.sin(pa) * pr;
+  } else {
+    // parent === 'Sun'，直接绕太阳转
+    const sa = (time / obj.period) * Math.PI * 2 + idx * 1.3;
+    let srPx = obj.orbit * zoomLevel;
+
+    // ===== 关键修复：深空探测器限制在视口48%范围内 =====
+    const maxDeepOrbit = Math.min(W, H) * 0.48;
+    srPx = Math.min(srPx, maxDeepOrbit);
+
+    parentX = cx + panX + Math.cos(sa) * srPx;
+    parentY = cy + panY + Math.sin(sa) * srPx;
+
+    // 绘制轨道线（仅深空探测器，使用限制后的半径）
+    ctx.beginPath();
+    ctx.arc(cx + panX, cy + panY, srPx, 0, Math.PI * 2);
+    ctx.strokeStyle = `${obj.color}18`;
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+
+    const pr = Math.max(obj.radius * zoomLevel, 1.5);
+    obj._x = parentX; obj._y = parentY; obj._r = pr + 6;
+
+    if (obj.type === 'space_station') {
+      drawStation(parentX, parentY, pr, obj);
+    } else {
+      drawSpacecraft(parentX, parentY, pr, obj, idx);
+    }
+    return; // 深空探测器直接返回，不走下面的行星附近逻辑
+  }
+
+  const pr = Math.max(obj.radius * zoomLevel, 1.5);
+
+  if (obj.surface) {
+    // 着陆器：固定在行星表面，随行星一起转
+    const surfaceAngle = idx * 2.3 + time * 0.3; // 缓慢自转效果
+    const sx = parentX + Math.cos(surfaceAngle) * parentPlanet.radius * zoomLevel;
+    const sy = parentY + Math.sin(surfaceAngle) * parentPlanet.radius * zoomLevel;
+    obj._x = sx; obj._y = sy; obj._r = pr + 6;
+
+    if (obj.type === 'space_station') {
+      drawStation(sx, sy, pr, obj);
+    } else {
+      drawSpacecraft(sx, sy, pr, obj, idx);
+    }
+  } else {
+    // 绕行星转的物体：距离随缩放展开，避免挤在一起
+    const period = obj.period || 1; // 着陆器没有period，默认1
+    const angle = (time / period) * Math.PI * 2 + idx * 2.1;
+    // orbitOffset基础值 × zoomLevel^0.6 实现缩放时展开效果（高倍放大时自动散开）
+    let orbitPx = (obj.orbitOffset || 10) * Math.pow(zoomLevel, 0.6);
+
+    // ===== 关键修复：限制最大轨道半径为视口的12%，防止飞出屏幕 =====
+    const maxOrbitPx = Math.min(W, H) * 0.12;
+    orbitPx = Math.min(orbitPx, maxOrbitPx);
+
+    const fx = parentX + Math.cos(angle) * orbitPx;
+    const fy = parentY + Math.sin(angle) * orbitPx;
+
+    obj._x = fx; obj._y = fy; obj._r = pr + 6;
+
+    if (obj.type === 'space_station') {
+      drawStation(fx, fy, pr, obj);
+    } else {
+      drawSpacecraft(fx, fy, pr, obj, idx);
+    }
+  }
+}
+
+function drawStation(x, y, r, obj) {
+  // 十字形（空间站太阳能板）
+  const w = r * 3.5;
+  const h = r * 0.6;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.sin(time * 0.5) * 0.1); // 轻微摆动
+
+  // 太阳能板（左右）
+  ctx.fillStyle = `${obj.color}88`;
+  ctx.fillRect(-w, -h, w * 0.8, h * 2);
+  ctx.fillRect(w * 0.2, -h, w * 0.8, h * 2);
+
+  // 核心舱
+  ctx.fillStyle = obj.color;
+  ctx.fillRect(-r, -r * 0.5, r * 2, r);
+
+  // 发光脉冲
+  const pulseAlpha = Math.sin(time * 4) * 0.3 + 0.7;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = `${obj.color}${Math.round(pulseAlpha * 255).toString(16).padStart(2,'0')}`;
+  ctx.fill();
+
+  ctx.restore();
+
+  // 选中高亮
+  if (selectedBody === obj) {
+    const pulseR = r + 8 * zoomLevel + Math.sin(time * 5) * 4 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(x, y, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = `${obj.color}cc`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (hoveredBody === obj) {
+    const pulseR = r + 5 * zoomLevel + Math.sin(time * 5) * 3 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(x, y, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = `${obj.color}88`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // 标签：缩放足够时显示
+  if (showLabels && zoomLevel > 0.3) {
+    const fontSize = Math.max(9, Math.min(14, 12 / zoomLevel));
+    ctx.font = `${fontSize}px "Microsoft YaHei", sans-serif`;
+    ctx.fillStyle = obj.color + 'aa';
+    ctx.textAlign = 'center';
+    ctx.fillText(obj.name, x, y - r * 3);
+  }
+}
+
+function drawSpacecraft(x, y, r, obj, idx) {
+  // 小圆点 + 尾迹（运动方向指示）
+  const trailLen = Math.max(r * 2.5, 4);
+  const period = obj.period || 1; // 着陆器没有period，默认1
+  const trailAngle = (time / period) * Math.PI * 2 + idx * 2.1 + Math.PI;
+
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(
+    x + Math.cos(trailAngle) * trailLen,
+    y + Math.sin(trailAngle) * trailLen
+  );
+  const trailGrad = ctx.createLinearGradient(
+    x, y,
+    x + Math.cos(trailAngle) * trailLen,
+    y + Math.sin(trailAngle) * trailLen
+  );
+  trailGrad.addColorStop(0, `${obj.color}aa`);
+  trailGrad.addColorStop(1, `${obj.color}00`);
+  ctx.strokeStyle = trailGrad;
+  ctx.lineWidth = r * 0.5;
+  ctx.stroke();
+
+  // 本体（小圆点）
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = obj.color;
+  ctx.fill();
+
+  // 高光
+  ctx.beginPath();
+  ctx.arc(x - r*0.3, y - r*0.3, r*0.4, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fill();
+
+  // 选中高亮
+  if (selectedBody === obj) {
+    const pulseR = r + 6 * zoomLevel + Math.sin(time * 5) * 3 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(x, y, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = `${obj.color}cc`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (hoveredBody === obj) {
+    const pulseR = r + 4 * zoomLevel + Math.sin(time * 5) * 2 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(x, y, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = `${obj.color}88`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // 标签：缩放足够时显示
+  if (showLabels && zoomLevel > 0.3) {
+    const fontSize = Math.max(8, Math.min(12, 11 / zoomLevel));
+    ctx.font = `${fontSize}px "Microsoft YaHei", sans-serif`;
+    ctx.fillStyle = obj.color + 'aa';
+    ctx.textAlign = 'center';
+    ctx.fillText(obj.name, x, y - r * 2.5);
+  }
+}
+
+// ===================== 彗星绘制 =====================
+function drawComet(comet, idx) {
+  // LOD 层级过滤（彗星在放大后出现）+ 类别筛选
+  if (!visibleCategories.has('comet') || getLodLevel() < 1) {
+    comet._x = undefined;
+    return;
+  }
+
+  // 椭圆轨道：x = a*cos(θ), y = b*sin(θ)，考虑倾角倾斜
+  let a = comet.a * zoomLevel; // 半长轴
+
+  // ===== 关键修复：彗星大轨道也限制在视口范围内 =====
+  const maxCometAxis = Math.min(W, H) * 0.46;
+  if (a > maxCometAxis) {
+    const scale = maxCometAxis / a;
+    a *= scale;
+  }
+  const e = comet.e;
+  const b = a * Math.sqrt(1 - e * e); // 半短轴
+  const tiltRad = (comet.tilt || 0) * Math.PI / 180;
+
+  // 当前轨道角度（使用简化开普勒运动）
+  const theta = (time / comet.period) * Math.PI * 2 + idx * 2.5;
+
+  // 椭圆坐标
+  let ex = a * Math.cos(theta);
+  let ey = b * Math.sin(theta);
+
+  // 应用倾角旋转（绕近日点方向）
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
+  const rx = cx + panX + (ex * cosT - ey * sinT);
+  const ry = cy + panY + (ex * sinT + ey * cosT);
+
+  comet._x = rx; comet._y = ry; comet._r = Math.max(comet.radius * zoomLevel, 2) + 8;
+
+  // 绘制椭圆轨道线
+  ctx.beginPath();
+  for (let t = 0; t <= Math.PI * 2; t += 0.05) {
+    let ox = a * Math.cos(t);
+    let oy = b * Math.sin(t);
+    const px = cx + panX + (ox * cosT - oy * sinT);
+    const py = cy + panY + (ox * sinT + oy * cosT);
+    if (t === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = `${comet.color}15`;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // 彗星本体（发光球）
+  const cr = Math.max(comet.radius * zoomLevel, 2);
+  const glowGrad = ctx.createRadialGradient(rx, ry, 0, rx, ry, cr * 6);
+  glowGrad.addColorStop(0, `${comet.color}88`);
+  glowGrad.addColorStop(0.3, `${comet.color}33`);
+  glowGrad.addColorStop(1, `${comet.color}00`);
+  ctx.beginPath();
+  ctx.arc(rx, ry, cr * 6, 0, Math.PI * 2);
+  ctx.fillStyle = glowGrad;
+  ctx.fill();
+
+  // 彗核（亮白点）
+  const coreGrad = ctx.createRadialGradient(rx - cr*0.2, ry - cr*0.2, 0, rx, ry, cr);
+  coreGrad.addColorStop(0, '#ffffff');
+  coreGrad.addColorStop(0.5, comet.color);
+  coreGrad.addColorStop(1, `${comet.color}88`);
+  ctx.beginPath();
+  ctx.arc(rx, ry, cr, 0, Math.PI * 2);
+  ctx.fillStyle = coreGrad;
+  ctx.fill();
+
+  // ===== 彗星双尾系统 =====
+
+  // 计算运动方向（用于尘埃尾）
+  const motionX = -Math.sin(theta) * a;
+  const motionY = Math.cos(theta) * b;
+  const motionDist = Math.sqrt(motionX * motionX + motionY * motionY) || 1;
+
+  // ===== 离子尾（背向太阳，蓝色/白色）=====
+  const sunDx = rx - (cx + panX);
+  const sunDy = ry - (cy + panY);
+  const sunDist = Math.sqrt(sunDx * sunDx + sunDy * sunDy) || 1;
+  const ionDirX = -sunDx / sunDist;
+  const ionDirY = -sunDy / sunDist;
+
+  const ionTailLen = cr * (10 + Math.sin(time * 2) * 4);
+  const ionWidth = ionTailLen * 0.1;
+
+  const ionGrad = ctx.createLinearGradient(
+    rx, ry,
+    rx + ionDirX * ionTailLen, ry + ionDirY * ionTailLen
+  );
+  ionGrad.addColorStop(0, 'rgba(150,200,255,0.6)');
+  ionGrad.addColorStop(0.3, 'rgba(100,180,255,0.3)');
+  ionGrad.addColorStop(1, 'rgba(80,150,255,0)');
+
+  const perpX = -ionDirY;
+  const perpY = ionDirX;
+  ctx.beginPath();
+  ctx.moveTo(rx + perpX * ionWidth, ry + perpY * ionWidth);
+  ctx.lineTo(rx + ionDirX * ionTailLen, ry + ionDirY * ionTailLen);
+  ctx.lineTo(rx - perpX * ionWidth, ry - perpY * ionWidth);
+  ctx.closePath();
+  ctx.fillStyle = ionGrad;
+  ctx.fill();
+
+  // ===== 尘埃尾（运动反方向，黄色/橙色）=====
+  const dustDirX = motionX / motionDist;
+  const dustDirY = motionY / motionDist;
+
+  const dustTailLen = cr * (6 + Math.sin(time * 1.5) * 2);
+  const dustWidth = dustTailLen * 0.2;
+
+  const dustGrad = ctx.createLinearGradient(
+    rx, ry,
+    rx + dustDirX * dustTailLen, ry + dustDirY * dustTailLen
+  );
+  dustGrad.addColorStop(0, 'rgba(255,220,150,0.4)');
+  dustGrad.addColorStop(0.4, 'rgba(255,180,80,0.2)');
+  dustGrad.addColorStop(1, 'rgba(255,120,30,0)');
+
+  const dPerpX = -dustDirY;
+  const dPerpY = dustDirX;
+  ctx.beginPath();
+  ctx.moveTo(rx + dPerpX * dustWidth, ry + dPerpY * dustWidth);
+  ctx.lineTo(rx + dustDirX * dustTailLen, ry + dustDirY * dustTailLen);
+  ctx.lineTo(rx - dPerpX * dustWidth, ry - dPerpY * dustWidth);
+  ctx.closePath();
+  ctx.fillStyle = dustGrad;
+  ctx.fill();
+
+  // ===== 彗发（核周围光晕）=====
+  const glowR = cr * (4 + Math.sin(time * 3) * 1.5);
+  const glowGrad2 = ctx.createRadialGradient(rx, ry, cr * 0.5, rx, ry, glowR);
+  glowGrad2.addColorStop(0, 'rgba(200,230,255,0.4)');
+  glowGrad2.addColorStop(0.5, `${comet.color}22`);
+  glowGrad2.addColorStop(1, `${comet.color}00`);
+  ctx.beginPath();
+  ctx.arc(rx, ry, glowR, 0, Math.PI * 2);
+  ctx.fillStyle = glowGrad2;
+  ctx.fill();
+
+
+  // 选中高亮
+  if (selectedBody === comet) {
+    const pulseR = cr + 10 * zoomLevel + Math.sin(time * 5) * 5 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(rx, ry, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = `${comet.color}cc`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (hoveredBody === comet) {
+    const pulseR = cr + 6 * zoomLevel + Math.sin(time * 5) * 3 * zoomLevel;
+    ctx.beginPath();
+    ctx.arc(rx, ry, pulseR, 0, Math.PI * 2);
+    ctx.strokeStyle = `${comet.color}88`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // 标签（放大时显示）
+  if (showLabels && zoomLevel > 0.5) {
+    const fontSize = Math.max(9, Math.min(13, 12 / zoomLevel));
+    ctx.font = `${fontSize}px "Microsoft YaHei", sans-serif`;
+    ctx.fillStyle = comet.color + 'bb';
+    ctx.textAlign = 'center';
+    ctx.fillText(comet.name, rx, ry - cr * 7);
+  }
+}
+
+// ===================== 颜色工具 =====================
+function lightenColor(hex, amt) { return adjustColor(hex, amt); }
+function darkenColor(hex, amt) { return adjustColor(hex, -amt); }
+function adjustColor(hex, amt) {
+  let r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  r = Math.min(255, Math.max(0, r + amt));
+  g = Math.min(255, Math.max(0, g + amt));
+  b = Math.min(255, Math.max(0, b + amt));
+  return `rgb(${r},${g},${b})`;
+}
+
+// ===================== 信息面板 =====================
+const infoPanel = document.getElementById('infoPanel');
+const selectedBadge = document.getElementById('selectedBadge');
+
+function showInfo(body) {
+  const statsHTML = buildStatsHTML(body);
+  infoPanel.innerHTML = `
+    <h3><span class="dot" style="background:${body.color};color:${body.color}"></span>${body.name} <span class="en-name">${body.en}</span></h3>
+    <p class="desc">${body.info}</p>
+    ${statsHTML}
+  `;
+  infoPanel.classList.add('show');
+
+  // 更新选中提示
+  if (selectedBody === body) {
+    selectedBadge.textContent = `已选中：${body.name} — 点击空白处取消`;
+    selectedBadge.classList.add('show');
+  } else {
+    selectedBadge.classList.remove('show');
+  }
+}
+
+function buildStatsHTML(body) {
+  let html = '';
+
+  // 太阳专属字段
+  if (body.isSun) {
+    const fields = [
+      ['直径', body.diameter],
+      ['光谱类型', body.type],
+      ['年龄', body.age],
+      ['光度', body.luminosity],
+      ['质量', body.mass],
+    ];
+    for (const [label, val] of fields) {
+      if (val) html += `<div class="stat"><span>${label}</span><span>${val}</span></div>`;
+    }
+  } else if (body.type === 'space_station') {
+    // 空间站字段
+    const fields = [
+      ['轨道高度', body.detail?.altitude],
+      ['倾角', body.detail?.inclination],
+      ['乘员', body.detail?.crew],
+      ['质量', body.detail?.mass],
+      ['尺寸', body.detail?.size],
+      ['首次发射', body.detail?.firstLaunch],
+      ['运营方', body.detail?.operator],
+    ];
+    for (const [label, val] of fields) {
+      if (val) html += `<div class="stat"><span>${label}</span><span>${val}</span></div>`;
+    }
+  } else if (body.type === 'comet') {
+    // 彗星字段
+    const fields = [
+      ['近日点', body.detail?.perihelion],
+      ['远日点', body.detail?.aphelion],
+      ['公转周期', body.detail?.period ? body.detail.period + ' 年' : null],
+      ['轨道倾角', body.detail?.inclination],
+      ['核大小', body.detail?.nucleusSize],
+      ['下次回归', body.detail?.nextApproach],
+    ];
+    for (const [label, val] of fields) {
+      if (val) html += `<div class="stat"><span>${label}</span><span>${val}</span></div>`;
+    }
+  } else if (body.type === 'spacecraft') {
+    // 航天器字段
+    const fields = [
+      ['发射时间', body.detail?.launch],
+      ['运营方', body.detail?.operator],
+      ['状态', body.detail?.status],
+      ['轨道', body.detail?.orbit],
+    ];
+    for (const [label, val] of fields) {
+      if (val) html += `<div class="stat"><span>${label}</span><span>${val}</span></div>`;
+    }
+    if (body.detail?.note) {
+      html += `<div style="margin-top:8px;font-size:12px;color:#ffd966;padding:4px 8px;background:rgba(255,217,102,.08);border-radius:6px;">💡 ${body.detail.note}</div>`;
+    }
+  } else {
+    // 普通行星字段
+    const fields = [
+      ['直径', body.diameter],
+      ['公转周期', body.period ? body.period + ' 地球年' : null],
+      ['自转周期', body.dayLen],
+      ['卫星数', body.moons !== undefined && body.moons !== '—' ? body.moons : (body.moons === '—' ? '恒星（自身）' : null)],
+      ['表面温度', body.temp],
+    ];
+    for (const [label, val] of fields) {
+      if (val) html += `<div class="stat"><span>${label}</span><span>${val}</span></div>`;
+    }
+  }
+
+  return html;
+}
+
+function hideInfo() {
+  infoPanel.classList.remove('show');
+  selectedBadge.classList.remove('show');
+}
+
+// ===================== 碰撞检测 =====================
+function checkHover() {
+  hoveredBody = null;
+
+  // 先检查太阳
+  if (SUN._x !== undefined) {
+    const dx = mouseX - SUN._x, dy = mouseY - SUN._y;
+    if (dx*dx + dy*dy < SUN._r * SUN._r) {
+      hoveredBody = SUN;
+    }
+  }
+
+  // 再检查行星（太阳优先级更高）
+  if (!hoveredBody) {
+    for (const p of PLANETS) {
+      if (!p._x) continue;
+      const dx = mouseX - p._x, dy = mouseY - p._y;
+      const hitR = Math.max(p._r + 8, 14);
+      if (dx*dx + dy*dy < hitR * hitR) {
+        hoveredBody = p;
+        break;
+      }
+    }
+  }
+
+  // 再检查空间站和航天器（优先级最低）
+  if (!hoveredBody) {
+    for (const obj of ALL_SPACE_OBJECTS) {
+      if (!obj._x) continue;
+      const dx = mouseX - obj._x, dy = mouseY - obj._y;
+      if (dx*dx + dy*dy < obj._r * obj._r) {
+        hoveredBody = obj;
+        break;
+      }
+    }
+  }
+
+  // 再检查彗星（优先级最低）
+  if (!hoveredBody) {
+    for (const c of COMETS) {
+      if (!c._x) continue;
+      const dx = mouseX - c._x, dy = mouseY - c._y;
+      if (dx*dx + dy*dy < c._r * c._r) {
+        hoveredBody = c;
+        break;
+      }
+    }
+  }
+
+  // 更新鼠标样式
+  canvas.style.cursor = dragging ? 'grabbing' : (hoveredBody ? 'pointer' : 'default');
+
+  // 悬停时显示信息（仅当没有选中任何天体时）
+  if (!selectedBody) {
+    if (hoveredBody) {
+      showInfo(hoveredBody);
+    } else {
+      hideInfo();
+    }
+  } else {
+    // 已选中时，更新选中提示
+    selectedBadge.textContent = `已选中：${selectedBody.name} — 点击空白处取消`;
+    selectedBadge.classList.add('show');
+  }
+}
+
+// ===================== 点击事件 =====================
+canvas.addEventListener('click', e => {
+  // 如果拖拽过，不触发点击
+  const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+  if (Math.sqrt(dx*dx + dy*dy) > 5) return;
+
+  if (hoveredBody) {
+    selectedBody = hoveredBody;
+    showInfo(selectedBody);
+  } else {
+    // 点击空白处取消选中
+    selectedBody = null;
+    hideInfo();
+  }
+});
+
+// ===================== 主循环 =====================
+let lastOrbitFrame = null;
+document.addEventListener('visibilitychange', () => { lastOrbitFrame = null; });
+function animate(ts) {
+  const orbitSeconds = lastOrbitFrame === null ? 0 : Math.min(0.1, Math.max(0, (ts - lastOrbitFrame) / 1000));
+  lastOrbitFrame = ts;
+  // FPS
+  frameCount++;
+  if (ts - lastFpsTime >= 1000) { fps = frameCount; frameCount = 0; lastFpsTime = ts; }
+  document.getElementById('fpsDisplay').textContent = `FPS: ${fps}`;
+
+  if (!paused) time += 0.09 * speedMul * orbitSeconds; // 基础时间增量，默认速度 0.3x（慢速沉浸模式，地球约37秒/圈）
+
+  ctx.clearRect(0, 0, W, H);
+
+  // 深空背景渐变
+  const bgGrad = ctx.createRadialGradient(cx+panX, cy+panY, 0, cx+panX, cy+panY, Math.max(W,H)*0.7);
+  bgGrad.addColorStop(0, '#0a0a1a');
+  bgGrad.addColorStop(0.5, '#060612');
+  bgGrad.addColorStop(1, '#020208');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  drawStars(time);
+  drawOrbits();
+  drawSun();
+
+  for (let i = 0; i < PLANETS.length; i++) {
+    drawPlanet(PLANETS[i], i);
+  }
+
+  // 绘制彗星（在行星后面，航天器前面）
+  for (let i = 0; i < COMETS.length; i++) {
+    drawComet(COMETS[i], i);
+  }
+
+  // 绘制空间站和航天器
+  for (let i = 0; i < ALL_SPACE_OBJECTS.length; i++) {
+    drawSpaceObject(ALL_SPACE_OBJECTS[i], i);
+  }
+
+  checkHover();
+  requestAnimationFrame(animate);
+}
+
+// ===================== 手机触摸事件支持 =====================
+let touchStartDist = 0;   // 双指初始距离
+let touchStartZoom = 1.0; // 双指缩放起点
+
+function getTouchPos(touch) {
+  return { x: touch.clientX, y: touch.clientY };
+}
+
+function calcTouchDistance(t1, t2) {
+  const dx = t1.clientX - t2.clientX;
+  const dy = t1.clientY - t2.clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+// 单指拖拽 & 双指缩放
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  initAudio(); // 触摸时初始化音频上下文（浏览器要求用户交互后才能播放）
+
+  if (e.touches.length === 1) {
+    // 单指：开始拖拽
+    dragging = true;
+    dragStart = getTouchPos(e.touches[0]);
+    panStart = { x: panX, y: panY };
+  } else if (e.touches.length === 2) {
+    // 双指：准备缩放
+    dragging = false;
+    touchStartDist = calcTouchDistance(e.touches[0], e.touches[1]);
+    touchStartZoom = zoomLevel;
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+
+  if (e.touches.length === 1 && dragging) {
+    // 单指拖拽平移
+    panX = panStart.x + (e.touches[0].clientX - dragStart.x);
+    panY = panStart.y + (e.touches[0].clientY - dragStart.y);
+
+    // 同时更新鼠标位置用于悬停检测
+    mouseX = e.touches[0].clientX;
+    mouseY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    // 双指缩放（pinch）
+    const dist = calcTouchDistance(e.touches[0], e.touches[1]);
+    const scale = dist / touchStartDist;
+    zoomLevel = Math.max(0.2, Math.min(15, touchStartZoom * scale));
+    document.getElementById('zoomSlider').value = zoomLevel * 100;
+    document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
+
+    // 更新鼠标位置用于悬停检测（取两指中心）
+    mouseX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    mouseY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+
+  if (e.touches.length === 0) {
+    // 所有手指抬起：判断是拖拽还是点击
+    dragging = false;
+    mouseX = -9999;
+    mouseY = -9999;
+
+    // 如果移动距离很小，视为点击/触摸
+    if (hoveredBody) {
+      selectedBody = hoveredBody;
+      showInfo(selectedBody);
+    } else {
+      selectedBody = null;
+      hideInfo();
+    }
+  } else if (e.touches.length === 1 && e.changedTouches.length === 1) {
+    // 从双指变为单指：更新拖拽起点
+    dragging = true;
+    dragStart = getTouchPos(e.touches[0]);
+    panStart = { x: panX, y: panY };
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchcancel', e => {
+  dragging = false;
+  mouseX = -9999;
+  mouseY = -9999;
+});
+
+// ===================== 事件绑定 =====================
+canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+canvas.addEventListener('mouseleave', () => { mouseX = -9999; mouseY = -9999; hoveredBody = null; });
+
+// 拖拽平移（带点击区分）
+let mouseDownPos = {x:0, y:0};
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 0) {
+    dragging = true;
+    dragStart = {x: e.clientX, y: e.clientY};
+    mouseDownPos = {x: e.clientX, y: e.clientY};
+    panStart = {x: panX, y: panY};
+    canvas.style.cursor = 'grabbing';
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (dragging) {
+    panX = panStart.x + (e.clientX - dragStart.x);
+    panY = panStart.y + (e.clientY - dragStart.y);
+  }
+});
+window.addEventListener('mouseup', () => { dragging = false; });
+
+// 滚轮缩放
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? 0.92 : 1.08;
+  zoomLevel = Math.max(0.2, Math.min(15, zoomLevel * delta));
+  document.getElementById('zoomSlider').value = zoomLevel * 100;
+  document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
+}, {passive: false});
+
+// 速度滑块（默认值 30 = 0.3x，慢速沉浸模式）
+document.getElementById('speedSlider').addEventListener('input', e => {
+  speedMul = e.target.value / 100;
+  document.getElementById('speedVal').textContent = speedMul.toFixed(2) + 'x';
+});
+
+// 缩放滑块
+document.getElementById('zoomSlider').addEventListener('input', e => {
+  zoomLevel = e.target.value / 100;
+  document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
+});
+
+// 轨道线透明度
+document.getElementById('orbitSlider').addEventListener('input', e => {
+  orbitAlpha = e.target.value / 100;
+});
+
+// 暂停/继续
+document.getElementById('btnPause').addEventListener('click', function() {
+  paused = !paused;
+  this.textContent = paused ? '继续' : '暂停';
+});
+
+// 重置视角（同时取消选中）
+document.getElementById('btnReset').addEventListener('click', () => {
+  panX = 0; panY = 0; zoomLevel = 1.0; speedMul = 0.3; selectedBody = null;
+  visibleCategories = new Set(CATEGORIES.filter(c => c.key !== 'all').map(c => c.key));
+  document.getElementById('zoomSlider').value = 100;
+  document.getElementById('zoomVal').textContent = '1.0x';
+  document.getElementById('speedSlider').value = 30;
+  document.getElementById('speedVal').textContent = '0.3x';
+  hideInfo();
+  updateCategoryButtons();
+});
+
+// 标签开关
+document.getElementById('btnLabels').addEventListener('click', function() {
+  showLabels = !showLabels;
+  this.style.background = showLabels ? 'rgba(255,217,102,.18)' : '';
+  this.style.borderColor = showLabels ? '#ffd966' : '';
+});
+
+// ===================== 类别筛选器 =====================
+const categoryContainer = document.getElementById('categoryFilters');
+CATEGORIES.forEach(cat => {
+  const btn = document.createElement('button');
+  btn.className = 'btn';
+  btn.textContent = cat.label;
+  btn.style.borderColor = cat.color + '66';
+  btn.style.color = cat.color;
+  if (cat.key === 'all') {
+    btn.style.background = 'rgba(255,217,102,.18)';
+    btn.style.borderColor = '#ffd966';
+  }
+  btn.addEventListener('click', () => {
+    if (cat.key === 'all') {
+      // "全部"按钮：切换所有类别
+      const allVisible = CATEGORIES.every(c => c.key === 'all' || visibleCategories.has(c.key));
+      if (allVisible) {
+        visibleCategories.clear();
+        btn.textContent = '显示';
+      } else {
+        CATEGORIES.forEach(c => { if (c.key !== 'all') visibleCategories.add(c.key); });
+        btn.textContent = '隐藏全部';
+      }
+      // 更新所有按钮样式
+      updateCategoryButtons();
+    } else {
+      if (visibleCategories.has(cat.key)) {
+        visibleCategories.delete(cat.key);
+      } else {
+        visibleCategories.add(cat.key);
+      }
+      // 如果全部隐藏了，自动点"隐藏全部"
+      const btns = categoryContainer.querySelectorAll('.btn');
+      btns[0].textContent = '显示';
+      updateCategoryButtons();
+    }
+  });
+  categoryContainer.appendChild(btn);
+});
+
+function updateCategoryButtons() {
+  const btns = categoryContainer.querySelectorAll('.btn');
+  CATEGORIES.forEach((cat, i) => {
+    if (cat.key === 'all') { btns[i].textContent = CATEGORIES.every(c => c.key === 'all' || visibleCategories.has(c.key)) ? '隐藏全部' : '显示全部'; return; }
+    const visible = visibleCategories.has(cat.key);
+    btns[i].style.opacity = visible ? '1' : '0.35';
+    btns[i].style.background = visible ? `${cat.color}22` : '';
+  });
+}
+
+// ===================== 启动！ =====================
+requestAnimationFrame(animate);
+
+// ===================== 太空氛围音乐 v2 — 抓耳版 =====================
+let audioCtx = null;
+let musicPlaying = false;
+let musicNodes = [];
+let musicTimeouts = [];
+let currentChordNodes = [];   // 当前和弦活跃节点（切换时清理，防长期运行泄漏）
+let currentSubNodes = [];     // 当前低音活跃节点
+let masterGainRef = null;     // 主输出链（停止音乐时断开）
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// 五声音阶（太空感和谐）
+const PENTATONIC = [
+  // C大调五声音阶，跨多个八度
+  130.81, 146.83, 164.81, 196.00, 220.00,  // C3-D3-E3-G3-A3
+  261.63, 293.66, 329.63, 392.00, 440.00,  // C4-D4-E4-G4-A4
+  523.25, 587.33, 659.25, 783.99, 880.00,  // C5-D5-E5-G5-A5
+];
+
+// 和弦进行：C → Am → F → G（经典太空感）
+const CHORD_PROGRESSION = [
+  { root: 130.81, notes: [130.81, 164.81, 196.00] },    // C major
+  { root: 220.00, notes: [220.00, 261.63, 329.63] },    // Am
+  { root: 174.61, notes: [174.61, 220.00, 261.63] },    // F major (F3)
+  { root: 196.00, notes: [196.00, 246.94, 293.66] },    // G major
+];
+
+let currentChordIdx = 0;
+let chordTimer = null;
+
+function startSpaceMusic() {
+  initAudio();
+  if (musicPlaying) return;
+  musicPlaying = true;
+  currentChordIdx = 0;
+
+  // ===== 主输出链 =====
+  const masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0;
+  masterGain.connect(audioCtx.destination);
+  masterGainRef = masterGain;
+
+  // 压缩器让声音更紧凑
+  const compressor = audioCtx.createDynamicsCompressor();
+  compressor.threshold.value = -20;
+  compressor.knee.value = 10;
+  compressor.ratio.value = 4;
+  compressor.connect(masterGain);
+
+  // ===== 淡入 =====
+  masterGain.gain.linearRampToValueAtTime(0.35, audioCtx.currentTime + 2);
+
+  // ===== Layer 1: 和弦铺底（Pad）—— 温暖饱满的合成器音色 =====
+  const padGroup = audioCtx.createGain();
+  padGroup.gain.value = 0.6;
+  padGroup.connect(compressor);
+
+  function playChord(notes) {
+    notes.forEach((freq, i) => {
+      // 主振荡器（三角波 + 轻微锯齿）
+      const osc1 = audioCtx.createOscillator();
+      osc1.type = 'triangle';
+      osc1.frequency.value = freq;
+
+      // 第二振荡器（微分音偏移，制造温暖合唱感）
+      const osc2 = audioCtx.createOscillator();
+      osc2.type = 'sine';
+      osc2.frequency.value = freq * (1.003 + Math.random() * 0.004);
+
+      // 第三振荡器（低八度，增加厚度）
+      const osc3 = audioCtx.createOscillator();
+      osc3.type = 'sine';
+      osc3.frequency.value = freq / 2;
+
+      // 每个声道的独立包络
+      const gain1 = audioCtx.createGain();
+      gain1.gain.value = 0.25;
+      const gain2 = audioCtx.createGain();
+      gain2.gain.value = 0.18;
+      const gain3 = audioCtx.createGain();
+      gain3.gain.value = 0.15;
+
+      // LFO 呼吸效果（缓慢的音量波动）
+      const lfo = audioCtx.createOscillator();
+      lfo.frequency.value = 0.08 + Math.random() * 0.06;
+      const lfoGain = audioCtx.createGain();
+      lfoGain.gain.value = 0.04;
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain1.gain);
+
+      osc1.connect(gain1); gain1.connect(padGroup);
+      osc2.connect(gain2); gain2.connect(padGroup);
+      osc3.connect(gain3); gain3.connect(padGroup);
+
+      osc1.start(); osc2.start(); osc3.start(); lfo.start();
+      musicNodes.push(osc1, osc2, osc3, lfo, gain1, gain2, gain3, lfoGain);
+      currentChordNodes.push(osc1, osc2, osc3, lfo, gain1, gain2, gain3, lfoGain);
+    });
+  }
+
+  // 初始和弦
+  playChord(CHORD_PROGRESSION[0].notes);
+
+  // ===== Layer 2: 琶音 —— 星星闪烁般的分解和弦 =====
+  const arpGroup = audioCtx.createGain();
+  arpGroup.gain.value = 0.12;
+  arpGroup.connect(compressor);
+
+  function playArpeggio() {
+    if (!musicPlaying) return;
+    const chord = CHORD_PROGRESSION[currentChordIdx];
+    // 随机选择一个琶音模式
+    const pattern = Math.floor(Math.random() * 3);
+    const baseNote = chord.notes[Math.floor(Math.random() * chord.notes.length)];
+
+    for (let i = 0; i < 4; i++) {
+      let noteFreq;
+      if (pattern === 0) { // 上行
+        noteFreq = chord.notes[i % chord.notes.length];
+      } else if (pattern === 1) { // 下行
+        noteFreq = chord.notes[3 - i % 4];
+      } else { // 随机跳跃
+        noteFreq = chord.notes[Math.floor(Math.random() * chord.notes.length)];
+      }
+
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = noteFreq * 2; // 高一个八度，更清脆
+
+      const gain = audioCtx.createGain();
+      const startTime = audioCtx.currentTime + i * 0.35;
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(0.15, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.4);
+
+      osc.connect(gain);
+      gain.connect(arpGroup);
+      osc.start(startTime);
+      osc.stop(startTime + 0.5);
+      musicNodes.push(osc, gain);
+      osc.onended = () => {
+        const dead = new Set([osc, gain]);
+        musicNodes = musicNodes.filter(n => !dead.has(n));
+      };
+    }
+
+    // 递归调度下一个琶音
+    const nextDelay = 1200 + Math.random() * 800; // 1.2~2秒随机间隔
+    const t = setTimeout(playArpeggio, nextDelay);
+    musicTimeouts.push(t);
+  }
+  playArpeggio();
+
+  // ===== Layer 3: 低音嗡鸣（Sub Bass Drone）—— 深空感 =====
+  const subGroup = audioCtx.createGain();
+  subGroup.gain.value = 0.4;
+  subGroup.connect(compressor);
+
+  function playSubBass(freq) {
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+
+    // 轻微失真增加温暖感
+    const waveshaper = audioCtx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i / 128) - 1;
+      curve[i] = Math.tanh(x * 1.5) * 0.7; // 轻微软削波
+    }
+    waveshaper.curve = curve;
+
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0.3;
+
+    osc.connect(waveshaper);
+    waveshaper.connect(gain);
+    gain.connect(subGroup);
+    osc.start();
+    musicNodes.push(osc, waveshaper, gain);
+    currentSubNodes.push(osc, waveshaper, gain);
+  }
+  playSubBass(CHORD_PROGRESSION[0].root / 2); // 低八度
+
+  // ===== Layer 4: 节奏脉冲 —— 心跳般的低频打击 =====
+  const pulseGroup = audioCtx.createGain();
+  pulseGroup.gain.value = 0.2;
+  pulseGroup.connect(compressor);
+
+  function playPulse() {
+    if (!musicPlaying) return;
+
+    // 脉冲音（短促的低频敲击）
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(80, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.15);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+
+    osc.connect(gain);
+    gain.connect(pulseGroup);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.25);
+    musicNodes.push(osc, gain);
+    osc.onended = () => {
+      const dead = new Set([osc, gain]);
+      musicNodes = musicNodes.filter(n => !dead.has(n));
+    };
+
+    // 下一个脉冲（不规则间隔，模拟心跳）
+    const interval = [1200, 1400, 1600, 800][Math.floor(Math.random() * 4)];
+    const t = setTimeout(playPulse, interval);
+    musicTimeouts.push(t);
+  }
+  playPulse();
+
+  // ===== Layer 5: 随机旋律音符 —— 风铃般的点缀 =====
+  function playMelodyNote() {
+    if (!musicPlaying) return;
+
+    const chord = CHORD_PROGRESSION[currentChordIdx];
+    // 从五声音阶中选择一个与当前和弦和谐的音
+    const scaleNotes = PENTATONIC.filter(f =>
+      chord.notes.some(cn => Math.abs(f - cn) < 5 || Math.abs(f - cn * 2) < 5 || Math.abs(f - cn / 2) < 5)
+    );
+    if (scaleNotes.length === 0) {
+      const t = setTimeout(playMelodyNote, 2000 + Math.random() * 3000);
+      musicTimeouts.push(t);
+      return;
+    }
+
+    const freq = scaleNotes[Math.floor(Math.random() * scaleNotes.length)];
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq * 2; // 高八度
+
+    const gain = audioCtx.createGain();
+    const now = audioCtx.currentTime;
+    const dur = 0.8 + Math.random() * 1.2;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.06, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    // 轻微混响效果（用延迟模拟）
+    const delay = audioCtx.createDelay();
+    delay.delayTime.value = 0.2;
+    const delayGain = audioCtx.createGain();
+    delayGain.gain.value = 0.2;
+
+    osc.connect(gain);
+    gain.connect(compressor);
+    gain.connect(delay);
+    delay.connect(delayGain);
+    delayGain.connect(compressor);
+
+    osc.start(now);
+    osc.stop(now + dur + 0.3);
+    musicNodes.push(osc, gain, delay, delayGain);
+    osc.onended = () => {
+      const dead = new Set([osc, gain, delay, delayGain]);
+      musicNodes = musicNodes.filter(n => !dead.has(n));
+    };
+
+    // 随机间隔播放下一个（2~5秒）
+    const t = setTimeout(playMelodyNote, 2000 + Math.random() * 3000);
+    musicTimeouts.push(t);
+  }
+  playMelodyNote();
+
+  // ===== 和弦切换 —— 每4秒换一组和弦 =====
+  function switchChord() {
+    if (!musicPlaying) return;
+
+    // 停止当前和弦（淡出）
+    padGroup.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+
+    const t = setTimeout(() => {
+      // ===== 泄漏修复：切换前停止并断开上一组和弦/低音节点 =====
+      // （旧振荡器即使音量归零仍在持续运算，长期运行会导致 CPU 耗尽、帧率暴跌）
+      const deadNodes = currentChordNodes.concat(currentSubNodes);
+      if (deadNodes.length > 0) {
+        const deadSet = new Set(deadNodes);
+        deadNodes.forEach(n => {
+          try { if (n.stop) n.stop(); } catch (e) {}
+          try { if (n.disconnect) n.disconnect(); } catch (e) {}
+        });
+        currentChordNodes = [];
+        currentSubNodes = [];
+        musicNodes = musicNodes.filter(n => !deadSet.has(n));
+      }
+
+      currentChordIdx = (currentChordIdx + 1) % CHORD_PROGRESSION.length;
+
+      // 播放新和弦（淡入）
+      padGroup.gain.linearRampToValueAtTime(0.6, audioCtx.currentTime + 1);
+      playChord(CHORD_PROGRESSION[currentChordIdx].notes);
+
+      // 更新低音
+      subGroup.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+      const newSub = audioCtx.createOscillator();
+      newSub.type = 'sine';
+      newSub.frequency.value = CHORD_PROGRESSION[currentChordIdx].root / 2;
+      const newGain = audioCtx.createGain();
+      newGain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.5);
+      newSub.connect(newGain);
+      newGain.connect(subGroup);
+      newSub.start();
+      musicNodes.push(newSub, newGain);
+      currentSubNodes.push(newSub, newGain);
+
+      // 恢复pulse音量
+      pulseGroup.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.5);
+    }, 600);
+    musicTimeouts.push(t);
+  }
+
+  chordTimer = setInterval(switchChord, 4000);
+
+  // 更新按钮状态
+  document.getElementById('btnMusic').textContent = '🎵 音乐中';
+  document.getElementById('btnMusic').style.borderColor = '#ffd966';
+}
+
+function stopSpaceMusic() {
+  if (!musicPlaying) return;
+  musicPlaying = false;
+
+  // 清除所有定时器
+  musicTimeouts.forEach(t => clearTimeout(t));
+  musicTimeouts = [];
+  if (chordTimer) clearInterval(chordTimer);
+
+  // 平滑淡出（1.5秒）
+  const masterGain = musicNodes.find(n => n instanceof AudioNode && !n.frequency && !n.connect?.toString().includes('destination'));
+  // 找到masterGain（第一个连接到destination的）
+  for (const node of musicNodes) {
+    if (node instanceof GainNode && node.gain) {
+      try {
+        const now = audioCtx.currentTime;
+        node.gain.linearRampToValueAtTime(0, now + 1.5);
+      } catch(e) {}
+    }
+  }
+
+  setTimeout(() => {
+    musicNodes.forEach(n => { try { if (n.stop) n.stop(); } catch(e){} });
+    currentChordNodes.forEach(n => {
+      try { if (n.stop) n.stop(); } catch(e){}
+      try { if (n.disconnect) n.disconnect(); } catch(e){}
+    });
+    currentSubNodes.forEach(n => {
+      try { if (n.stop) n.stop(); } catch(e){}
+      try { if (n.disconnect) n.disconnect(); } catch(e){}
+    });
+    if (masterGainRef) { try { masterGainRef.disconnect(); } catch(e){} }
+    masterGainRef = null;
+    musicNodes = [];
+    currentChordNodes = [];
+    currentSubNodes = [];
+  }, 2000);
+
+  document.getElementById('btnMusic').textContent = '🎵 音乐';
+  document.getElementById('btnMusic').style.borderColor = '';
+}
+
+document.getElementById('btnMusic').addEventListener('click', () => {
+  if (musicPlaying) stopSpaceMusic();
+  else startSpaceMusic();
+});
+
+// ===================== 地球极限缩放进度条 =====================
+const earthProgressEl = document.getElementById('earthProgress');
+const earthBarFill = document.getElementById('earthBarFill');
+let lastZoomForEarth = -1; // 防抖
+
+function updateEarthProgress() {
+  // 当 zoomLevel > 3 时开始显示进度条（接近极限缩放）
+  const threshold = 3.0;
+  const maxZoom = 15.0;
+
+  if (zoomLevel < threshold) {
+    earthProgressEl.classList.remove('show');
+    return;
+  }
+
+  // 计算进度：从 threshold 到 maxZoom 的百分比
+  let progress = Math.min(1, (zoomLevel - threshold) / (maxZoom - threshold));
+  // 使用缓动让高倍放大时进度增长更快
+  progress = Math.pow(progress, 0.6);
+
+  earthBarFill.style.width = (progress * 100).toFixed(1) + '%';
+  earthProgressEl.classList.add('show');
+
+  // 当进度达到 100%（zoomLevel >= maxZoom）时提示未来功能
+  if (progress >= 0.98 && lastZoomForEarth !== Math.round(zoomLevel * 10)) {
+    lastZoomForEarth = Math.round(zoomLevel * 10);
+    // 闪烁进度条提示
+    earthBarFill.style.background = 'linear-gradient(90deg, #ffd966, #ffaa33)';
+    setTimeout(() => {
+      earthBarFill.style.background = '';
+    }, 2000);
+  } else if (progress < 0.95) {
+    lastZoomForEarth = -1;
+  }
+}
+
+// ===================== 启动！ =====================
+requestAnimationFrame(animate);
+
+// 在主循环中更新地球进度条
+setInterval(updateEarthProgress, 100);
+
+// ===================== 控制台折叠/展开（移动端省视野） =====================
+(function () {
+  var panel = document.getElementById('controlsPanel');
+  var btnCollapse = document.getElementById('btnCollapse');
+  var btnOpen = document.getElementById('btnToggleOpen');
+  if (!panel || !btnCollapse || !btnOpen) return;
+  function setCollapsed(c) {
+    panel.classList.toggle('collapsed', c);
+    btnOpen.classList.toggle('show', c);
+    try { localStorage.setItem('controlsCollapsed', c ? '1' : '0'); } catch (e) {}
+  }
+  btnCollapse.addEventListener('click', function () { setCollapsed(true); });
+  btnOpen.addEventListener('click', function () { setCollapsed(false); });
+  // 初始状态：记忆用户选择；无记忆时小屏（手机）默认收起，避免遮挡视野
+  try {
+    var saved = localStorage.getItem('controlsCollapsed');
+    if (saved === '1') { setCollapsed(true); }
+    else if (saved === '0') { setCollapsed(false); }
+    else if (window.innerWidth < 768) { setCollapsed(true); }
+  } catch (e) {
+    if (window.innerWidth < 768) { setCollapsed(true); }
+  }
+})();
+
+</script>
+</body>
+</html>
