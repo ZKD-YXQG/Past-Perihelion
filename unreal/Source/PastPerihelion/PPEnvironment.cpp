@@ -145,6 +145,11 @@ void APPShip::BeginPlay() {
     HatchTarget=Box(352,193,128,12,58,56,Standby,true);
     HatchTarget->SetVisibility(false);
     Box(965,220,40,110,96,80,Hull,true);Box(965,220,84,118,101,8,Steel,true);
+    Box(965,238,119,104,24,64,Hull,true);
+    for(int i=0;i<7;i++)Box(926+13*i,224,120,8,5,20+i*3,Supply);
+    Box(965,222,95,86,4,4,Standby);
+    Lamp(FVector(965,155,153),Supply,950,330);
+    Lamp(FVector(1221,-605,205),Supply,980,390);
     for(int X: {-430,80,555,1050})BusLamps.Add(Lamp(FVector(X,80,245),Standby,1100,740));
     Lamp(FVector(-410,-70,215),FLinearColor(.61f,.70f,.83f),1550,645);
     Lamp(FVector(430,-130,210),FLinearColor(.62f,.71f,.76f),700,520);
@@ -157,7 +162,7 @@ void APPShip::BeginPlay() {
 void APPShip::Effects() {
     const bool On=Loop.Stage!=ERepairStage::Dark;
     const bool Open=Loop.Stage==ERepairStage::HatchOpen || Loop.Stage==ERepairStage::Safe;
-    for(auto& L:BusLamps) {L->SetLightColor(On?FLinearColor(.64f,.83f,1.f):Standby);L->SetIntensity(On?8200.f:2650.f);}
+    for(auto& L:BusLamps) {L->SetLightColor(On?FLinearColor(.64f,.83f,1.f):Standby);L->SetIntensity(bMainPower?10300.f:On?5800.f:2200.f);}
     for(auto& S:Strips) Tint(S,On?Supply:Standby);
     Tint(GeneratorTarget,On?Go:Standby);Tint(HatchTarget,Open?Go:(On?Supply:Standby));
 }
@@ -191,15 +196,15 @@ int32 APPShip::Target(const FVector& Eye,const FVector& Aim) const {
 const TCHAR* APPShip::Objective() const {
     switch(Loop.Stage){
     case ERepairStage::Dark:return TEXT("恢复供电：找到左侧 01 号配电台");
-    case ERepairStage::Powered:return !bLinked?TEXT("按 F 回应另一舱段的呼叫"):TEXT("修复舱门：操作舱门右侧的面板");
+    case ERepairStage::Powered:return TEXT("应急电源已接通 · 校准右侧门控");
     case ERepairStage::HatchOpen:return TEXT("穿过舱门，进入前方观测舱");
     default:return TEXT("三人存活 · 通往对方的走廊已塌陷");
     }
 }
 const TCHAR* APPShip::Hint(int32 Id) const {
-    if(Id==1)return Loop.Stage==ERepairStage::Dark?TEXT("长按 E  接通主电源"):TEXT("配电台：电压稳定");
-    if(Id==2 && Loop.Stage==ERepairStage::Powered && !bLinked)return TEXT("按 F  请求远端解除门锁");
-    if(Id==2)return Loop.Stage==ERepairStage::Dark?TEXT("舱门无电：先接通配电台"):(Loop.Stage==ERepairStage::Powered?TEXT("长按 E  校准舱门"):TEXT("通路已打开"));
+    if(Id==1)return Loop.Stage==ERepairStage::Dark?TEXT("接通应急回路"):TEXT("配电台：电压稳定");
+
+    if(Id==2)return Loop.Stage==ERepairStage::Dark?TEXT("舱门无电：先接通配电台"):(Loop.Stage==ERepairStage::Powered?TEXT("校准舱门"):TEXT("通路已打开"));
     return TEXT("");
 }
 void APPShip::Announce(const TCHAR* Text){Message=Text;MessageUntil=GetWorld()->GetTimeSeconds()+3.2f;}
@@ -207,25 +212,25 @@ void APPShip::StopUse(){Working=0;Work=0;}
 void APPShip::BeginUse(int32 Id){
     StopUse();
     if(Id==2 && Loop.Stage==ERepairStage::Dark){Announce(TEXT("联锁未解除：配电台还没有供电。"));return;}
-    if((Id==1&&Loop.Stage==ERepairStage::Dark)||(Id==2&&bLinked&&Loop.Stage==ERepairStage::Powered))Working=Id;
+    if((Id==1&&Loop.Stage==ERepairStage::Dark)||(Id==2&&Loop.Stage==ERepairStage::Powered))Working=Id;
 }
 void APPShip::UpdateUse(int32 Id,float Delta){
     if(!Working)return;if(Working!=Id){StopUse();return;}
     Work=FMath::Min(1.f,Work+Delta/(Working==1?1.15f:1.65f));if(Work<1)return;
     const int32 Device=Working;StopUse();
     if(Loop.Apply(Device==1?ERepairAction::Generator:ERepairAction::Hatch)==ERepairResult::Changed){
-        Effects();Announce(Device==1?TEXT("远端休眠舱已复苏。无线电收到呼叫。"):TEXT("气压已平衡。前方通路已打开。"));
+        Effects();Announce(Device==1?TEXT("舰载 AI   /   应急回路已接通。其余两舱维持低温。"):TEXT("气压已平衡。前方通路已打开。"));
     }
 }
 void APPShip::CheckCrossing(const FVector& P){
     const FVector L=P-GetActorLocation();
     if(Firmament)Firmament->SetRelativeLocation(L+FVector(0,0,66));
     if(bAirlock){
-        if(!bOutside && L.Y < -430){bOutside=true;Announce(TEXT("已出舱。沿冰面上的撞痕寻找橙色信标。"));}
+        if(!bOutside && L.Y < -808){bOutside=true;Announce(TEXT("已出舱。沿冰面上的撞痕寻找橙色信标。"));}
         if(bOutside && L.Y > -320 && L.Y < 332 && L.X>400 && L.X<1315){bOutside=false;Announce(TEXT("已返回观测舱。"));}
     }
     if(DoorLift>=.87 && L.X>640 && L.X<1300 && FMath::Abs(L.Y)<344 && L.Z>15 && L.Z<305 &&
-        Loop.Apply(ERepairAction::Enter)==ERepairResult::Changed){Effects();Announce(TEXT("驾驶员的生命信号还在。飞行记录器掉在外面了。"));}
+        Loop.Apply(ERepairAction::Enter)==ERepairResult::Changed){Effects();Announce(TEXT("舰载 AI   /   出舱回收记录器中的主电源密钥。"));}
 }
 
 
@@ -238,4 +243,10 @@ void APPShip::CycleAirlock(){
     if(Stage()!=ERepairStage::Safe || bAirlock)return;
     bAirlock=true;
     Announce(TEXT("压差归零。外门开启，返舱时认准蓝灯。"));
+}
+
+void APPShip::RestoreMain(){
+    if(!bSurveyed||bOutside||bMainPower)return;
+    bMainPower=true;Effects();
+    Announce(TEXT("主供电恢复。热交换器仅能再复苏一人。"));
 }

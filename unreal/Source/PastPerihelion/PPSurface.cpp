@@ -18,6 +18,13 @@ double FrostHeight(double X,double D){
     return 17+Near+Drift+Foot*(.21*Ridge-130)+Far*(.48*Ridge+40-610*Valley);
 }
 }
+double APPShip::Rift(double X,double Y){
+    const double Zig=105*FMath::Sin(X*.006)+42*FMath::Sin(X*.021)+14*FMath::Sin(X*.071);
+    const double First=FMath::Max(FMath::Abs(Y+3960+.31*X+Zig),FMath::Abs(X-2400)-3480.);
+    const double Second=FMath::Max(FMath::Abs(Y-4350-.42*X-Zig),FMath::Abs(X+1000)-7000.);
+    const double Branch=FMath::Max(FMath::Abs(Y+4940-.87*X+Zig*.45),FMath::Abs(X+700)-1500.);
+    return FMath::Min3(First,Second,Branch);
+}
 double APPShip::Height(double X,double Y){
     const double R=FMath::Sqrt(X*X+Y*Y);
     const double Base=FrostHeight(X,-Y);
@@ -31,6 +38,9 @@ double APPShip::Height(double X,double Y){
     const double Spur=Y+1460-.62*X+32*FMath::Sin(X/202.);
     Z+=(51*FMath::Exp(-FMath::Square((FMath::Abs(Spur)-278)/135.))-87*FMath::Exp(-FMath::Square(Spur/187.)))*FMath::Exp(-FMath::Square((X+1280)/2360.));
     Z+=125*FMath::Exp(-FMath::Square((X+850)/650.)-FMath::Square((Y+880)/240.));
+    const double Gap=Rift(X,Y);
+    Z+=39*FMath::Exp(-FMath::Square((Gap-172)/107.))-127*FMath::Exp(-FMath::Square(Gap/73.));
+    if(FMath::Abs(X-1221)<225 && Y< -390 && Y> -1090)Z=FMath::Min(Z,-17.);
     const double Cabin=FMath::Max(FMath::Abs(X-330)-1040,FMath::Abs(Y)-390);
     return FMath::Lerp(-12.,Z,FMath::SmoothStep(0.,590.,Cabin));
 }
@@ -61,7 +71,7 @@ void APPShip::BuildSurface(){
             const FVector Normal(Height(X-E,-D)-Height(X+E,-D),Height(X,-D-E)-Height(X,-D+E),2*E);
             N.Add(Normal.GetSafeNormal());
             const double Scrape=FMath::Exp(-FMath::Square((-D+1460-.62*X)/185.)-FMath::Square((X+1300)/2800.));
-            const double Rock=FMath::Max(Scrape,FMath::Max(1.-FMath::SmoothStep(.67,.94,N.Last().Z),1.-FMath::SmoothStep(-51.,-17.,Z)));
+            const double Rock=FMath::Max(FMath::Max(Scrape,1.-FMath::SmoothStep(25.,110.,Rift(X,-D))),FMath::Max(1.-FMath::SmoothStep(.67,.94,N.Last().Z),1.-FMath::SmoothStep(-51.,-17.,Z)));
             const double Mist=.75*FMath::SmoothStep(5000.,19900.,R);
             Climate.Add(FColor(uint8(Rock*255),uint8(Mist*255),0,255));
             if(I&&J){
@@ -78,6 +88,7 @@ void APPShip::BuildSurface(){
     Land->SetMaterial(0,Snow);
     Land->SetLightingChannels(true,true,false);
     Land->RegisterComponent();
+    Scatter();
     auto* Fill=NewObject<UDirectionalLightComponent>(this);
     AddInstanceComponent(Fill);Fill->SetupAttachment(RootComponent);
     Fill->SetRelativeRotation(FRotator(-73,-130,0));Fill->SetLightColor(FLinearColor(.4f,.66f,1.f));
@@ -114,6 +125,7 @@ void APPShip::BuildSurface(){
     Sun->SetIntensity(3.4f);Sun->SetCastShadows(true);Sun->RegisterComponent();
     UE_LOG(LogTemp,Display,TEXT("FROST_SURFACE triangles=%d"),Tri.Num()/3);
 }
+
 
 
 

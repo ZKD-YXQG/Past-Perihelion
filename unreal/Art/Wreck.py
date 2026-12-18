@@ -139,6 +139,35 @@ for i in range(64):
     x=rng.uniform(-5100,345)
     y=-1460+.62*x+rng.choice([-1,1])*rng.uniform(160,550)
     box('Splinter',(x,y,rng.uniform(-13,6)),(rng.uniform(22,156),rng.uniform(12,64),rng.uniform(7,29)),rng.choice([0,1,2,3,6]),2,(rng.uniform(-.32,.32),rng.uniform(-.27,.27),rng.uniform(-.4,1.1)))
+# The escape gallery is suspended from the ship's keel on reinforced pressure collars.
+for x in (-515,-118,279,676,1073,1410):
+    box('Compression arch',(x,330,443),(94,1380,126),2,18,(.13,0,0))
+    box('Arched shoulder',(x,488,585),(121,630,102),1,19,(.6,0,0))
+    box('Abutment',(x,472,252),(152,180,540),0,22)
+    box('Collar plate',(x,12,430),(107,590,36),1,8)
+for y,z in ((529,517),(647,559),(784,580)):
+    box('Keel shield',(357,y,z),(2190,145,84),2,23)
+for j in range(6):
+    box('Impact skirt',(-615+j*196,-421,289),(189,72,95),1 if j%3 else 3,12,(.26,0,0))
+# The pressure door feeds a sheltered gangway rather than opening on the snow.
+for x in (1102,1340):
+    box('Lock wall',(x,-576,118),(30,361,276),2,10)
+    for y in (-455,-572,-686):
+        box('Lock rib',(x,y,125),(53,28,274),1,5)
+        box('Latch',(x,y,169),(59,31,33),3,4)
+    box('Track lamp',(x,-775,131),(16,12,220),7,3)
+    box('Rail',(x,-866,61),(15,211,14),3,4,(.16,0,0))
+    box('Footing',(x,-926,18),(18,20,95),0,3)
+box('Airlock canopy',(1221,-575,270),(308,431,49),1,10)
+box('Port lamp',(1221,-791,256),(176,14,7),7,2)
+box('Shielded conduit',(1221,-586,242),(86,300,8),0,3)
+box('Walk light',(1221,-586,237),(48,264,4),7,1)
+box('Threshold',(1221,-575,-12),(243,416,23),0,3)
+box('Ramp',(1221,-883,-34),(248,234,34),2,3,(.15,0,0))
+for k in range(15):
+    box('Anti slip',(1221,-420-k*24,1),(198,9,3),1,1)
+for x in (1120,1322):
+    box('Guide stripe',(x,-580,3),(7,354,3),3,1)
 ship=set(bpy.context.scene.objects)
 for j in range(7):
     box('Flayed panel',(-85+j*28,0,12+abs(j-3)*4),(25,112+rng.random()*47,13),1 if j%4 else 3,3,(rng.uniform(-.12,.19),0,.03))
@@ -163,4 +192,5 @@ for ob in scrap:ob.location.y-=1200
 for ob in coupling:ob.location.y-=1600
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/Wreck.blend'))
+
 

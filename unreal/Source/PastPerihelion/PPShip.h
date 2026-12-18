@@ -29,7 +29,12 @@ public:
     void CheckCrossing(const FVector& Position);
     ERepairStage Stage() const {return Loop.Stage;}
     float Progress() const {return Work;}
-    bool bLinked=false;
+    bool bMainPower=false;
+    int32 Companion=0;
+    void MountRover(ACharacter* Vehicle);
+    void RestoreMain();
+    void Weather(FVector Center,float Delta);
+    static double Rift(double X,double Y);
     void CycleAirlock();
     bool bAirlock=false;
     bool bOutside=false;
@@ -59,6 +64,11 @@ private:
     void Effects();
     void BuildPods();
     void BuildSurface();
+    void Scatter();
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Flurries;
+    TArray<FVector> Flakes;
+    float StormClock=0;
+    float Gust=0;
     void BuildWreck();
     UPROPERTY() TObjectPtr<UStaticMeshComponent> OuterDoor;
     UPROPERTY() TObjectPtr<USceneComponent> Firmament;
@@ -93,16 +103,25 @@ public:
     void Tool();
     void StopTool();
     void ToggleView();
+    float Intro=0,Hold=0;
+    int32 HeldAction=0,Pick=0;
+    bool Ready()const{return Wake!=EWake::Waiting && Intro>=6.f;}
+    bool Selecting()const;
+    int32 Action()const;
+    int32 Candidate(int32 Choice)const;
+    void Touch();
+    void Number(int32 Choice);
     void Answer();
+    FVector2D TouchPos[10]{};
+    FVector2D TouchStart[10]{};
+    int32 Fingers[10]{};
     void WakeMale(); void WakeFemale();
     void Choose(EWake Who);
 private:
     void Forward(float V); void Strafe(float V); void Turn(float V); void Look(float V);
     void PressUse(); void ReleaseUse(); void Replay();
     bool bHeld=false;
-#if !UE_BUILD_SHIPPING
-    void VerifyTick(float Delta); int32 VerifyPhase=0; float VerifyClock=0;
-#endif
+
 };
 
 UCLASS()
@@ -122,6 +141,8 @@ public:
     UPROPERTY() TObjectPtr<APPShip> Ship;
     UPROPERTY() TObjectPtr<AActor> Dock;
 };
+
+
 
 
 

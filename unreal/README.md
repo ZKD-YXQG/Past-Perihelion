@@ -5,3 +5,9 @@
 本目录包含独立编写的 UE 项目，未合并旧 GPL 原型代码。根目录 GPL 许可仅适用于旧原型。本目录暂未授予额外的开源许可。引擎仍按 [Epic 的条款](https://www.unrealengine.com/eula/unreal) 提供。第三方素材及许可见 [ART.md](ART.md)。
 
 This is a standalone UE 5.8 C++ project. The scene is generated at runtime. The legacy GPL prototypes are separate works. The root GPL license does not apply to this directory. See ART.md for third-party credits.
+
+## 0.0.1 · 冰原复苏
+
+[操作与任务提示](试玩说明.txt) · [剧情和后续规划](STORY.md)
+
+使用 PowerShell 7，执行 `./Package.ps1 Win64 -Engine 'H:\Unreal\UE_5.8'` 或 `./Package.ps1 Android -Engine 'H:\Unreal\UE_5.8'`，按本机安装位置调整路径。Android 需要配置 SDK、NDK 和 JDK。输出位于 ReleaseBuild。Windows 打包完成后可运行 `./Bundle.ps1` 生成便携压缩包。

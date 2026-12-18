@@ -11,136 +11,113 @@
 #include "Components/PrimitiveComponent.h"
 void APPHud::DrawHUD(){
     Super::DrawHUD();if(!Canvas||!GEngine||!PlayerOwner)return;
-    const auto* Pilot=Cast<APPPilot>(PlayerOwner->GetPawn());if(!Pilot||Pilot->bClearView)return;
+    const auto* Pilot=Cast<APPPilot>(PlayerOwner->GetPawn());if(!Pilot || (Pilot->bClearView&&!Pilot->Selecting()))return;
     APPShip* Ship=Pilot->Ship();if(!Ship)return;
     const float W=Canvas->ClipX,H=Canvas->ClipY;
     const float K=FMath::Clamp(FMath::Min(W/1150.f,H/720.f),.35f,2.4f);
     const float Pad=24*K;const FLinearColor Cyan(.27f,.89f,.96f),White(.88f,.93f,.96f),Amber(1.f,.61f,.20f);
-    const FLinearColor Dark(.018f,.035f,.056f,.90f);
+    const FLinearColor Dark(.018f,.035f,.056f,.58f);
     auto Txt=[&](const FString& T,float X,float Y,FLinearColor C,float Scale=1.f){
         static const auto Font=MakeShared<FCompositeFont>(FName(TEXT("Regular")),FPaths::EngineContentDir()/TEXT("Slate/Fonts/DroidSansFallback.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
         FCanvasTextItem Item(FVector2D(X,Y),FText::FromString(T),FSlateFontInfo(Font,13.f*K*Scale),C);Item.Font=GEngine->GetMediumFont();Canvas->DrawItem(Item);
     };
-    const int S=static_cast<int>(Ship->Stage());
+
     using EWake=APPPilot::EWake;
+    const bool First=Pilot->Wake==EWake::Waiting;
     const bool Female=Pilot->Wake==EWake::Female;
-    if(Pilot->Wake==EWake::Waiting){
-        const float X=52*K,Y=H*.5f-192*K;
-        DrawRect(Dark,X,Y,568*K,384*K);
-        DrawRect(Amber,X,Y,4*K,384*K);
-        auto Line=[&](float Row,const TCHAR* T,FLinearColor C,float Size=1.f){
-            Txt(T,X+30*K,Y+Row*K,C,Size);
-        };
-        Line(23,TEXT("PAST PERIHELION     /     0.0.1     +     FIRST LIGHT"),Cyan,.86f);
-        Line(59,TEXT("近日点之后   /   复苏"),White,1.65f);
-        Line(119,TEXT("航行记录   T-00:07:12     辐射暴，疑似超新星爆发"),Amber);
-        Line(153,TEXT("反推失效。星舰坠毁在一颗气态巨星的卫星上。"),White);
-        Line(187,TEXT("半艘船埋在北纬 48 度的冰原下，大部分舱段已损毁。"),White);
-        Line(242,TEXT("备用电源仅够唤醒一人。谁先睁开眼睛？"),Cyan,1.07f);
-        Line(293,TEXT("[ 1 ]   男主 / 程序员兼机械师      [ 2 ]   女主 / 地质学家"),White,1.09f);
-        Line(343,TEXT("按主键盘数字键选择   ·   另一人将在远端舱段醒来"),Amber,.85f);
+    const float X=W*.5f,Y=H*.5f;
+    const int Action=Pilot->Action();
+    auto Ring=[&](float CX,float CY,float R,float Fraction,FLinearColor C){
+        for(int i=0;i<64;i++){
+            const float A=i*.09817477f,B=A+.09817477f;
+            DrawLine(CX+R*FMath::Sin(A),CY-R*FMath::Cos(A),CX+R*FMath::Sin(B),CY-R*FMath::Cos(B),
+                i<Fraction*64?C:FLinearColor(.8f,.93f,1,.32f),3*K);
+        }
+    };
+    auto HoldButton=[&](float CX,float CY){
+        Ring(CX,CY,25*K,Pilot->Hold,Cyan);
+        Txt(TEXT("F"),CX-6*K,CY-13*K,White,1.18f);
+    };
+    if(First||Pilot->Selecting()){
+        const float A=X-367*K;
+        DrawRect(Dark,A,Y-185*K,734*K,362*K);
+        DrawRect(Cyan,A,Y-185*K,734*K,2*K);
+        Txt(First?TEXT("PAST PERIHELION    /    0.0.1     +     FIRST LIGHT"):TEXT("02   /   主供电已恢复     +     可复苏人数   01"),A+32*K,Y-159*K,Cyan,.94f);
+        Txt(First?TEXT("近日点之后    /    复苏"):TEXT("选择第二位苏醒者"),A+32*K,Y-124*K,White,1.61f);
+        Txt(First?TEXT("星舰半埋在冰原中。应急电池仅够舰载 AI 唤醒一人。"):TEXT("两座休眠舱都在远端。复苏后，舱间通讯将重新上线。"),A+32*K,Y-68*K,White);
+        for(int I=1;I<=2;I++){
+            const int CrewId=First?I:Pilot->Candidate(I);
+            const float Left=X+(I==1?-337:10)*K;
+            DrawRect(Dark,Left,Y-12*K,327*K,93*K);
+            const auto Tone=Pilot->Pick==I?Amber:Cyan;
+            DrawRect(Tone,Left,Y-12*K,3*K,93*K);
+            Txt(CrewId==1?TEXT("1    /    程序员兼机械师"):CrewId==3?TEXT("2    /    驾驶员 · 宇航员"):I==1?TEXT("1    /    地质学家"):TEXT("2    /    地质学家"),Left+17*K,Y+4*K,Tone,1.06f);
+            Txt(CrewId==1?TEXT("机器人遥控   /   工程维修"):CrewId==3?TEXT("无人机手控   /   星舰驾驶"):TEXT("矿物探测   /   生物培育"),Left+17*K,Y+44*K,White,.9f);
+        }
+        Txt(First?TEXT("按 1 或 2 选择首位苏醒者   ·   其余两人保持低温"):Pilot->Pick?TEXT("长按 F 确认复苏"):TEXT("按 1 或 2 选择，随后长按 F 确认"),A+32*K,Y+115*K,Amber,.91f);
+        if(!First && Pilot->Pick)HoldButton(X,H*.82f);
         return;
     }
-    if(S==1 || S==2){
-        const float Y=H-209*K;
-        DrawRect(Dark,Pad,Y,575*K,93*K);
-        DrawRect(Cyan,Pad,Y,3*K,93*K);
-        Txt(Female?TEXT("无线电   /   工程舱   ·   程序员兼机械师"):TEXT("无线电   /   样品舱   ·   地质学家"),Pad+14*K,Y+10*K,Cyan,.92f);
-        const TCHAR* Reply=Female?TEXT("“我在工程舱。检修机收到你的信号了。听得见吗？”"):TEXT("“我在样品舱。门被冰堵住了。有人听见吗？”");
-        if(Ship->bLinked) Reply=Female?TEXT("“我替你压住开关。慢慢来，我会一直在这儿。”"):TEXT("“我按住了联锁。手还在抖吧？先喘口气，我等你。”");
-        if(S==2) Reply=TEXT("“门开了。你往前走，别关掉无线电。”");
-        Txt(Reply,Pad+14*K,Y+37*K,White);
-        Txt(Ship->bLinked?TEXT("双向通话   /   已接通"):TEXT("[ F ]   我在。别挂断。"),Pad+14*K,Y+65*K,Amber,.92f);
-    }
-    if(S==3){
-        const FVector Here=Pilot->ViewPosition()-Ship->GetActorLocation();
-        const bool Outside=Ship->bOutside,Found=Ship->bSurveyed;
-        const FVector Goal=Outside&&!Found?Ship->Beacon():FVector(1225,-370,110);
-        const FVector Dir=Goal-Here;
-        const bool NearDoor=Dir.Size2D()<300;
-        const bool NearSignal=Outside&&!Found&&Dir.Size()<350;
-        const float Turn=FRotator::NormalizeAxis(Dir.Rotation().Yaw-Pilot->GetControlRotation().Yaw);
-        const TCHAR* Bearing=FMath::Abs(Turn)<12?TEXT("正前方"):Turn>0?TEXT("向右转"):TEXT("向左转");
-        const bool Complete=Found&&!Outside;
-        const TCHAR* Task=Complete?TEXT("记录已带回   /   可继续探索"):Outside?(Found?TEXT("返回蓝灯外门"):TEXT("寻找橙色信标")):TEXT("观测窗右侧   /   外门");
-        DrawRect(Dark,Pad,Pad,440*K,95*K);
-        DrawRect(Cyan,Pad,Pad,3*K,95*K);
-        Txt(Outside?TEXT("04    /    坠毁现场     +     北纬 48 度"):TEXT("03    /    观测舱     +     三人存活"),Pad+15*K,Pad+9*K,Cyan,.91f);
-        Txt(Task,Pad+15*K,Pad+35*K,White,1.1f);
-        FString Guide=FString::Printf(TEXT("%.1f m    %s   %.0f°"),Dir.Size2D()/100.,Bearing,FMath::Abs(Turn));
-        if(!Outside && NearDoor) Guide=Ship->bAirlock?TEXT("外门已开启   /   直接步行通过"):TEXT("[ F ]  打开外门");
-        if(NearSignal)Guide=Female?TEXT("[ F ]  采样并回收记录器"):TEXT("[ F ]  连接检修总线并回收记录器");
-        if(Pilot->Rover && NearSignal)Guide=TEXT("已定位记录器   /   Q 返回后亲自回收");
-        if(Here.Size2D()>8000)Guide=TEXT("接近系留极限，请折返");
-        Txt(Guide,Pad+15*K,Pad+67*K,Amber,.92f);
-        if(Outside){
-            DrawRect(Dark,W-Pad-339*K,Pad,339*K,89*K);
-            const float Right=W-Pad-326*K;
-            if(Pilot->Rover){
-                Txt(TEXT("R-01   /   检修机器人"),Right,Pad+10*K,Cyan);
-                Txt(FString::Printf(TEXT("链路   %.1f / 42 m"),FVector::Dist2D(Pilot->ViewPosition(),Pilot->GetActorLocation())/100.),Right,Pad+36*K,White);
-                Txt(TEXT("WASD  遥控    Q  返回本人"),Right,Pad+61*K,Amber,.89f);
-            }else if(Pilot->bScanning){
-                const double Groove=FMath::Abs(Here.Y+1460-.62*Here.X);
-                const bool Ore=Groove<210 && Here.X>-4150 && Here.X<600;
-                Txt(TEXT("地质探针   /   地表读数"),Right,Pad+10*K,Cyan);
-                Txt(Ore?TEXT("撞击沟   ·   含铁矿物异常"):TEXT("表层水冰   ·   夹杂岩屑"),Right,Pad+36*K,White);
-                Txt(FString::Printf(TEXT("相对高度  %+.1f m     Q  收起"),Ship->Height(Here.X,Here.Y)/100.),Right,Pad+61*K,Amber,.89f);
-            }else{
-                Txt(Female?TEXT("[ Q ]   开启地质探针"):TEXT("[ Q ]   遥控检修机器人"),Right,Pad+12*K,Cyan);
-                Txt(Female?TEXT("沿撞击沟寻找含铁矿物"):TEXT("地面侦察   /   42 m 链路"),Right,Pad+47*K,White,.91f);
-            }
-        }
-        if(!Ship->bAirlock || Found){
-            DrawRect(Dark,Pad,H-199*K,591*K,83*K);
-            Txt(Found?TEXT("飞行记录器    /    驾驶员的留言"):Female?TEXT("工程舱    /    机械师"):TEXT("样品舱    /    地质学家"),Pad+14*K,H-187*K,Cyan,.9f);
-            const TCHAR* Call=Female?TEXT("“我让检修机点亮了外门。你去取记录器，我守着信道。”"):TEXT("“看见雪地里那道黑沟了吗？顺着它找。别踩蓝冰。”");
-            Txt(Found?TEXT("“我在驾驶舱。无人机切手控了……你们俩，回个话。”"):Call,Pad+14*K,H-151*K,White,.95f);
-        }
-        if(Ship->MessageUntil>GetWorld()->GetTimeSeconds()) {
-            DrawRect(Dark,Pad,H-103*K,570*K,36*K);
-            Txt(Ship->Message,Pad+12*K,H-96*K,Amber,.94f);
-        }
-        DrawRect(Dark,Pad,H-56*K,468*K,33*K);
-        Txt(TEXT("WASD  移动    |    F  交互    |    Tab  界面    |    R  重选"),Pad+9*K,H-50*K,White,.88f);
+    if(!Pilot->Ready()){
+        const float T=Pilot->Intro;
+        const float Close=1-FMath::SmoothStep(.7f,3.6f,T)+.55f*FMath::Exp(-FMath::Square((T-3.55f)/.21f));
+        DrawRect(FLinearColor::Black,0,0,W,Y*Close);
+        DrawRect(FLinearColor::Black,0,H-Y*Close,W,Y*Close);
+        DrawRect(Dark,X-281*K,H*.74f,562*K,78*K);
+        Txt(TEXT("舰载 AI    /    紧急复苏程序"),X-261*K,H*.74f+10*K,Cyan,.9f);
+        Txt(T<2?TEXT("检测到撞击。正在解除低温保护。"):T<4?TEXT("睁开眼睛，慢慢呼吸。你的心率正在恢复。"):TEXT("另外两人仍在休眠。请先接通左侧的应急回路。"),X-261*K,H*.74f+39*K,White);
         return;
     }
-    DrawRect(Dark,Pad,Pad,438*K,89*K);
-    DrawRect(S==0?Amber:Cyan,Pad,Pad,3*K,89*K);
-    Txt(Female?TEXT("近日点之后   /   02  地质学家"):TEXT("近日点之后   /   01  程序员兼机械师"),Pad+15*K,Pad+8*K,Cyan,.95f);
-    Txt(Ship->Objective(),Pad+15*K,Pad+34*K,White,1.12f);
-    static const TCHAR* Steps[]={TEXT("01  /  MAIN BUS OFFLINE"),TEXT("02  /  ALIGN HATCH SERVOS"),TEXT("03  /  ENTER OBSERVATION"),TEXT("03  /  SIGNAL ACQUIRED")};
-    Txt(S==1&&!Ship->bLinked?TEXT("02  /  INCOMING CALL"):Steps[S],Pad+15*K,Pad+65*K,S==0?Amber:Cyan,.8f);
-    const float X=W*.5f,Y=H*.5f;const int32 Id=Pilot->AimTarget();
-    const FLinearColor Ret=Id?Amber:White;
-    DrawLine(X-7*K,Y,X-3*K,Y,Ret,1.5f*K);DrawLine(X+3*K,Y,X+7*K,Y,Ret,1.5f*K);
-    DrawLine(X,Y-7*K,X,Y-3*K,Ret,1.5f*K);DrawLine(X,Y+3*K,X,Y+7*K,Ret,1.5f*K);
-    if((S==0 || (S==1 && Ship->bLinked)) && !Id){
-        const FVector Spot=S==0?Ship->Position(-40,-255,163):Ship->Position(347,193,175);
-        if(FVector::DotProduct(Spot-Pilot->Camera->GetComponentLocation(),Pilot->Camera->GetForwardVector())>0){
-            FVector2D Pos;
-            if(PlayerOwner->ProjectWorldLocationToScreen(Spot,Pos,true) && Pos.X>28*K && Pos.X<W-42*K && Pos.Y>120*K && Pos.Y<H-100*K){
-                DrawRect(Dark,Pos.X-19*K,Pos.Y-11*K,38*K,23*K);
-                Txt(S==0?TEXT("01"):TEXT("02"),Pos.X-10*K,Pos.Y-9*K,Amber,.9f);
-            }
-        }
+    const auto Stage=Ship->Stage();
+    const bool Safe=Stage==ERepairStage::Safe,Outside=Ship->bOutside,Found=Ship->bSurveyed;
+    const FVector Here=Pilot->ViewPosition()-Ship->GetActorLocation();
+    const bool Chapter2=Safe && Found && !Outside;
+    FString Task=Ship->Objective();
+    FVector Goal=Stage==ERepairStage::Dark?FVector(-40,-255,124):Stage==ERepairStage::Powered?FVector(352,193,128):FVector(840,0,125);
+    if(Safe){
+        Goal=Outside&&!Found?Ship->Beacon():Chapter2&&!Ship->bMainPower?FVector(965,220,116):FVector(1221,-370,115);
+        Task=Ship->Companion?TEXT("舱间通讯已连接   /   自由探索"):Chapter2?TEXT("在观测舱供电台恢复主电源"):Outside?(Found?TEXT("返回蓝灯气闸"):TEXT("沿撞击沟寻找橙色信标")):TEXT("经观测窗右侧气闸出舱");
     }
-    if(Id){
-        DrawRect(Dark,X-146*K,Y+22*K,292*K,40*K);
-        Txt(Ship->Hint(Id),X-134*K,Y+29*K,Ret,.99f);
-        if(Ship->Progress()>0){DrawRect(FLinearColor(.11f,.15f,.18f),X-145*K,Y+63*K,290*K,4*K);
-            DrawRect(Cyan,X-145*K,Y+63*K,290*K*Ship->Progress(),4*K);}
+    const FVector Dir=Goal-Here;
+    const float Angle=FRotator::NormalizeAxis(Dir.Rotation().Yaw-Pilot->GetControlRotation().Yaw);
+    const TCHAR* Bearing=FMath::Abs(Angle)<13?TEXT("前方"):Angle>0?TEXT("向右"):TEXT("向左");
+    DrawRect(Dark,Pad,Pad,420*K,92*K);
+    DrawRect(Cyan,Pad,Pad,3*K,92*K);
+    Txt(Ship->Companion||Chapter2?TEXT("02   /   借火"):TEXT("01   /   复苏"),Pad+14*K,Pad+9*K,Cyan,.84f);
+    Txt(Task,Pad+14*K,Pad+34*K,White,1.05f);
+    const FString Nav=Here.Size2D()>13900?TEXT("接近系留极限，请折返"):FString::Printf(TEXT("%.1f m   /   %s  %.0f°"),Dir.Size2D()/100.,Bearing,FMath::Abs(Angle));
+    Txt(Nav,Pad+14*K,Pad+64*K,Amber,.87f);
+    if(!Action){Ring(X,Y,4*K,1,White);}
+    if(Outside){
+        DrawRect(Dark,W-Pad-324*K,Pad,324*K,74*K);
+        const float Right=W-Pad-309*K;
+        Txt(Female?TEXT("Q   /   地质探针"):TEXT("Q   /   检修机器人 R-01"),Right,Pad+10*K,Cyan,.91f);
+        FString Info=Female?TEXT("扫描冰层及矿物异常"):TEXT("遥控侦察   ·   64 m 链路");
+        if(Pilot->Rover)Info=FString::Printf(TEXT("%.1f m    /    Q 切回本人"),FVector::Dist2D(Pilot->ViewPosition(),Pilot->GetActorLocation())/100.);
+        if(Pilot->bScanning)Info=Ship->Rift(Here.X,Here.Y)<160?TEXT("冰裂沟   ·   边缘松动"):FMath::Abs(Here.Y+1460-.62*Here.X)<210?TEXT("撞击沟   ·   含铁矿物异常"):TEXT("表层水冰   ·   夹杂岩屑");
+        Txt(Info,Right,Pad+39*K,White,.9f);
     }
-    if(!Ship->Message.IsEmpty()&&Ship->MessageUntil>GetWorld()->GetTimeSeconds()){
-        DrawRect(Dark,Pad,H-104*K,490*K,38*K);Txt(Ship->Message,Pad+10*K,H-97*K,Amber);
+    if(Action>0 && Action<6){
+        static const TCHAR* Labels[]={TEXT(""),TEXT("接通应急回路"),TEXT("校准舱门"),TEXT("开启气闸"),TEXT("取回飞行记录器"),TEXT("恢复主供电")};
+        HoldButton(X,Y+49*K);
+        DrawRect(Dark,X-115*K,Y+84*K,230*K,36*K);
+        Txt(FString(TEXT("长按   /   "))+Labels[Action],X-91*K,Y+90*K,White,.9f);
     }
-    DrawRect(Dark,Pad,H-56*K,437*K,33*K);
-    Txt(S==3?TEXT("Tab  隐藏界面    |    R  重选    |    Alt+F4  退出"):TEXT("WASD  移动     |     鼠标  观察     |     长按 E  维修"),Pad+9*K,H-50*K,White,.9f);
+    const bool Notice=Ship->MessageUntil>GetWorld()->GetTimeSeconds();
+    if(Notice||Ship->Companion){
+        const TCHAR* Reply=Ship->Companion==3?TEXT("驾驶员   /   我在驾驶舱。先把无人机切到手控。"):Ship->Companion==1?TEXT("机械师   /   我看见你的信号了。检修机马上到。"):TEXT("地质学家   /   我听得到。先别动那块蓝冰。");
+        DrawRect(Dark,Pad,H-111*K,580*K,41*K);
+        Txt(Notice?Ship->Message:FString(Reply),Pad+12*K,H-101*K,White,.94f);
+    }
+#if PLATFORM_ANDROID
+    Ring(W*.16f,H*.78f,47*K,0,Cyan);
+    Txt(TEXT("移动"),W*.16f-17*K,H*.78f-10*K,White,.86f);
+    HoldButton(W*.88f,H*.8f);
+    if(Outside)Txt(TEXT("Q"),W*.875f,H*.55f,Cyan,1.3f);
+#else
+    DrawRect(Dark,Pad,H-56*K,482*K,33*K);
+    Txt(TEXT("WASD  移动    /    长按 F  操作    /    Tab  界面    /    R  重选"),Pad+10*K,H-50*K,White,.86f);
+#endif
 }
-
-
-
-
-
 
 
