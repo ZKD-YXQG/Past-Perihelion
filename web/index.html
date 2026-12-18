@@ -1209,54 +1209,59 @@ function hideInfo() {
 }
 
 // ===================== 碰撞检测 =====================
-function checkHover() {
-  hoveredBody = null;
+function hitBodyAt(x, y) {
+  let hit = null;
 
   // 先检查太阳
   if (SUN._x !== undefined) {
-    const dx = mouseX - SUN._x, dy = mouseY - SUN._y;
+    const dx = x - SUN._x, dy = y - SUN._y;
     if (dx*dx + dy*dy < SUN._r * SUN._r) {
-      hoveredBody = SUN;
+      hit = SUN;
     }
   }
 
   // 再检查行星（太阳优先级更高）
-  if (!hoveredBody) {
+  if (!hit) {
     for (const p of PLANETS) {
-      if (!p._x) continue;
-      const dx = mouseX - p._x, dy = mouseY - p._y;
+      if (p._x == null) continue;
+      const dx = x - p._x, dy = y - p._y;
       const hitR = Math.max(p._r + 8, 14);
       if (dx*dx + dy*dy < hitR * hitR) {
-        hoveredBody = p;
+        hit = p;
         break;
       }
     }
   }
 
   // 再检查空间站和航天器（优先级最低）
-  if (!hoveredBody) {
+  if (!hit) {
     for (const obj of ALL_SPACE_OBJECTS) {
-      if (!obj._x) continue;
-      const dx = mouseX - obj._x, dy = mouseY - obj._y;
+      if (obj._x == null) continue;
+      const dx = x - obj._x, dy = y - obj._y;
       if (dx*dx + dy*dy < obj._r * obj._r) {
-        hoveredBody = obj;
+        hit = obj;
         break;
       }
     }
   }
 
   // 再检查彗星（优先级最低）
-  if (!hoveredBody) {
+  if (!hit) {
     for (const c of COMETS) {
-      if (!c._x) continue;
-      const dx = mouseX - c._x, dy = mouseY - c._y;
+      if (c._x == null) continue;
+      const dx = x - c._x, dy = y - c._y;
       if (dx*dx + dy*dy < c._r * c._r) {
-        hoveredBody = c;
+        hit = c;
         break;
       }
     }
   }
 
+  return hit;
+}
+
+function checkHover() {
+  hoveredBody = hitBodyAt(mouseX, mouseY);
   // 更新鼠标样式
   canvas.style.cursor = dragging ? 'grabbing' : (hoveredBody ? 'pointer' : 'default');
 
@@ -1275,19 +1280,16 @@ function checkHover() {
 }
 
 // ===================== 点击事件 =====================
-canvas.addEventListener('click', e => {
-  // 如果拖拽过，不触发点击
-  const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
-  if (Math.sqrt(dx*dx + dy*dy) > 5) return;
+function selectAt(x, y) {
+  selectedBody = hitBodyAt(x, y);
+  if (selectedBody) showInfo(selectedBody);
+  else hideInfo();
+}
 
-  if (hoveredBody) {
-    selectedBody = hoveredBody;
-    showInfo(selectedBody);
-  } else {
-    // 点击空白处取消选中
-    selectedBody = null;
-    hideInfo();
-  }
+canvas.addEventListener('click', e => {
+  if (e.button !== 0 || !mouseGesture || mouseGesture.moved) return;
+  mouseGesture = null;
+  selectAt(e.clientX, e.clientY);
 });
 
 // ===================== 主循环 =====================
@@ -1336,115 +1338,107 @@ function animate(ts) {
 }
 
 // ===================== 手机触摸事件支持 =====================
-let touchStartDist = 0;   // 双指初始距离
-let touchStartZoom = 1.0; // 双指缩放起点
-
-function getTouchPos(touch) {
-  return { x: touch.clientX, y: touch.clientY };
+let touchStartDist = 0;
+let touchStartZoom = 1;
+let touchTap = null;
+let touchActive = false;
+function getTouchPos(t) { return {x:t.clientX, y:t.clientY}; }
+function touchDist(touches) {
+  return Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
+}
+function touchPanStart(t) {
+  dragging = true;
+  dragStart = getTouchPos(t);
+  panStart = {x:panX,y:panY};
 }
 
-function calcTouchDistance(t1, t2) {
-  const dx = t1.clientX - t2.clientX;
-  const dy = t1.clientY - t2.clientY;
-  return Math.sqrt(dx * dx + dy * dy);
-}
-
-// 单指拖拽 & 双指缩放
 canvas.addEventListener('touchstart', e => {
   e.preventDefault();
-  initAudio(); // 触摸时初始化音频上下文（浏览器要求用户交互后才能播放）
-
-  if (e.touches.length === 1) {
-    // 单指：开始拖拽
-    dragging = true;
-    dragStart = getTouchPos(e.touches[0]);
-    panStart = { x: panX, y: panY };
-  } else if (e.touches.length === 2) {
-    // 双指：准备缩放
+  if (!touchActive && e.touches.length === 1) {
+    touchTap = getTouchPos(e.touches[0]);
+    touchPanStart(e.touches[0]);
+  } else {
+    touchTap = null;
     dragging = false;
-    touchStartDist = calcTouchDistance(e.touches[0], e.touches[1]);
+    touchStartDist = e.touches.length === 2 ? touchDist(e.touches) : 0;
     touchStartZoom = zoomLevel;
   }
-}, { passive: false });
+  touchActive = true;
+}, {passive:false});
 
 canvas.addEventListener('touchmove', e => {
   e.preventDefault();
-
   if (e.touches.length === 1 && dragging) {
-    // 单指拖拽平移
-    panX = panStart.x + (e.touches[0].clientX - dragStart.x);
-    panY = panStart.y + (e.touches[0].clientY - dragStart.y);
-
-    // 同时更新鼠标位置用于悬停检测
-    mouseX = e.touches[0].clientX;
-    mouseY = e.touches[0].clientY;
+    const t = e.touches[0];
+    const dx = t.clientX-dragStart.x, dy = t.clientY-dragStart.y;
+    if (touchTap && Math.hypot(dx,dy) <= 5) return;
+    touchTap = null;
+    panX = panStart.x+dx;
+    panY = panStart.y+dy;
   } else if (e.touches.length === 2) {
-    // 双指缩放（pinch）
-    const dist = calcTouchDistance(e.touches[0], e.touches[1]);
-    const scale = dist / touchStartDist;
-    zoomLevel = Math.max(0.2, Math.min(15, touchStartZoom * scale));
-    document.getElementById('zoomSlider').value = zoomLevel * 100;
-    document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1) + 'x';
-
-    // 更新鼠标位置用于悬停检测（取两指中心）
-    mouseX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-    mouseY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    const distance = touchDist(e.touches);
+    if (distance < 2) return;
+    if (touchStartDist < 2) {
+      touchStartDist = distance;
+      touchStartZoom = zoomLevel;
+      return;
+    }
+    zoomLevel = Math.max(0.2, Math.min(15, touchStartZoom*distance/touchStartDist));
+    document.getElementById('zoomSlider').value = zoomLevel*100;
+    document.getElementById('zoomVal').textContent = zoomLevel.toFixed(1)+'x';
   }
-}, { passive: false });
+}, {passive:false});
 
 canvas.addEventListener('touchend', e => {
   e.preventDefault();
-
-  if (e.touches.length === 0) {
-    // 所有手指抬起：判断是拖拽还是点击
-    dragging = false;
-    mouseX = -9999;
-    mouseY = -9999;
-
-    // 如果移动距离很小，视为点击/触摸
-    if (hoveredBody) {
-      selectedBody = hoveredBody;
-      showInfo(selectedBody);
-    } else {
-      selectedBody = null;
-      hideInfo();
+  if (!e.touches.length) {
+    const t = e.changedTouches[0];
+    if (touchTap && t && Math.hypot(t.clientX-touchTap.x,t.clientY-touchTap.y) <= 5) {
+      selectAt(t.clientX,t.clientY);
     }
-  } else if (e.touches.length === 1 && e.changedTouches.length === 1) {
-    // 从双指变为单指：更新拖拽起点
-    dragging = true;
-    dragStart = getTouchPos(e.touches[0]);
-    panStart = { x: panX, y: panY };
+    dragging = touchActive = false;
+    touchTap = null;
+    mouseX = mouseY = -9999;
+  } else if (e.touches.length === 1) {
+    touchPanStart(e.touches[0]);
+  } else if (e.touches.length === 2) {
+    touchStartDist = touchDist(e.touches);
+    touchStartZoom = zoomLevel;
   }
-}, { passive: false });
+}, {passive:false});
 
-canvas.addEventListener('touchcancel', e => {
-  dragging = false;
-  mouseX = -9999;
-  mouseY = -9999;
-});
+function cancelGesture() {
+  dragging = touchActive = false;
+  touchTap = mouseGesture = null;
+  mouseX = mouseY = -9999;
+}
+canvas.addEventListener('touchcancel', cancelGesture);
+window.addEventListener('blur', cancelGesture);
 
 // ===================== 事件绑定 =====================
 canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
 canvas.addEventListener('mouseleave', () => { mouseX = -9999; mouseY = -9999; hoveredBody = null; });
 
 // 拖拽平移（带点击区分）
-let mouseDownPos = {x:0, y:0};
+let mouseGesture = null;
 canvas.addEventListener('mousedown', e => {
   if (e.button === 0) {
     dragging = true;
     dragStart = {x: e.clientX, y: e.clientY};
-    mouseDownPos = {x: e.clientX, y: e.clientY};
+    mouseGesture = {moved: false};
     panStart = {x: panX, y: panY};
     canvas.style.cursor = 'grabbing';
   }
 });
 window.addEventListener('mousemove', e => {
-  if (dragging) {
+  if (dragging && mouseGesture && !touchActive) {
+    if (!mouseGesture.moved && Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y) <= 5) return;
+    mouseGesture.moved = true;
     panX = panStart.x + (e.clientX - dragStart.x);
     panY = panStart.y + (e.clientY - dragStart.y);
   }
 });
-window.addEventListener('mouseup', () => { dragging = false; });
+window.addEventListener('mouseup', e => { if (e.button === 0 && !touchActive) dragging = false; });
 
 // 滚轮缩放
 canvas.addEventListener('wheel', e => {
