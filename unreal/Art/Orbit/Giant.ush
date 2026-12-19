@@ -1,0 +1,42 @@
+// Analytic planetary disc in a camera-centred sky. XYZ = right, up, toward observer.
+float2 p = (Texcoord.xy - 0.5) * float2(2.34,-2.34);
+float r=length(p);
+float aa=max(fwidth(r)*0.65,0.0005);
+float disc=1.0-smoothstep(1.0-aa,1.0+aa,r);
+float3 n=normalize(float3(p,sqrt(saturate(1.0-dot(p,p)))));
+float3 sun=normalize(float3(-0.906,0.357,-0.225));
+float mu=dot(n,sun);
+float day=smoothstep(-0.14,0.18,mu);
+float2 tilt=float2(dot(n.xy,float2(.961,-.276)),dot(n.xy,float2(.276,.961)));
+float lat=asin(clamp(tilt.y,-.99999,.99999));
+float2 uv=float2(.5+atan2(tilt.x,max(.0001,n.z))*.15915494,.5-lat*.31830989);
+float jets=sin(23.*lat+1.4*sin(11.*lat));
+float rate=Clock*.00037;
+float2 base=uv+float2(rate+.002*sin(.056*Clock+lat*21.),0.);
+float3 cloud=Texture2DSampleBias(Weather,WeatherSampler,base,-.65).rgb;
+float2 tendrilUV=base*float2(3.,4.)+float2(-rate*.42,.013*cloud.r+.02*cloud.b);
+float detail=Texture2DSampleBias(Weather,WeatherSampler,tendrilUV,-.45).g-.5;
+float2 shift=float2(.013*jets+.00035*Clock+.003*sin(lat*41.+Clock*.06),.0017*(cloud.r-.5));
+float wisps=Texture2DSample(Weather,WeatherSampler,base+shift).g;
+float above=Texture2DSample(Weather,WeatherSampler,base+float2(-.0012,-.00068)).r;
+float polar=smoothstep(1.05,1.49,abs(lat));
+float h=saturate(cloud.r+.25*(wisps-.5)+.115*(cloud.g-.5)+detail*.24);
+float3 gas=lerp(float3(.018,.067,.145),float3(.115,.365,.51),smoothstep(.07,.59,h));
+gas=lerp(gas,float3(.71,.82,.79),smoothstep(.40,.95,h));
+gas=lerp(gas,float3(.82,.51,.276),.72*smoothstep(.48,.93,cloud.b+.27*detail));
+gas=lerp(gas,float3(.32,.51,.65),polar*.77);
+gas*=clamp(1.+(cloud.r-above)*.91+.29*detail,.73,1.24);
+float grazing=pow(1.-n.z,2.45);
+float3 diffuse=gas*(.055+.98*pow(saturate(mu+.048),.63));
+float3 dusk=float3(.98,.47,.24)*.057*exp(-abs(mu)*18.)*(.32+h);
+float3 scatter=float3(.18,.58,1.)*(.09+.91*day);
+// Grazing light follows a longer path through the upper aerosol layer.
+float optical=1.-exp(-.064/max(.051,n.z));
+float3 surface=diffuse+dusk+scatter*(.033+.31*grazing+.59*optical);
+surface+=float3(.067,.156,.22)*optical*(1.-day);
+float halo=exp(-max(0.,r-1.)*44.)*.82+exp(-max(0.,r-1.)*19.)*.18;
+float3 glow=float3(.33,.74,1.12)*(.27+.73*day);
+float3 color=lerp(glow,surface,disc);
+float alpha=disc+(1.-disc)*halo*(.24+.58*day)*(1.-smoothstep(1.114,1.163,r));
+// Extinction by the moon's own atmosphere leaves the dark limb tinged by the real sky.
+return float4(color,saturate(alpha*(.79+.085*p.y+.094*day)));

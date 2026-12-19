@@ -52,49 +52,24 @@ void APPShip::BuildPods(){
         UE_LOG(LogTemp,Display,TEXT("FROST_MESH %s %d"),*Name,Bytes.Num()/40);
     }
 }
-// Shared latitude boundaries keep the cloud bands on a single spherical surface.
+// Analytically shaded sphere on the sky tangent plane. No mesh seam at the limb.
 void APPShip::BuildGiant(){
+    if(!Jovian)return;
     auto* Planet=NewObject<UProceduralMeshComponent>(this);
     AddInstanceComponent(Planet);
     Planet->SetupAttachment(Firmament);
-    Planet->SetRelativeLocation(FVector(69500,-150000,16400));
-    Planet->SetRelativeRotation(FRotator(-13,0,9));
     Planet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Planet->SetCastShadow(false);
-    const FLinearColor Palette[]={{.06f,.17f,.36f},{.115f,.33f,.60f},{.21f,.46f,.64f},{.43f,.63f,.74f}};
-    constexpr int Rows=100,Columns=128;
-    for(int Slot=0;Slot<4;Slot++){
-        TArray<FVector> V,N;
-        TArray<int32> I;
-        TArray<FColor> Clouds;
-        for(int Row=0;Row<Rows;Row++){
-            const double Swirl=FMath::Sin(Row*.37)+.39*FMath::Cos(Row*1.73)+.16*FMath::Sin(Row*2.56);
-            const int Shade=Swirl<-.84?0:Swirl<.22?1:Swirl<.96?2:3;
-            if(Shade!=Slot)continue;
-            const int Start=V.Num();
-            for(int Col=0;Col<=Columns;Col++){
-                const double L=2.*UE_DOUBLE_PI*Col/Columns;
-                for(int J=0;J<2;J++){
-                    const double A=UE_DOUBLE_PI*((Row+J)/double(Rows)-.5);
-                    const double B=A+.013*FMath::Cos(A)*FMath::Sin(7*L+5*A+.65*FMath::Sin(4*L+13*A));
-                    const FVector Normal(FMath::Cos(B)*FMath::Cos(L),FMath::Cos(B)*FMath::Sin(L),FMath::Sin(B));
-                    const float Light=FMath::Clamp(.21f+float(FVector::DotProduct(Normal,FVector(-.68,.49,.53))),.10f,1.05f);
-                    Clouds.Add((Palette[Slot]*Light+FLinearColor(.012f,.038f,.065f)).ToFColor(false));
-                    N.Add(Normal);V.Add(Normal*18550.);
-                }
-                if(Col){
-                    const int K=Start+2*(Col-1);
-                    I.Append({K,K+1,K+2,K+2,K+1,K+3});
-                }
-            }
-        }
-        Planet->CreateMeshSection(Slot,V,I,N,{},Clouds,{},false);
-
-
-        Planet->SetMaterial(Slot,Sky);
-    }
+    Planet->SetTranslucentSortPriority(-50);
+    const FVector Center(69500,-150000,30600);
+    const FVector Forward=Center.GetSafeNormal();
+    const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward).GetSafeNormal()*28314.;
+    const FVector Up=FVector::CrossProduct(Forward,Right);
+    Planet->SetRelativeLocation(Center);
+    const TArray<FVector> V={-Right+Up,Right+Up,-Right-Up,Right-Up};
+    const TArray<int32> Id={0,1,2,2,1,3};
+    const TArray<FVector2D> UV={{0,0},{1,0},{0,1},{1,1}};
+    Planet->CreateMeshSection(0,V,Id,{-Forward,-Forward,-Forward,-Forward},UV,{}, {},false);
+    Planet->SetMaterial(0,Jovian);
     Planet->RegisterComponent();
 }
-
-
-

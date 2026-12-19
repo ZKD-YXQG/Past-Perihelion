@@ -28,6 +28,8 @@ APPShip::APPShip() {
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> SnowAsset(TEXT("/Game/FirstLight/MF_Glacier.MF_Glacier")); Snow=SnowAsset.Object;
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> GlowAsset(TEXT("/Game/FirstLight/MF_Glow.MF_Glow")); Glow=GlowAsset.Object;
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> SkyAsset(TEXT("/Game/FirstLight/MF_Sky.MF_Sky")); Sky=SkyAsset.Object;
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> GiantAsset(TEXT("/Game/FirstLight/M_Jovian.M_Jovian"));
+    Jovian=GiantAsset.Object;
     Cube=Box.Object; Sphere=Ball.Object; Surface=Mat.Object;
 }
 

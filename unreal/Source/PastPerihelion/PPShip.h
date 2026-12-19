@@ -33,6 +33,7 @@ public:
     int32 Companion=0;
     void MountRover(ACharacter* Vehicle);
     void RestoreMain();
+    float WindStrength() const {return .55f+.29f*FMath::Sin(StormClock*.47f)+.14f*FMath::Sin(StormClock*.97f);}
     void Weather(FVector Center,float Delta);
     static double Rift(double X,double Y);
     void CycleAirlock();
@@ -77,6 +78,7 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInterface> Snow;
     UPROPERTY() TObjectPtr<UMaterialInterface> Glow;
     UPROPERTY() TObjectPtr<UMaterialInterface> Sky;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Jovian;
     void BuildGiant();
     void Announce(const TCHAR* Text);
     int32 Working = 0;
@@ -89,6 +91,8 @@ class PASTPERIHELION_API APPPilot : public ACharacter {
     GENERATED_BODY()
 public:
     APPPilot();
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void Tick(float Delta) override;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Camera;
@@ -121,6 +125,17 @@ private:
     void Forward(float V); void Strafe(float V); void Turn(float V); void Look(float V);
     void PressUse(); void ReleaseUse(); void Replay();
     bool bHeld=false;
+    UPROPERTY() TMap<FName,TObjectPtr<class USoundWave>> Clips;
+    UPROPERTY() TArray<TObjectPtr<class UAudioComponent>> Beds;
+    void Cue(FName Id,float Gain=1.f,float Pitch=1.f);
+    void Mix(float Delta,const APPShip& Vessel);
+    float StepDistance=0,LastCueTime=-10,RadioDelay=-1;
+    int32 Foot=0;
+    bool bLastOutside=false,bPowerCue=false;
+    float CabinSeconds=12.f;
+    void MixScore(float Delta,const APPShip& Vessel,float Duck);
+    UPROPERTY() TObjectPtr<class USoundAttenuation> WorldSound;
+    float BeaconWait=.8f,IceWait=9.f;
 
 };
 
@@ -141,12 +156,3 @@ public:
     UPROPERTY() TObjectPtr<APPShip> Ship;
     UPROPERTY() TObjectPtr<AActor> Dock;
 };
-
-
-
-
-
-
-
-
-

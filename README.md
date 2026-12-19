@@ -4,6 +4,8 @@
 
 ## 简体中文
 
+**[0.0.2 · 蓝色晨昏线](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.2)**　Windows x64 和 Android ARM64。沿坡道走上冰原，听管弦乐响起，抬头看气态巨星的风暴云带。
+
 星舰坠毁在气态巨星的冰封卫星上。三名幸存者分散在损毁的舱段，你要恢复电力、穿过冰原并寻找飞行记录器。当前开发集中在 [虚幻引擎 5.8 独立工程](unreal/)。[下载发布版本](https://github.com/ZKD-YXQG/Past-Perihelion/releases)。
 
 ### 早期原型（网页端暂停开发）
@@ -23,6 +25,8 @@
 
 ## English
 
+**[0.0.2 · Blue Terminator](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.2)** for Windows x64 and Android ARM64 adds an adaptive score, spatial audio and a moving atmosphere on the gas giant.
+
 A starship lies half buried on an icy moon. Restore power, explore the wreck and retrieve its flight recorder. Development is now focused on the [standalone Unreal Engine 5.8 project](unreal/). [Releases](https://github.com/ZKD-YXQG/Past-Perihelion/releases).
 
 ### What you can try today
@@ -39,4 +43,3 @@ A starship lies half buried on an icy moon. Restore power, explore the wreck and
 ### Release scope and license
 
 The legacy web and Tuanjie projects and their tests remain [GPL-3.0-only](LICENSE). The standalone Unreal project and its assets are covered separately in [unreal/README.md](unreal/README.md).
-

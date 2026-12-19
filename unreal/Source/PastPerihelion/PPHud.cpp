@@ -42,7 +42,7 @@ void APPHud::DrawHUD(){
         const float A=X-367*K;
         DrawRect(Dark,A,Y-185*K,734*K,362*K);
         DrawRect(Cyan,A,Y-185*K,734*K,2*K);
-        Txt(First?TEXT("PAST PERIHELION    /    0.0.1     +     FIRST LIGHT"):TEXT("02   /   主供电已恢复     +     可复苏人数   01"),A+32*K,Y-159*K,Cyan,.94f);
+        Txt(First?TEXT("PAST PERIHELION    /    0.0.2     +     BLUE TERMINATOR"):TEXT("02   /   主供电已恢复     +     可复苏人数   01"),A+32*K,Y-159*K,Cyan,.94f);
         Txt(First?TEXT("近日点之后    /    复苏"):TEXT("选择第二位苏醒者"),A+32*K,Y-124*K,White,1.61f);
         Txt(First?TEXT("星舰半埋在冰原中。应急电池仅够舰载 AI 唤醒一人。"):TEXT("两座休眠舱都在远端。复苏后，舱间通讯将重新上线。"),A+32*K,Y-68*K,White);
         for(int I=1;I<=2;I++){
@@ -119,5 +119,3 @@ void APPHud::DrawHUD(){
     Txt(TEXT("WASD  移动    /    长按 F  操作    /    Tab  界面    /    R  重选"),Pad+10*K,H-50*K,White,.86f);
 #endif
 }
-
-

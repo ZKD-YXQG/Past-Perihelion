@@ -64,14 +64,14 @@ int32 APPPilot::Candidate(int32 Choice)const{
     return Choice==2?3:Wake==EWake::Female?1:2;
 }
 void APPPilot::Number(int32 Choice){
-    if(Selecting()){ReleaseUse();Pick=Choice;return;}
+    if(Selecting()){ReleaseUse();Cue(TEXT("Tap"));Pick=Choice;return;}
     if(Wake==EWake::Waiting)Choose(Choice==1?EWake::Male:EWake::Female);
 }
 void APPPilot::WakeMale(){Number(1);}
 void APPPilot::WakeFemale(){Number(2);}
 void APPPilot::Choose(EWake Who){
     if(!Controller||!Ship()||Wake!=EWake::Waiting)return;
-    Wake=Who;
+    Wake=Who;Cue(TEXT("Revive"));
     SetActorLocation(Ship()->Position(-515,Who==EWake::Female?65:-65,89),false,nullptr,ETeleportType::TeleportPhysics);
     Controller->SetControlRotation(FRotator(64,47,-7));Camera->SetFieldOfView(60);
     if(auto* PC=Cast<APlayerController>(Controller);PC && PC->PlayerCameraManager)
@@ -91,11 +91,13 @@ int32 APPPilot::Action()const{
 }
 void APPPilot::PressUse(){
     if(bHeld)return;
-    HeldAction=Action();Hold=0;bHeld=HeldAction!=0;
+    HeldAction=Action();Hold=0;bHeld=HeldAction!=0;if(bHeld)Cue(TEXT("Tap"),.55f);
 }
 void APPPilot::ReleaseUse(){bHeld=false;HeldAction=0;Hold=0;}
 void APPPilot::Answer(){
     auto* S=Ship();if(!S||HeldAction!=Action())return;
+    static const FName Effects[]={NAME_None,TEXT("Accept"),TEXT("Seal"),TEXT("Lock"),TEXT("Accept"),TEXT("Reactor"),TEXT("Revive")};
+    if(HeldAction>0 && HeldAction<UE_ARRAY_COUNT(Effects))Cue(Effects[HeldAction],HeldAction==6?.51f:1.f);
     if(HeldAction<=2){
         S->BeginUse(HeldAction);S->UpdateUse(HeldAction,2.f);S->StopUse();
     }else if(HeldAction==3)S->CycleAirlock();
@@ -105,7 +107,7 @@ void APPPilot::Answer(){
         S->MessageUntil=GetWorld()->GetTimeSeconds()+6;
     }else if(HeldAction==5)S->RestoreMain();
     else if(HeldAction==6){
-        S->Companion=Candidate(Pick);
+        S->Companion=Candidate(Pick);RadioDelay=5.85f;
         S->Message=TEXT("舰载 AI   /   第二人复苏完成。仅开放舱间通讯。");
         S->MessageUntil=GetWorld()->GetTimeSeconds()+6;
     }
@@ -118,6 +120,8 @@ void APPPilot::Tick(float Delta){
     Super::Tick(Delta);
     auto* S=Ship();if(!S || !Controller)return;
     Touch();
+    if(Ready())S->CheckCrossing(GetActorLocation());
+    Mix(Delta,*S);
     S->Weather(ViewPosition()-S->GetActorLocation(),Delta);
     if(Wake==EWake::Waiting)return;
     if(!Ready()){
@@ -144,7 +148,6 @@ void APPPilot::Tick(float Delta){
         S->Message=TEXT("超出系留范围，已回到外门。");S->MessageUntil=GetWorld()->GetTimeSeconds()+4;
     }
     GetCharacterMovement()->MaxWalkSpeed=S->bOutside?480:315;
-    S->CheckCrossing(GetActorLocation());
     if(bHeld){
         if(HeldAction!=Action()){ReleaseUse();return;}
         const float Period=HeldAction==5?2.4f:HeldAction==6?1.8f:1.25f;
@@ -161,7 +164,7 @@ void APPPilot::StopTool(){
 }
 void APPPilot::Tool(){
     auto* S=Ship();if(!S||!S->bOutside||!Controller||!Ready())return;
-    if(Wake==EWake::Female){bScanning=!bScanning;return;}
+    if(Wake==EWake::Female){bScanning=!bScanning;Cue(bScanning?TEXT("Scan"):TEXT("Tap"));return;}
     if(Rover){StopTool();return;}
     FActorSpawnParameters Params;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     Rover=GetWorld()->SpawnActor<ACharacter>(ACharacter::StaticClass(),GetActorLocation()+FVector(0,0,20),GetActorRotation(),Params);
@@ -171,7 +174,7 @@ void APPPilot::Tool(){
     auto* Move=Rover->GetCharacterMovement();
     Move->bRunPhysicsWithNoController=true;Move->MaxWalkSpeed=650;Move->MaxStepHeight=23;Move->SetMovementMode(MOVE_Walking);
     GetCharacterMovement()->StopMovementImmediately();
-    S->MountRover(Rover);
+    S->MountRover(Rover);Cue(TEXT("Deploy"));
     auto* Arm=NewObject<USpringArmComponent>(Rover);
     Rover->AddInstanceComponent(Arm);Arm->SetupAttachment(Rover->GetRootComponent());
     Arm->TargetArmLength=209;Arm->SetRelativeLocation(FVector(0,0,56));Arm->SetRelativeRotation(FRotator(-17,0,0));

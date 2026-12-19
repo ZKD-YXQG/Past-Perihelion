@@ -19,3 +19,9 @@ PPWreck.cpp 负责几何加载和撞击区残骸布置。PPSurface.cpp 构建含
 ## 冰原复苏
 
 舰体新增与气闸相接的加固通道、遮棚、扶栏及坡道。Art/Rover.blend 是六轮检修机器人的可编辑模型，含 187 个部件、39,236 个三角面。Art/Rover.py 会重建工程并覆盖 Content/Geometry/Rover.meshbin。机器人采用整体刚性网格。PPStorm.cpp 生成岩群与飘雪，PPSurface.cpp 在高度场上刻出冰裂沟。
+
+## 0.0.2 · 蓝色晨昏线
+
+《蓝色晨昏线》使用 FL Studio 20 编曲和渲染。钢琴、弦乐、长号、合唱采用本机 FL Legacy Instruments 音色并结合程序合成。游戏使用四段成品音乐与独立合成的环境声和交互音效。工程不包含 FL Studio 插件、母工程或独立乐器采样库。
+
+气态巨星使用 Art/Orbit/weather.py 生成的 4096 × 2048 云层数据和 Giant.ush 实时着色器。已导入的材质与数据位于 Content/FirstLight，可直接随游戏打包。

@@ -1,9 +1,9 @@
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$dir='ReleaseBuild/Win64'
-$name='PastPerihelion-0.0.1-Win64.zip'
+$dir='ReleaseBuild/0.0.2/Win64'
+$name='PastPerihelion-0.0.2-Win64.zip'
 if(!(Test-Path "$dir/PastPerihelion.exe")){throw "Package Win64 first"}
-Copy-Item '试玩说明.txt',ART.md $dir -Force
+Copy-Item '试玩说明.txt',ART.md,Orbit.md $dir -Force
 $skip=@(Get-Content "$dir/Manifest_DebugFiles_Win64.txt"|ForEach-Object {($_ -split "`t")[0]})
 $base=(Resolve-Path $dir).Path
 $zip=[IO.Compression.ZipFile]::Open((Join-Path $pwd $name),'Create')
@@ -18,8 +18,3 @@ try{
 $hash=(Get-FileHash $name).Hash
 "$hash  $name"|Set-Content "$name.sha256" -Encoding ascii
 Get-Item $name|Select-Object Name,Length
-
-
-
-
-
