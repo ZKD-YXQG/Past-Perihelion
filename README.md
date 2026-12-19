@@ -4,9 +4,13 @@
 
 ## 简体中文
 
-**[0.0.2 · 蓝色晨昏线](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.2)**　Windows x64 和 Android ARM64。沿坡道走上冰原，听管弦乐响起，抬头看气态巨星的风暴云带。
+**[0.0.3 · 冰原回声](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.3)**　[Windows x64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.3/PastPerihelion-0.0.3-Win64.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.3/PastPerihelion-0.0.3-Android-arm64-ASTC.apk) · [开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.3/PastPerihelion-0.0.3-Opening.mp4)
 
-星舰坠毁在气态巨星的冰封卫星上。三名幸存者分散在损毁的舱段，你要恢复电力、穿过冰原并寻找飞行记录器。当前开发集中在 [虚幻引擎 5.8 独立工程](unreal/)。[下载发布版本](https://github.com/ZKD-YXQG/Past-Perihelion/releases)。
+![半埋在冰原上的 07 号星舰](unreal/Icefield.png)
+
+一颗陨石击穿了推进舱。星舰坠毁在气态巨星的冰封卫星上，三座休眠舱还有生命信号。你先叫醒谁？
+
+从倾斜的破口下到冰原，穿过风雪找回飞行记录器，再派检修机钻过动力舱的隔板。主电源恢复后，可以唤醒一名同伴，分别体验无人机测绘、地质勘探或液压抢修。当前试玩开放至第二章走廊会合。开发集中在 [虚幻引擎 5.8 独立工程](unreal/)。[操作与任务提示](unreal/试玩说明.txt)
 
 ### 早期原型（网页端暂停开发）
 
@@ -25,9 +29,9 @@
 
 ## English
 
-**[0.0.2 · Blue Terminator](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.2)** for Windows x64 and Android ARM64 adds an adaptive score, spatial audio and a moving atmosphere on the gas giant.
+**[0.0.3 · Icefield Echoes](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.3)** for Windows x64 and Android ARM64 includes a standalone [34-second opening film](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.3/PastPerihelion-0.0.3-Opening.mp4). The game interface and dialogue are in Simplified Chinese.
 
-A starship lies half buried on an icy moon. Restore power, explore the wreck and retrieve its flight recorder. Development is now focused on the [standalone Unreal Engine 5.8 project](unreal/). [Releases](https://github.com/ZKD-YXQG/Past-Perihelion/releases).
+Climb out of a wreck on an icy moon, salvage a power cell and guide a maintenance rover through the frozen drive bay. Wake a second survivor to unlock drone reconnaissance, geological fieldwork or hydraulic repair. The playable build ends with the first face-to-face meeting in Chapter 2. Development focuses on the [standalone Unreal Engine 5.8 project](unreal/).
 
 ### What you can try today
 

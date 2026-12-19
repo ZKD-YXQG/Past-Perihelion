@@ -33,7 +33,7 @@ void APPShip::BuildPods(){
         }
         for(int Index=0;Index<(Terminal?2:3);++Index){
             auto* Part=NewObject<UProceduralMeshComponent>(this);
-            AddInstanceComponent(Part);Part->SetupAttachment(RootComponent);
+            AddInstanceComponent(Part);Part->SetupAttachment(DeckRoot);
             Part->SetRelativeLocation(Terminal?(Index?FVector(366,193,128):FVector(-40,-262,125)):FVector(-340+Index*183,292,0));
             if(Terminal)Part->SetRelativeRotation(FRotator(0,Index?-90:180,0));
             Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -57,13 +57,13 @@ void APPShip::BuildGiant(){
     if(!Jovian)return;
     auto* Planet=NewObject<UProceduralMeshComponent>(this);
     AddInstanceComponent(Planet);
-    Planet->SetupAttachment(Firmament);
+    Giant=Planet;Planet->SetupAttachment(Firmament);
     Planet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Planet->SetCastShadow(false);
     Planet->SetTranslucentSortPriority(-50);
-    const FVector Center(69500,-150000,30600);
+    const FVector Center(61500,-150000,43500);
     const FVector Forward=Center.GetSafeNormal();
-    const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward).GetSafeNormal()*28314.;
+    const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward).GetSafeNormal()*37210.;
     const FVector Up=FVector::CrossProduct(Forward,Right);
     Planet->SetRelativeLocation(Center);
     const TArray<FVector> V={-Right+Up,Right+Up,-Right-Up,Right-Up};

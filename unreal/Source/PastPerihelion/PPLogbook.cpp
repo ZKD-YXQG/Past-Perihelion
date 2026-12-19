@@ -1,0 +1,152 @@
+#include "PPShip.h"
+#include "GameFramework/GameUserSettings.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/CameraComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Engine/World.h"
+#include "Misc/CommandLine.h"
+
+namespace {
+FString SlotName(int32 Index){
+    const TCHAR* Prefix=TEXT("PerihelionRift003");
+#if WITH_EDITOR
+    if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck")))Prefix=TEXT("RiftQA003");
+    if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck")))Prefix=TEXT("RiftWalkQA");
+#endif
+    return FString::Printf(TEXT("%s_%d"),Prefix,Index);
+}
+UPPLogbook* ReadRecord(int32 Index){
+    if(Index<0||Index>3 || !UGameplayStatics::DoesSaveGameExist(SlotName(Index),0))return nullptr;
+    auto* R=Cast<UPPLogbook>(UGameplayStatics::LoadGameFromSlot(SlotName(Index),0));
+    if(!R || R->Schema!=4||!R->Trail.Validate() || R->Hero<1||R->Hero>2||R->Stage<0||R->Stage>3||R->Crew<0||R->Crew>3||
+        R->Progress<0||R->Progress>7||bool(R->Progress)!=bool(R->Crew)||R->Position.ContainsNaN()||R->Aim.ContainsNaN()||
+        R->Position.Size2D()>36600 || FMath::Abs(R->Position.Z)>14500)return nullptr;
+    return R;
+}
+}
+void APPPilot::RefreshSlots(){
+    for(int i=0;i<4;i++){
+        if(const auto* R=ReadRecord(i)){
+            Slots[i]=FString::Printf(TEXT("%s   /   %s   ·   %s"),R->Progress>=4?TEXT("02"):TEXT("01"),
+                R->Crew==3?TEXT("航拍"):R->Crew==2?TEXT("勘探"):R->Crew==1?TEXT("抢修"):R->Hero==1?TEXT("机械师"):TEXT("地质学家"),*R->Date);
+        }else Slots[i]=TEXT("空存档");
+    }
+}
+bool APPPilot::SaveSlot(int32 Slot){
+    auto* S=Ship();if(!Ready()||!S||Slot<0||Slot>3)return false;
+    auto* R=NewObject<UPPLogbook>();
+    R->Hero=int32(Wake);R->Stage=int32(S->Stage());R->Crew=S->Companion;R->Progress=S->Mission;
+    R->Trail=S->Trail;
+    R->Flags=int(S->bAirlock)+2*int(S->bOutside)+4*int(S->bSurveyed)+8*int(S->bMainPower)+16*int(S->bDecoded)+32*S->Jam;
+    R->Position=GetActorLocation()-S->GetActorLocation();R->Aim=Controller->GetControlRotation();
+    R->Date=FDateTime::Now().ToString(TEXT("%m/%d  %H:%M"));
+    return UGameplayStatics::SaveGameToSlot(R,SlotName(Slot),0);
+}
+void APPPilot::AutoSave(){
+    if(SaveSlot(0))SaveFlash=GetWorld()->GetTimeSeconds()+2.2f;else Notify(TEXT("自动存档失败，请检查可用空间。"));
+}
+void APPPilot::BeginSession(){
+    const FString Option=UGameplayStatics::ParseOption(GetWorld()->GetAuthGameMode()->OptionsString,TEXT("PPSlot"));
+    if(Option==TEXT("new")){Menu(EPanel::None);return;}
+    if(!Option.IsEmpty()){
+        if(auto* R=ReadRecord(FCString::Atoi(*Option))){
+            Wake=EWake(R->Hero);Intro=6;Camera->SetFieldOfView(86);Ship()->Restore(R);
+            SetActorLocation(Ship()->GetActorLocation()+R->Position,false,nullptr,ETeleportType::TeleportPhysics);
+            GetCharacterMovement()->StopMovementImmediately();Controller->SetControlRotation(R->Aim);
+            if(R->Progress==1)RadioDelay=.45f;
+            bLastOutside=Ship()->bOutside;bPowerCue=Ship()->bMainPower;
+            Menu(EPanel::None);Notify(TEXT("航行记录已恢复。远程设备待命。"));return;
+        }
+    }
+    // Frame the actual moon and planet while the player is on the title screen.
+    SetActorLocation(Ship()->Position(1300,-2330,150),false,nullptr,ETeleportType::TeleportPhysics);
+    Controller->SetControlRotation(FRotator(4,-84,0));Camera->SetFieldOfView(78);
+    Menu(EPanel::Title);
+    if(!Option.IsEmpty())Feedback=TEXT("无法读取此记录，请选择其他存档。");
+}
+void APPPilot::Cursor(bool Show){
+    auto* PC=Cast<APlayerController>(Controller);if(!PC)return;
+    PC->bShowMouseCursor=Show;
+    if(Show){
+        FInputModeGameAndUI Mode;Mode.SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+        PC->SetInputMode(Mode);
+    }else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+}
+void APPPilot::Menu(EPanel Next){
+    ReleaseUse();bSprint=false;Focus=0;Feedback.Reset();Buttons.Reset();
+    if(Next==EPanel::Confirm)Previous=Panel;
+    Panel=Next;
+    if(Next==EPanel::Read||Next==EPanel::Write||Next==EPanel::Title)RefreshSlots();
+    UGameplayStatics::SetGamePaused(this,HasMenu() && Wake!=EWake::Waiting);
+    Cursor(HasMenu()||Selecting()||Wake==EWake::Waiting);
+    for(int32& Finger:Fingers)Finger=0;
+}
+void APPPilot::Back(){
+    if(Panel==EPanel::Tuner || Panel==EPanel::Grid || Panel==EPanel::Shelter || Panel==EPanel::Chart || Panel==EPanel::Coolant){Menu(EPanel::None);return;}
+    if(Panel==EPanel::Title){Pending=5;Menu(EPanel::Confirm);}
+    else if(Panel==EPanel::Confirm)Menu(Previous);
+    else if(Panel==EPanel::Pause)Menu(EPanel::None);
+    else if(Panel==EPanel::None)Menu(Wake==EWake::Waiting?EPanel::Title:EPanel::Pause);
+    else Menu(Wake==EWake::Waiting?EPanel::Title:EPanel::Pause);
+}
+void APPPilot::LeftKey(){if(Panel==EPanel::Coolant&&Buttons.Num())Focus=(Focus+Buttons.Num()-1)%Buttons.Num();}
+void APPPilot::RightKey(){if(Panel==EPanel::Coolant&&Buttons.Num())Focus=(Focus+1)%Buttons.Num();}
+void APPPilot::Up(){
+    if(Panel==EPanel::Coolant&&Focus>=4){Focus=Focus>=12?9:Focus-4;return;}
+    if(Buttons.Num())Focus=(Focus+Buttons.Num()-1)%Buttons.Num();
+}
+void APPPilot::Down(){
+    if(Panel==EPanel::Coolant&&Focus<12){Focus=FMath::Min(Focus+4,12);return;}
+    if(Buttons.Num())Focus=(Focus+1)%Buttons.Num();
+}
+void APPPilot::Enter(){if(Buttons.IsValidIndex(Focus))Activate(Buttons[Focus].Id);}
+void APPPilot::PickButton(FVector2D At){
+    for(int i=0;i<Buttons.Num();i++)if(Buttons[i].Rect.IsInside(At)){
+        const int Id=Buttons[i].Id;Activate(Id);return;
+    }
+}
+void APPPilot::Click(){
+#if !PLATFORM_ANDROID
+    auto* PC=Cast<APlayerController>(Controller);float X,Y;
+    if(PC && PC->bShowMouseCursor && PC->GetMousePosition(X,Y))PickButton(FVector2D(X,Y));
+#endif
+}
+void APPPilot::Tap(ETouchIndex::Type Finger,FVector Point){
+    if(bCut&&!HasMenu()){int W=0,H=0;if(auto* PC=Cast<APlayerController>(Controller))PC->GetViewportSize(W,H);if(W && Point.X>.7*W && Point.Y>.77*H)FinishCut();return;}
+    if(HasMenu() || Selecting() || Wake==EWake::Waiting)PickButton(FVector2D(Point.X,Point.Y));
+}
+void APPPilot::Activate(int32 Id){
+    if(Id>=50 && Id<90){ExpeditionButton(Id);return;}
+    if(Id==90||Id==91){Number(Id-89);return;}
+    const bool Confirmed=Id==99;
+    if(Confirmed)Id=Pending;
+    if(Id==0){Back();return;}
+    if(Id==2){Menu(EPanel::Read);return;}
+    if(Id==3){Menu(EPanel::Write);return;}
+    if(Id==4){Menu(EPanel::Graphics);return;}
+    if(Id>=10&&Id<=15){
+        auto* Settings=UGameUserSettings::GetGameUserSettings();if(!Settings)return;
+        if(Id<=13)Settings->SetOverallScalabilityLevel(Id-10);
+        if(Id==14)Settings->SetVSyncEnabled(!Settings->IsVSyncEnabled());
+        if(Id==15){
+            const float Fps=Settings->GetFrameRateLimit();
+            Settings->SetFrameRateLimit(Fps<=0?30:Fps<=30?60:Fps<=60?120:0);
+        }
+        Settings->ApplyNonResolutionSettings();Settings->SaveSettings();Feedback=TEXT("画质设置已应用并保存");return;
+    }
+    if(Id>=21&&Id<=23){
+        if(!Confirmed && UGameplayStatics::DoesSaveGameExist(SlotName(Id-20),0)){Pending=Id;Menu(EPanel::Confirm);return;}
+        const bool Ok=SaveSlot(Id-20);Menu(EPanel::Write);Feedback=Ok?TEXT("手动存档已写入"):TEXT("存档失败，请检查磁盘空间");return;
+    }
+    if(Id>=30&&Id<=33&&!ReadRecord(Id-30)){Feedback=TEXT("这里没有可读取的记录");return;}
+    if(!Confirmed && (Id==5 || Wake!=EWake::Waiting)){Pending=Id;Menu(EPanel::Confirm);return;}
+    if(Id==5){UKismetSystemLibrary::QuitGame(this,Cast<APlayerController>(Controller),EQuitPreference::Quit,false);return;}
+    if(Id==1&&Wake==EWake::Waiting){Menu(EPanel::None);return;}
+    if(Id==1||Id==6||(Id>=30&&Id<=33)){
+        const FString Options=Id==1?TEXT("PPSlot=new"):Id==6?TEXT(""):FString::Printf(TEXT("PPSlot=%d"),Id-30);
+        UGameplayStatics::SetGamePaused(this,false);
+        UGameplayStatics::OpenLevel(this,TEXT("/Engine/Maps/Entry"),true,Options);
+    }
+}

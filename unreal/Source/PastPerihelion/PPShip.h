@@ -4,7 +4,87 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "RepairLoop.h"
+#include "GameFramework/SaveGame.h"
+#include "RiftFracture.h"
 #include "PPShip.generated.h"
+
+USTRUCT()
+struct FTraverse {
+    GENERATED_BODY()
+    UPROPERTY() bool Suit=false;
+    UPROPERTY() bool Uplink=false;
+    UPROPERTY() bool Cell=false;
+    UPROPERTY() bool Mast=false;
+    UPROPERTY() bool Cache=false;
+    UPROPERTY() int32 Shunt=0;
+    UPROPERTY() int32 Records=0;
+    UPROPERTY() int32 Grid=6;
+    UPROPERTY() int32 Drive=0;
+    UPROPERTY() int32 Pipes=0;
+    int Fitting(int i)const{
+        static const int Shape[]={3,3,3,6,5,3,6,5,9,5,3,10};
+        const int Turns=(Pipes>>(i*2))&3;
+        return ((Shape[i]<<Turns)|(Shape[i]>>(4-Turns)))&15;
+    }
+    void Twist(int i){
+        int n=2*i;
+        Pipes=(Pipes&~(3<<n))|((((Pipes>>n)+1)&3)<<n);
+    }
+    int Flow()const{
+        if(!(Fitting(4)&8))return 0;
+        int Seen=1<<4;
+        for(int j=0;j<12;j++){
+            int Last=Seen;
+            for(int i=0;i<12;i++)if(Seen&(1<<i)){
+                int Mask=Fitting(i);
+                if(i>=4 && (Mask&1) && (Fitting(i-4)&4))Seen|=1<<(i-4);
+                if(i%4<3 && (Mask&2) && (Fitting(i+1)&8))Seen|=1<<(i+1);
+                if(i<8 && (Mask&4) && (Fitting(i+4)&1))Seen|=1<<(i+4);
+                if(i%4>0 && (Mask&8) && (Fitting(i-1)&2))Seen|=1<<(i-1);
+            }
+            if(Last==Seen)break;
+        }
+        return Seen;
+    }
+    bool Cooled()const{return (Flow()&(1<<7))&&(Fitting(7)&2);}
+    UPROPERTY() FIntVector Phase=FIntVector(3,0,1);
+    UPROPERTY() float Heat=100;
+    int32 Count()const{return (Records&1)+((Records>>1)&1)+((Records>>2)&1)+((Records>>3)&1);}
+    static FIntVector Goal(){return {1,3,0};}
+    void Tune(int i){
+        Phase[i]=(Phase[i]+1)%4;
+        if(i<2)Phase[i+1]=(Phase[i+1]+1)%4;
+    }
+    static FIntPoint Load(int i){
+        static const FIntPoint Pair[]={{2,1},{3,0},{1,3},{0,2},{3,2}};
+        return Pair[i];
+    }
+    FIntPoint Total()const{
+        FIntPoint Sum(0,0);
+        for(int i=0;i<5;++i)if(Grid&(1<<i))Sum+=Load(i);
+        return Sum;
+    }
+    bool Validate()const{
+        return Drive>=0 && Drive<=5 && Pipes>=0 && Pipes<0x1000000 && Shunt>=0 && Shunt<=2 && Records>=0 && Records<16 && Grid>=0 && Grid<32 &&
+            Phase.GetMin()>=0 && Phase.GetMax()<4 && FMath::IsFinite(Heat) && Heat>=0 && Heat<=100;
+    }
+};
+
+UCLASS()
+class UPPLogbook : public USaveGame {
+    GENERATED_BODY()
+public:
+    UPROPERTY() int32 Schema=4;
+    UPROPERTY() FTraverse Trail;
+    UPROPERTY() int32 Hero=0;
+    UPROPERTY() int32 Stage=0;
+    UPROPERTY() int32 Crew=0;
+    UPROPERTY() int32 Progress=0;
+    UPROPERTY() int32 Flags=0;
+    UPROPERTY() FVector Position=FVector::ZeroVector;
+    UPROPERTY() FRotator Aim=FRotator::ZeroRotator;
+    UPROPERTY() FString Date;
+};
 
 class UStaticMesh;
 class UMaterialInterface;
@@ -29,20 +109,106 @@ public:
     void CheckCrossing(const FVector& Position);
     ERepairStage Stage() const {return Loop.Stage;}
     float Progress() const {return Work;}
+    UPROPERTY() FTraverse Trail;
     bool bMainPower=false;
     int32 Companion=0;
-    void MountRover(ACharacter* Vehicle);
+    class UProceduralMeshComponent* MountModel(AActor* Vehicle,FString Name,int32 Suit=0);
+    // Model units are cm. Art/Ark.py uses the same datum at the torn sill.
+    static FTransform DeckFrame(){
+        const FQuat Q=FRotator(-7.5,0,-10.5).Quaternion();
+        return FTransform(Q,FVector(1221,-500,320)-Q.RotateVector(FVector(1221,-370,0)));
+    }
+    static FVector Deck(FVector P){return DeckFrame().TransformPosition(P);}
+    static FVector ToDeck(FVector P){return DeckFrame().InverseTransformPosition(P);}
+    FVector Aboard(double X,double Y,double Z)const{return GetActorLocation()+Deck(FVector(X,Y,Z));}
+    UPROPERTY() TObjectPtr<USceneComponent> DeckRoot;
+    bool Fitting=false;
+    static constexpr double Tether=36500.;
+    UPROPERTY() TObjectPtr<UMaterialInterface> HullSkin;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Ice;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Snowfield;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Puff;
+    UPROPERTY() TObjectPtr<UMaterialInterface> Atmosphere;
+    UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Dome;
+    UPROPERTY() TObjectPtr<class UDirectionalLightComponent> KeyLight;
+    UPROPERTY() TObjectPtr<class UDirectionalLightComponent> RimLight;
+    UPROPERTY() TObjectPtr<class UExponentialHeightFogComponent> Haze;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Dust;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Plume;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Giant;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> GroundCover;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> DriftRocks;
+    void SetAir(float Altitude,float Wind);
+    void BuildMarkers();
+    void UpdateMarkers(float Delta);
+    float StormLevel=.21f;
+    float Tempest=0;
+    bool Inside(FVector L)const;
+    int32 Mission=0; // 1-2 field stations, 3 debrief, 4-6 passage, 7 reunited
+    bool bDecoded=false;
+    FVector Site(int32 Index)const;
+    static bool NearSurvey(double X,double Y);
+    void SetMission(int32 Value);
+    void Restore(const UPPLogbook* Record);
+    void BuildPassage();
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Gate;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Bulkhead;
+    UPROPERTY() TObjectPtr<USceneComponent> Guest;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Beacons;
+    UPROPERTY() TObjectPtr<UPointLightComponent> HeatLamp;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Pack;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> PackLight;
+    int32 Landmark()const;
+    float GateLift=0,BraceLift=0;
+    void Report(const FString& Line,float Seconds=7.f);
+
     void RestoreMain();
-    float WindStrength() const {return .55f+.29f*FMath::Sin(StormClock*.47f)+.14f*FMath::Sin(StormClock*.97f);}
+    float WindStrength() const {return StormLevel;}
     void Weather(FVector Center,float Delta);
     static double Rift(double X,double Y);
     void CycleAirlock();
+    int32 Jam=0;
+    FRiftBreak Seal,Armor,ShelfIce,ValveIce,ShearedWing;
+    void BuildGallery();
+    void GalleryTick(float Delta);
+    static bool InGallery(FVector P){
+        return P.Z>-80&&P.Z<535&&((P.X>655&&P.X<941&&P.Y>315&&P.Y<1450)||
+            (P.X>-2920&&P.X<1344&&P.Y>1197&&P.Y<2594));
+    }
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> PortDoor;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Rail;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Rotor;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> RailPlate;
+    float RotorSpeed=0,RotorPhase=0;
+    UPROPERTY() TObjectPtr<UPointLightComponent> Alarm;
+    UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> GalleryLights;
+    float Inlet=0,Outlet=0;
+    void RestoreDrive();
+    float NextShard=-1.f;
+    int32 ShardSounds=0;
+    UFUNCTION()
+    void ShardHit(UPrimitiveComponent* HitPart,AActor* Other,UPrimitiveComponent* OtherPart,FVector Impulse,const FHitResult& Contact);
+    float Shock=-1;
+    float FilmTime=0;
+    void StartFlight();
+    void EndFlight();
+    void RevealSite();
+    UPROPERTY() TObjectPtr<AActor> Bolide;
+    UPROPERTY() TArray<TObjectPtr<UPrimitiveComponent>> SiteParts;
+    void Shot(float T,UCameraComponent* Lens);
+    UPROPERTY() TObjectPtr<AActor> Flight;
+    UPROPERTY() TObjectPtr<class UProceduralMeshComponent> WreckSkin;
+    UPROPERTY() TObjectPtr<UPointLightComponent> Flash;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pieces;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Bleed;
+    UPROPERTY() TObjectPtr<UPointLightComponent> FaultLight;
     bool bAirlock=false;
     bool bOutside=false;
     bool bSurveyed=false;
     static double Height(double X,double Y);
-    static FVector Beacon(){return FVector(-1320,-2310,Height(-1320,-2310)+62);}
-    float RangeToDoor(FVector P) const {return FVector::Dist2D(P,Position(1225,-370,0));}
+    static FVector Station(int32 Index);
+    static FVector Beacon();
+    float RangeToDoor(FVector P) const {return FVector::Dist2D(P,Aboard(1221,-370,113));}
     FString Message;
     float MessageUntil = 0;
     FVector Position(double X,double Y,double Z) const {return GetActorLocation()+FVector(X,Y,Z);}
@@ -105,6 +271,67 @@ public:
     UPROPERTY() TObjectPtr<ACharacter> Rover;
     FVector ViewPosition() const {return Rover?Rover->GetActorLocation():GetActorLocation();}
     void Tool();
+    bool bDrone=false;
+    float FlightHeight=850.f;
+    void DeployDrone();
+    void Deploy(bool Air);
+    void Ascend();
+    void Descend();
+    void Guide(FString& Task,FVector& Goal,FString& Detail)const;
+    void Resolve(int32 Id);
+    void WalkIce(float Delta);
+    void IceContact(FVector Where,float Speed);
+    float Reach()const;
+    bool Warm()const;
+    void Chart();
+    bool CanService()const;
+    void LeftKey();void RightKey();
+    void ExpeditionButton(int32 Id);
+    void ThirdKey(){Number(3);}
+    void FourthKey(){Number(4);}
+    void FifthKey(){Number(5);}
+    int32 RecordNear()const;
+    int32 SelectedLog=-1;
+    bool bSprint=false;
+    void Run(){if(!HasMenu())bSprint=true;}
+    void Walk(){bSprint=false;}
+
+    float SurveyLock=0;
+    bool Stable()const;
+    const TCHAR* RecordLine(int32 Index)const;
+    void FlightTick(float Delta);
+    bool bStarted=false;
+    bool bCut=false;
+    float Elapsed=0;
+    void Cut(float Delta);
+    void FinishCut();
+    UPROPERTY() TArray<TObjectPtr<class UAudioComponent>> CutAudio;
+    bool OnRadio()const{return RadioDelay<=0;}
+    enum class EPanel : uint8 { None,Title,Pause,Graphics,Write,Read,Confirm,Tuner,Grid,Shelter,Chart,Coolant };
+    EPanel Panel=EPanel::Title,Previous=EPanel::Title;
+    int32 Focus=0,Pending=0;
+    FString Feedback;
+    FString Slots[4];
+    struct FButton {FBox2D Rect;int32 Id;};
+    TArray<FButton> Buttons;
+    void Menu(EPanel Next);
+    void Back();
+    void Up();
+    void Down();
+    void Enter();
+    void Click();
+    void Tap(ETouchIndex::Type Finger,FVector Point);
+    void PickButton(FVector2D At);
+    void Activate(int32 Id);
+    void BeginSession();
+    void RefreshSlots();
+    bool SaveSlot(int32 Slot);
+    void AutoSave();
+    bool HasMenu()const{return Panel!=EPanel::None;}
+    void Cursor(bool Show);
+    void Notify(const FString& Text);
+    float SaveFlash=0;
+
     void StopTool();
     void ToggleView();
     float Intro=0,Hold=0;
@@ -130,12 +357,23 @@ private:
     void Cue(FName Id,float Gain=1.f,float Pitch=1.f);
     void Mix(float Delta,const APPShip& Vessel);
     float StepDistance=0,LastCueTime=-10,RadioDelay=-1;
-    int32 Foot=0;
+    int32 Foot=0,LastSole=-1;
+    float StepWait=0;
     bool bLastOutside=false,bPowerCue=false;
     float CabinSeconds=12.f;
     void MixScore(float Delta,const APPShip& Vessel,float Duck);
     UPROPERTY() TObjectPtr<class USoundAttenuation> WorldSound;
-    float BeaconWait=.8f,IceWait=9.f;
+    UPROPERTY() TObjectPtr<class USoundAttenuation> CloseSound;
+    UPROPERTY() TObjectPtr<class USoundAttenuation> LongSound;
+    UPROPERTY() TArray<TObjectPtr<class UAudioComponent>> Emitters;
+    void Spatial(float Delta,const APPShip& Vessel);
+    void PrepareSpatial();
+    void Source(FName Id,FVector Position,float Volume,float Pitch=1.f,USoundAttenuation* Settings=nullptr);
+    float BeaconWait=.8f,IceWait=9.f,BeamWait=3.f,BreathWait=5.f;
+
+    int32 LastChime=-1;
+    float ListenerOpen=0.f;
+    int32 LiveEmitters=0;
 
 };
 

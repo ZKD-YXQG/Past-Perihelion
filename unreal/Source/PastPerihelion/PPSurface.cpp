@@ -3,46 +3,75 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Materials/MaterialInterface.h"
 
+#include "RiftMap.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
 namespace {
-double FrostHeight(double X,double D){
-    const FVector2D P(X+3479.2,D-1717.4);
-    auto Noise=[&](double Scale){return double(FMath::PerlinNoise2D(P/Scale));};
-    const double Near=16*Noise(140)+5*Noise(43)+1.4*Noise(13);
-    double Ridge=0;
-    for(double Scale:{1670.,827.,384.,170.,79.,34.})
-        Ridge+=Scale*(.45-FMath::Abs(Noise(Scale)));
-    const double Foot=FMath::SmoothStep(790.,3250.,D);
-    const double Far=FMath::SmoothStep(4200.,9500.,D);
-    const double Drift=49*FMath::Exp(-FMath::Square((D-615)/170.))*(1+Noise(230));
-    const double Valley=FMath::Exp(-FMath::Square((X-870-.46*D)/(450+.27*D)));
-    return 17+Near+Drift+Foot*(.21*Ridge-130)+Far*(.48*Ridge+40-610*Valley);
+double SquarePulse(double X){return FMath::Exp(-X*X);}
+double Shelf(double X,double Y){
+    auto Noise=[&](double D){return double(FMath::PerlinNoise2D(FVector2D(X+351.73,Y-789.49)/D));};
+    const double R=FMath::Sqrt(X*X+Y*Y);
+    const double Axis=Y-4370-198*FMath::Sin(.0008*X);
+    // Keep approach routes rolling but walkable; the outer moraine changes scale
+    // beyond the foreground. The ice traces the entire stern skid, not just the exit.
+    const double Distance=FMath::SmoothStep(3600.,23700.,R);
+    const double Outer=FMath::SmoothStep(17300.,39000.,R);
+    const double Skyline=FMath::SmoothStep(33200.,76000.,R);
+    double Z=388*Noise(6700)+160*Noise(2320)+67*Noise(1120);
+    const double Scar=FMath::SmoothStep(-38600.,-23800.,X)*(1.-FMath::SmoothStep(-12800.,5700.,X));
+    Z+=Scar*(359*SquarePulse((FMath::Abs(Axis)-4200)/880.)-288*SquarePulse(Axis/3300.));
+    const double Drift=SquarePulse((X-14000)/8180.)*SquarePulse((Axis+372)/4300.);
+    Z+=2840*Drift;
+    Z+=721*SquarePulse((X+5740)/4340.)*SquarePulse((Y+80)/1160.);
+    Z+=405*SquarePulse((X-4000)/1620.)*SquarePulse((Y-67)/876.);
+    Z+=159*SquarePulse((X+11360)/4600.)*SquarePulse((Y+11260)/342.);
+    const double Dunes=Y+.27*X+417*Noise(2750)+145*Noise(652);
+    const double Size=.42+.58*Noise(1619.);
+    const double Furrows=16*FMath::Sin(Dunes*.00765)+12*FMath::Sin(.013*Dunes+1.2*Noise(550.));
+    Z+=(Furrows*Size*(.46+.58*Distance)+6*FMath::Sin(Dunes*.029)*Noise(204.))*(1.-Outer);
+    Z+=Outer*(312.*Noise(4460)+246.*Noise(2390));
+    Z+=380*SquarePulse((X+12850)/6600.)*SquarePulse((Y+13450)/2860.);
+    Z+=570*SquarePulse((X-9260)/4250.)*SquarePulse((Y+16960)/8110.);
+    const double Ridges=1.-FMath::Abs(Noise(29500))*.72-.27*FMath::Abs(Noise(12300))-.11*FMath::Abs(Noise(4450));
+    const double Crest=FMath::Clamp(Ridges,.08,1.);
+    const double Range=FMath::Square(Crest);
+    Z+=Outer*(1370*Range-560)+Skyline*(Range*7250+480+1520*Noise(20700))+Outer*(Noise(1300)*394+Noise(560)*196);
+    return Z;
 }
 }
 double APPShip::Rift(double X,double Y){
-    const double Zig=105*FMath::Sin(X*.006)+42*FMath::Sin(X*.021)+14*FMath::Sin(X*.071);
-    const double First=FMath::Max(FMath::Abs(Y+3960+.31*X+Zig),FMath::Abs(X-2400)-3480.);
-    const double Second=FMath::Max(FMath::Abs(Y-4350-.42*X-Zig),FMath::Abs(X+1000)-7000.);
-    const double Branch=FMath::Max(FMath::Abs(Y+4940-.87*X+Zig*.45),FMath::Abs(X+700)-1500.);
-    return FMath::Min3(First,Second,Branch);
+    const double Zig=123*FMath::Sin(X*.0047)+39*FMath::Sin(X*.019)+14*FMath::Sin(X*.071);
+    const double North=FMath::Max(FMath::Abs(Y+4130+.23*X+Zig),FMath::Abs(X-2820)-5220.);
+    const double West=FMath::Max(FMath::Abs(Y+12220+.29*X-Zig),FMath::Abs(X+9270)-7700.);
+    const double East=FMath::Max(FMath::Abs(Y+18940-.53*X+Zig),FMath::Abs(X-12550)-7200.);
+    const double South=FMath::Abs(Y+26040+.23*X+Zig*2.);
+    return FMath::Min(FMath::Min(North,West),FMath::Min(East,South));
 }
 double APPShip::Height(double X,double Y){
-    const double R=FMath::Sqrt(X*X+Y*Y);
-    const double Base=FrostHeight(X,-Y);
-    const double Inner=8*FMath::PerlinNoise2D(FVector2D(X,Y)/95.)+27*FMath::PerlinNoise2D(FVector2D(X,Y)/390.);
-    double Z=FMath::Lerp(Inner,Base,FMath::SmoothStep(5300.,12900.,R));
-    const double Axis=Y-1190-95*FMath::Sin(X/825.);
-    const double Drift=FMath::Exp(-FMath::Square((X-2640)/2160.)-FMath::Square(Axis/1170.));
-    Z+=520*Drift;
-    const double Trail=FMath::SmoothStep(-8400.,-5900.,X)*(1.-FMath::SmoothStep(-2800.,1400.,X));
-    Z+=Trail*(163*FMath::Exp(-FMath::Square((FMath::Abs(Axis)-960)/287.))-128*FMath::Exp(-FMath::Square(Axis/580.)));
-    const double Spur=Y+1460-.62*X+32*FMath::Sin(X/202.);
-    Z+=(51*FMath::Exp(-FMath::Square((FMath::Abs(Spur)-278)/135.))-87*FMath::Exp(-FMath::Square(Spur/187.)))*FMath::Exp(-FMath::Square((X+1280)/2360.));
-    Z+=125*FMath::Exp(-FMath::Square((X+850)/650.)-FMath::Square((Y+880)/240.));
+    double Z=Shelf(X,Y);
     const double Gap=Rift(X,Y);
-    Z+=39*FMath::Exp(-FMath::Square((Gap-172)/107.))-127*FMath::Exp(-FMath::Square(Gap/73.));
-    if(FMath::Abs(X-1221)<225 && Y< -390 && Y> -1090)Z=FMath::Min(Z,-17.);
-    const double Cabin=FMath::Max(FMath::Abs(X-330)-1040,FMath::Abs(Y)-390);
-    return FMath::Lerp(-12.,Z,FMath::SmoothStep(0.,590.,Cabin));
+    const double Range=FMath::Max(FMath::Abs(X),FMath::Abs(Y));
+    if(Range<37000){
+        // Wind-packed snow over fissures carries the player; open branches cut deeper.
+        const double Route=PPField::Exposure(X,Y);
+        const double Cover=FMath::SmoothStep(295.,680.,PPField::Nearest(X,Y));
+        const double Fracture=43*SquarePulse((Gap-207)/132.)-143*SquarePulse(Gap/88.);
+        const double Spur=Y+2470-.48*X+62*FMath::Sin(X/202.);
+        Z+=Cover*((.08+.92*Route)*Fracture+13*FMath::PerlinNoise2D(FVector2D(X,Y)/135.)+
+            (61*SquarePulse((FMath::Abs(Spur)-363)/215.)-75*SquarePulse(Spur/265.))*SquarePulse((X+4930)/6230.));
+        Z+=181*SquarePulse((X+910)/574.)*SquarePulse((Y+680)/661.);
+        // The collapsed outer lock descends 3.6 m diagonally onto the ice.
+        const double GapToSill=FMath::Max(FMath::Abs(X-1221)-250,FMath::Abs(Y+1120)-692);
+        Z=FMath::Lerp(-31.,Z,FMath::SmoothStep(0.,760.,GapToSill));
+        const double Bay=FMath::Max(FMath::Abs(X-788)-1736,FMath::Abs(Y)-458);
+        Z=FMath::Lerp(7.,Z,FMath::SmoothStep(0.,420.,Bay));
+    }
+    return Z;
+}
+bool APPShip::Inside(FVector L)const{
+    const FVector P=ToDeck(L);
+    return InGallery(P) || (P.Z>0 && P.Z<345 && P.X>-681 && P.X<2355 && FMath::Abs(P.Y)<(P.X<1350?375:160));
 }
 void APPShip::BuildSurface(){
     auto NewMesh=[this](){
@@ -51,9 +80,13 @@ void APPShip::BuildSurface(){
         Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         return Mesh;
     };
-    auto* Land=NewMesh();
-    constexpr int W=480,H=480;
-    auto Axis=[](double T){return T*10100+FMath::Pow(T,10.)*T*23300;};
+    auto* Land=NewMesh();GroundCover=Land;
+    #if PLATFORM_ANDROID
+    constexpr int W=408,H=408;
+#else
+    constexpr int W=576,H=576;
+#endif
+    auto Axis=[](double T){return T*(11130+FMath::Pow(T,4.)*30900+FMath::Pow(T,16.)*195000);};
     TArray<FVector> V,N;
     TArray<FVector2D> UV;
     TArray<int32> Tri;
@@ -67,13 +100,18 @@ void APPShip::BuildSurface(){
             const double Z=Height(X,-D);
             V.Add(FVector(X,-D,Z));
             UV.Add(FVector2D(X,D)/218.);
-            const double E=15.;
+            const double E=FMath::Clamp(R*.0028,15.,1070.);
             const FVector Normal(Height(X-E,-D)-Height(X+E,-D),Height(X,-D-E)-Height(X,-D+E),2*E);
             N.Add(Normal.GetSafeNormal());
-            const double Scrape=FMath::Exp(-FMath::Square((-D+1460-.62*X)/185.)-FMath::Square((X+1300)/2800.));
-            const double Rock=FMath::Max(FMath::Max(Scrape,1.-FMath::SmoothStep(25.,110.,Rift(X,-D))),FMath::Max(1.-FMath::SmoothStep(.67,.94,N.Last().Z),1.-FMath::SmoothStep(-51.,-17.,Z)));
-            const double Mist=.75*FMath::SmoothStep(5000.,19900.,R);
-            Climate.Add(FColor(uint8(Rock*255),uint8(Mist*255),0,255));
+            const double Scrape=FMath::Exp(-FMath::Square((-D+2470-.48*X)/365.)-FMath::Square((X+4930)/6410.));
+            const double Gap=Rift(X,-D);
+            const double Slope=1.-FMath::SmoothStep(.69,.96,N.Last().Z);
+            const double Frost=.5+.5*FMath::PerlinNoise2D(FVector2D(X,D)/2217.);
+            const double Gravel=FMath::SmoothStep(.71,.91,Frost)*FMath::SmoothStep(711.,2530.,R);
+            const double Rock=FMath::Max3(FMath::Max(Slope,Gravel*.68),Scrape,(1.-FMath::SmoothStep(-315.,-77.,Z))*.68);
+            const double Mist=.72*FMath::SmoothStep(12100.,66300.,R);
+            const double Blue=(1.-FMath::SmoothStep(54.,246.,Gap))*(1.-FMath::SmoothStep(29000.,44000.,R));
+            Climate.Add(FColor(uint8(Rock*255),uint8(Mist*255),uint8(Blue*255),255));
             if(I&&J){
                 const int K=V.Num()-W-3;
 
@@ -85,49 +123,62 @@ void APPShip::BuildSurface(){
     Land->SetCollisionResponseToAllChannels(ECR_Block);
     Land->bUseComplexAsSimpleCollision=true;
     Land->CreateMeshSection(0,V,Tri,N,UV,Climate,{},true);
-    Land->SetMaterial(0,Snow);
+    Land->SetMaterial(0,Snowfield);
     Land->SetLightingChannels(true,true,false);
     Land->RegisterComponent();
     Scatter();
-    auto* Fill=NewObject<UDirectionalLightComponent>(this);
-    AddInstanceComponent(Fill);Fill->SetupAttachment(RootComponent);
-    Fill->SetRelativeRotation(FRotator(-73,-130,0));Fill->SetLightColor(FLinearColor(.4f,.66f,1.f));
-    Fill->SetLightingChannels(false,true,false);Fill->SetIntensity(1.24f);Fill->SetCastShadows(false);Fill->RegisterComponent();
+    RimLight=NewObject<UDirectionalLightComponent>(this);
+    AddInstanceComponent(RimLight);RimLight->SetupAttachment(RootComponent);
+    RimLight->SetRelativeRotation(FRotator(-52,-115,0));RimLight->SetLightColor(FLinearColor(.49f,.69f,1.));
+    RimLight->SetLightingChannels(false,true,false);RimLight->SetIntensity(1.38f);RimLight->SetCastShadows(false);RimLight->RegisterComponent();
+    auto* Bounce=NewObject<UDirectionalLightComponent>(this);
+    AddInstanceComponent(Bounce);Bounce->SetupAttachment(RootComponent);
+    Bounce->SetRelativeRotation(FRotator(49,111,0));Bounce->SetLightColor(FLinearColor(.34f,.54f,.78f));
+    Bounce->SetLightingChannels(false,true,false);Bounce->SetIntensity(.84f);Bounce->SetCastShadows(false);Bounce->RegisterComponent();
     auto* Horizon=NewMesh();
     Horizon->SetCastShadow(false);
     TArray<FVector> Back;
     TArray<int32> Faces;
     TArray<FColor> Colors;
     Horizon->SetupAttachment(Firmament);
-    constexpr int Slices=640,Bands=288;
+    constexpr int Slices=128,Bands=64;
     for(int J=0;J<=Bands;++J){
         const double A=UE_DOUBLE_PI*(double(J)/Bands-.5);
         for(int I=0;I<=Slices;++I){
             const double B=2*UE_DOUBLE_PI*I/Slices;
             const FVector Ray(FMath::Cos(A)*FMath::Cos(B),FMath::Cos(A)*FMath::Sin(B),FMath::Sin(A));
             Back.Add(Ray*350000.);
-            const float Fade=FMath::Exp(-FMath::Max(float(Ray.Z),0.f)*5.f);
-            FLinearColor C=FMath::Lerp(FLinearColor(.009f,.023f,.069f),FLinearColor(.26f,.49f,.78f),Fade);
-            const float Light=FMath::Max(0.f,float(FVector::DotProduct(Ray,FVector(-.754,-.528,.39).GetSafeNormal())));
-            C+=FLinearColor(.54f,.43f,.32f)*FMath::Pow(Light,43.f);
-            const FVector CloudCoord=Ray*FVector(3.5,3.5,10)+FVector(1.8,2.1,4.3);
-            const float MistBand=FMath::Clamp((FMath::PerlinNoise3D(CloudCoord)+.44f*FMath::PerlinNoise3D(2.6*CloudCoord)+.18f*FMath::PerlinNoise3D(7.*CloudCoord))*.29f+.018f,0.f,.17f);
-            C=FMath::Lerp(C,FLinearColor(.6f,.74f,.87f),MistBand);
-            Colors.Add(C.ToFColor(false));
+            Colors.Add(FColor::White);
             if(I&&J){const int K=Back.Num()-Slices-3;Faces.Append({K,K+1,K+Slices+1,K+1,K+Slices+2,K+Slices+1});}
         }
     }
     Horizon->CreateMeshSection(0,Back,Faces,{}, {},Colors,{},false);
-    Horizon->SetMaterial(0,Sky);Horizon->RegisterComponent();
-    auto* Sun=NewObject<UDirectionalLightComponent>(this);
-    AddInstanceComponent(Sun);Sun->SetupAttachment(RootComponent);
-    Sun->SetRelativeRotation(FRotator(-23,35,0));Sun->SetLightColor(FLinearColor(.84f,.91f,1.f));
-    Sun->SetIntensity(3.4f);Sun->SetCastShadows(true);Sun->RegisterComponent();
+    Dome=UMaterialInstanceDynamic::Create(Atmosphere,this);
+    Horizon->SetMaterial(0,Dome);Horizon->RegisterComponent();
+    KeyLight=NewObject<UDirectionalLightComponent>(this);
+    AddInstanceComponent(KeyLight);KeyLight->SetupAttachment(RootComponent);
+    KeyLight->SetRelativeRotation(FVector(.621,.704,-.337).Rotation());
+    KeyLight->SetLightColor(FLinearColor(1.f,.784f,.567f));
+    KeyLight->SetAtmosphereSunLight(true);KeyLight->SetLightSourceAngle(1.05f);
+    KeyLight->SetDynamicShadowDistanceMovableLight(33200.f);KeyLight->SetCascadeDistributionExponent(3.4f);
+    KeyLight->SetCascadeTransitionFraction(.16f);KeyLight->SetShadowBias(.4f);
+    KeyLight->SetIntensity(6.1f);KeyLight->SetCastShadows(true);KeyLight->RegisterComponent();
+    Haze=NewObject<UExponentialHeightFogComponent>(this);AddInstanceComponent(Haze);Haze->SetupAttachment(RootComponent);
+    Haze->SetRelativeLocation(FVector(0,0,510));Haze->SetFogHeightFalloff(.16f);
+    Haze->SetFogInscatteringColor(FLinearColor(.32f,.446f,.60f));Haze->SetFogMaxOpacity(.89f);
+    Haze->SetDirectionalInscatteringColor(FLinearColor(.62f,.31f,.132f));
+    Haze->SetDirectionalInscatteringExponent(12.f);Haze->SetDirectionalInscatteringStartDistance(1590);
+    Haze->SetStartDistance(1050);Haze->SetFogCutoffDistance(156000);Haze->RegisterComponent();
+    SetAir(0.f,.2f);
     UE_LOG(LogTemp,Display,TEXT("FROST_SURFACE triangles=%d"),Tri.Num()/3);
 }
 
-
-
-
-
-
+void APPShip::SetAir(float Altitude,float Wind){
+    if(!Dome||!Haze)return;
+    Dome->SetScalarParameterValue(TEXT("High"),Altitude);
+    Dome->SetScalarParameterValue(TEXT("Squall"),Wind);
+    KeyLight->SetIntensity((5.46f-3.65f*Wind)*(1.f+Altitude*.18f));
+    KeyLight->SetLightColor(FMath::Lerp(FLinearColor(1.f,.784f,.585f),FLinearColor(.84f,.91f,1.f),Altitude));
+    RimLight->SetIntensity(1.56f+Wind*.79f-.96f*Altitude);
+    Haze->SetFogDensity((.0067f+.040f*Wind*Wind)*(1.f-Altitude));
+}

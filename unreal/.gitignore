@@ -15,3 +15,10 @@ Checks/
 Build/
 *.blend1
 ReleaseBuild/
+
+Audio/Prints/
+Audio/Rift/
+Audio/*.wav
+*.mp4
+SHA256SUMS-*.txt
+LocalEnv.ps1

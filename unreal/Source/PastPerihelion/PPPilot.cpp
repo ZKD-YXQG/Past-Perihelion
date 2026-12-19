@@ -1,4 +1,9 @@
+#if WITH_EDITOR
+#include "UnrealClient.h"
+#include "Misc/App.h"
+#endif
 #include "PPShip.h"
+#include "RiftMap.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
@@ -10,6 +15,10 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Misc/Parse.h"
+#if WITH_EDITOR
+#include "AudioMixerBlueprintLibrary.h"
+#endif
+#include "Components/AudioComponent.h"
 
 APPGameMode::APPGameMode(){
     DefaultPawnClass=APPPilot::StaticClass(); HUDClass=APPHud::StaticClass();
@@ -20,13 +29,16 @@ void APPGameMode::InitGame(const FString& MapName,const FString& Options,FString
     FActorSpawnParameters P;P.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     const FVector Origin(0,0,10000);
     Ship=GetWorld()->SpawnActor<APPShip>(APPShip::StaticClass(),Origin,FRotator::ZeroRotator,P);
-    Dock=GetWorld()->SpawnActor<APlayerStart>(APlayerStart::StaticClass(),Origin+FVector(-515,-35,110),FRotator(-4,19,0),P);
+    Dock=GetWorld()->SpawnActor<APlayerStart>(APlayerStart::StaticClass(),Origin+APPShip::Deck(FVector(-515,-35,110)),FRotator(-4,19,0),P);
 }
 AActor* APPGameMode::ChoosePlayerStart_Implementation(AController* Player){
     return Dock?Dock.Get():Super::ChoosePlayerStart_Implementation(Player);
 }
 APPPilot::APPPilot(){
     PrimaryActorTick.bCanEverTick=true;
+#if WITH_EDITOR
+    PrimaryActorTick.bTickEvenWhenPaused=FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))||FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"));
+#endif
     GetCapsuleComponent()->InitCapsuleSize(32.f,86.f); BaseEyeHeight=66.f;
     Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("HelmetCamera"));Camera->SetupAttachment(GetCapsuleComponent());
     Camera->SetRelativeLocation(FVector(0,0,BaseEyeHeight));Camera->bUsePawnControlRotation=true;Camera->SetFieldOfView(86);
@@ -35,21 +47,33 @@ APPPilot::APPPilot(){
 }
 void APPPilot::SetupPlayerInputComponent(UInputComponent* Input){
     Super::SetupPlayerInputComponent(Input);
+    auto Key=[&](FKey K,void(APPPilot::*Fn)()){Input->BindKey(K,IE_Pressed,this,Fn).bExecuteWhenPaused=true;};
+    Key(EKeys::Escape,&APPPilot::Back);Key(EKeys::Android_Back,&APPPilot::Back);
+    Key(EKeys::Up,&APPPilot::Up);Key(EKeys::Down,&APPPilot::Down);
+    Key(EKeys::Left,&APPPilot::LeftKey);Key(EKeys::Right,&APPPilot::RightKey);
+    Key(EKeys::Enter,&APPPilot::Enter);Key(EKeys::LeftMouseButton,&APPPilot::Click);
+    Input->BindTouch(IE_Pressed,this,&APPPilot::Tap).bExecuteWhenPaused=true;
+    Input->BindKey(EKeys::SpaceBar,IE_Pressed,this,&APPPilot::Ascend);
+    Input->BindKey(EKeys::C,IE_Pressed,this,&APPPilot::Descend);
+    Input->BindKey(EKeys::E,IE_Pressed,this,&APPPilot::DeployDrone);
     Input->BindKey(EKeys::Q,IE_Pressed,this,&APPPilot::Tool);
     Input->BindKey(EKeys::Tab,IE_Pressed,this,&APPPilot::ToggleView);
 
-    Input->BindKey(EKeys::One,IE_Pressed,this,&APPPilot::WakeMale);
-    Input->BindKey(EKeys::Two,IE_Pressed,this,&APPPilot::WakeFemale);
+    Key(EKeys::One,&APPPilot::WakeMale);Key(EKeys::Two,&APPPilot::WakeFemale);
+    Key(EKeys::Three,&APPPilot::ThirdKey);Key(EKeys::Four,&APPPilot::FourthKey);Key(EKeys::Five,&APPPilot::FifthKey);
+    Key(EKeys::M,&APPPilot::Chart);
+    Input->BindKey(EKeys::LeftShift,IE_Pressed,this,&APPPilot::Run);
+    Input->BindKey(EKeys::LeftShift,IE_Released,this,&APPPilot::Walk).bExecuteWhenPaused=true;
     Input->BindAxis(TEXT("MoveForward"),this,&APPPilot::Forward);Input->BindAxis(TEXT("MoveRight"),this,&APPPilot::Strafe);
     Input->BindAxis(TEXT("Turn"),this,&APPPilot::Turn);Input->BindAxis(TEXT("Look"),this,&APPPilot::Look);
     Input->BindAction(TEXT("Use"),IE_Pressed,this,&APPPilot::PressUse);
     Input->BindAction(TEXT("Use"),IE_Released,this,&APPPilot::ReleaseUse);
     Input->BindAction(TEXT("RestartSlice"),IE_Pressed,this,&APPPilot::Replay);
 }
-void APPPilot::Forward(float V){if(Ready()&&!Selecting()&&Controller&&V!=0){if(Rover)Rover->AddMovementInput(GetActorForwardVector(),V,true);else AddMovementInput(GetActorForwardVector(),V); }}
-void APPPilot::Strafe(float V){if(Ready()&&!Selecting()&&Controller&&V!=0){if(Rover)Rover->AddMovementInput(GetActorRightVector(),V,true);else AddMovementInput(GetActorRightVector(),V); }}
-void APPPilot::Turn(float V){if(Ready()&&!Selecting())AddControllerYawInput(V*1.45f);}
-void APPPilot::Look(float V){if(Ready()&&!Selecting())AddControllerPitchInput(V*1.45f);}
+void APPPilot::Forward(float V){if(!HasMenu()&&Ready()&&!Selecting()&&Controller&&V!=0){if(Rover)Rover->AddMovementInput(GetActorForwardVector(),V,true);else AddMovementInput(GetActorForwardVector(),V); }}
+void APPPilot::Strafe(float V){if(!HasMenu()&&Ready()&&!Selecting()&&Controller&&V!=0){if(Rover)Rover->AddMovementInput(GetActorRightVector(),V,true);else AddMovementInput(GetActorRightVector(),V); }}
+void APPPilot::Turn(float V){if(!HasMenu()&&Ready()&&!Selecting())AddControllerYawInput(V*1.45f);}
+void APPPilot::Look(float V){if(!HasMenu()&&Ready()&&!Selecting())AddControllerPitchInput(V*1.45f);}
 APPShip* APPPilot::Ship() const{
     const auto* Mode=GetWorld()?GetWorld()->GetAuthGameMode<APPGameMode>():nullptr;return Mode?Mode->Ship.Get():nullptr;
 }
@@ -64,6 +88,11 @@ int32 APPPilot::Candidate(int32 Choice)const{
     return Choice==2?3:Wake==EWake::Female?1:2;
 }
 void APPPilot::Number(int32 Choice){
+    if(Panel==EPanel::Tuner&&Choice<=3){Activate(49+Choice);return;}
+    if(Panel==EPanel::Grid&&Choice<=5){Activate(54+Choice);return;}
+    if(Panel==EPanel::Shelter&&Choice<=2){Activate(60+Choice);return;}
+    if(Choice>2)return;
+    if(HasMenu())return;
     if(Selecting()){ReleaseUse();Cue(TEXT("Tap"));Pick=Choice;return;}
     if(Wake==EWake::Waiting)Choose(Choice==1?EWake::Male:EWake::Female);
 }
@@ -71,56 +100,119 @@ void APPPilot::WakeMale(){Number(1);}
 void APPPilot::WakeFemale(){Number(2);}
 void APPPilot::Choose(EWake Who){
     if(!Controller||!Ship()||Wake!=EWake::Waiting)return;
-    Wake=Who;Cue(TEXT("Revive"));
-    SetActorLocation(Ship()->Position(-515,Who==EWake::Female?65:-65,89),false,nullptr,ETeleportType::TeleportPhysics);
-    Controller->SetControlRotation(FRotator(64,47,-7));Camera->SetFieldOfView(60);
+    Cursor(false);Wake=Who;bCut=true;Elapsed=0;Ship()->StartFlight();Camera->bUsePawnControlRotation=false;Camera->SetAbsolute(true,true,false);Ship()->Shot(0,Camera);
+    SetActorLocation(Ship()->Aboard(-515,Who==EWake::Female?65:-65,96),false,nullptr,ETeleportType::TeleportPhysics);
+
     if(auto* PC=Cast<APlayerController>(Controller);PC && PC->PlayerCameraManager)
-        PC->PlayerCameraManager->StartCameraFade(1,0,2.2f,FLinearColor::Black,false,false);
+        PC->PlayerCameraManager->StartCameraFade(1,0,.65f,FLinearColor::Black,false,false);
 }
 int32 APPPilot::Action()const{
     auto* S=Ship();
-    if(!S||!Ready()||Rover)return 0;
+    if(!S||!Ready()||HasMenu())return 0;
+    FVector Local=ViewPosition()-S->GetActorLocation();
+    if(S->bOutside){
+        const auto& Trail=S->Trail;
+        const bool Person=!Rover;
+        if(Person && !Trail.Uplink && PPField::Distance(PPField::Uplink,Local)<331)return 17;
+        if(Person && Trail.Uplink && S->bSurveyed && !Trail.Cell && PPField::Distance(PPField::Transformer,Local)<316)return 18;
+        if(Person && Trail.Cell && !Trail.Shunt && PPField::Distance(PPField::Refuge,Local)<277)return 19;
+        if(S->Mission==3 && !Trail.Mast && Stable() && SurveyLock>=1.4f)return 20;
+        if(Person && S->Mission==3 && Trail.Mast && !Trail.Cache && PPField::Distance(PPField::Cache,Local)<313)return 21;
+        if(Person && RecordNear()>=0)return 22;
+        if(Trail.Uplink && !S->bSurveyed && FVector::Dist2D(Local,S->Beacon())<345){
+            if(!S->bDecoded)return (Wake==EWake::Male ? (Rover!=nullptr && !bDrone) : bScanning)?7:0;
+            return Rover?0:4;
+        }
+        if(S->Mission==1||S->Mission==2){
+            const double Alt=Local.Z-APPShip::Height(Local.X,Local.Y);
+            const bool ToolOk=S->Companion==3?(bDrone && (S->Mission==1?Alt>=1199.:Alt<=601.)):
+                S->Companion==2?bScanning:(Rover!=nullptr && !bDrone);
+            if(ToolOk && FVector::Dist2D(Local,S->Site(S->Mission))<(bDrone?590:276))return 8;
+        }
+        return 0;
+    }
+    Local=S->ToDeck(Local);
+    if(S->Trail.Drive && !S->bMainPower){
+        const int Step=S->Trail.Drive;
+        auto Beside=[&](double X,double Y,double Radius){return FVector::Dist2D(Local,FVector(X,Y,0))<Radius;};
+        if(Step==1 && !Rover && Beside(783,2187,240))return 23;
+        if(Step==2 && Rover && Beside(-812,1825,256) && Local.X>-829)return 24;
+        if(Step==3 && Rover && Local.X<-955 && Beside(-1344,2089,230))return 25;
+        if(Step==4 && !Rover && Beside(-2602,1810,239))return 26;
+        if(Step==5 && !Rover && Beside(965,220,232))return 27;
+        return 0;
+    }
+    if(Rover)return 0;
+    if(S->Mission==3 && S->Trail.Cache && FVector::Dist2D(Local,FVector(965,220,0))<225)return 9;
+    if(S->Mission==4 && FVector::Dist2D(Local,FVector(1230,152,0))<193)return 10;
+    if(S->Mission==5 && Local.X>1420 && FVector::Dist2D(Local,FVector(1770,81,0))<215)return 11;
+    if(S->Mission==6 && Local.X>1980 && Local.X<2340 && FMath::Abs(Local.Y)<120)return 12;
+
     if(Selecting())return Pick?6:0;
     if(S->Stage()==ERepairStage::Dark)return AimTarget()==1?1:0;
     if(S->Stage()==ERepairStage::Powered)return AimTarget()==2?2:0;
     if(S->Stage()!=ERepairStage::Safe)return 0;
-    if(!S->bOutside && !S->bAirlock && S->RangeToDoor(GetActorLocation())<285)return 3;
-    if(S->bOutside&&!S->bSurveyed && FVector::Dist(GetActorLocation(),S->GetActorLocation()+S->Beacon())<350)return 4;
-    if(!S->bOutside&&S->bSurveyed&&!S->bMainPower&&FVector::Dist2D(GetActorLocation(),S->Position(965,220,90))<235)return 5;
+    if(!S->Trail.Suit)return FVector::Dist2D(Local,FVector(621,277,70))<211?16:0;
+    if(!S->bAirlock){
+        if(S->Jam==1)return FVector::Dist2D(Local,FVector(545,-318,0))<184?14:0;
+        if(S->RangeToDoor(GetActorLocation())<226)return S->Jam==2?15:3;
+    }
+
+    if(!S->bOutside&&S->Trail.Shunt&&S->bSurveyed&&!S->bMainPower&&FVector::Dist2D(GetActorLocation(),S->Aboard(965,220,90))<235)return 5;
     return 0;
 }
 void APPPilot::PressUse(){
-    if(bHeld)return;
+    if(HasMenu()||bHeld)return;
     HeldAction=Action();Hold=0;bHeld=HeldAction!=0;if(bHeld)Cue(TEXT("Tap"),.55f);
 }
 void APPPilot::ReleaseUse(){bHeld=false;HeldAction=0;Hold=0;}
 void APPPilot::Answer(){
-    auto* S=Ship();if(!S||HeldAction!=Action())return;
-    static const FName Effects[]={NAME_None,TEXT("Accept"),TEXT("Seal"),TEXT("Lock"),TEXT("Accept"),TEXT("Reactor"),TEXT("Revive")};
+    auto* S=Ship();if(!S||!HeldAction||HeldAction!=Action())return;
+    static const FName Effects[]={NAME_None,TEXT("Accept"),TEXT("Seal"),TEXT("Jammed"),TEXT("Accept"),TEXT("Reactor"),TEXT("Revive")};
     if(HeldAction>0 && HeldAction<UE_ARRAY_COUNT(Effects))Cue(Effects[HeldAction],HeldAction==6?.51f:1.f);
-    if(HeldAction<=2){
+    if(HeldAction>6){Resolve(HeldAction);}
+    else if(HeldAction<=2){
         S->BeginUse(HeldAction);S->UpdateUse(HeldAction,2.f);S->StopUse();
-    }else if(HeldAction==3)S->CycleAirlock();
+    }else if(HeldAction==3){S->Jam=1;S->Report(TEXT("外门卡死。门框已变形，到观测窗左侧打开液压旁通阀。"));}
     else if(HeldAction==4){
         S->bSurveyed=true;
-        S->Message=Wake==EWake::Female?TEXT("冰芯中有金属碎片。主电源密钥仍可读取。"):TEXT("检修总线已接通。主电源密钥恢复。");
+        S->Message=Wake==EWake::Female?TEXT("记录器   /   冰下有一段微弱的电流。风要起来了，得赶在积雪封住变流器前过去。"):TEXT("记录器   /   撞击前最后一道指令是手动压低舰艏。密钥还在，主电池却只剩空壳。");
         S->MessageUntil=GetWorld()->GetTimeSeconds()+6;
-    }else if(HeldAction==5)S->RestoreMain();
+    }else if(HeldAction==5){
+        S->Trail.Drive=1;
+        Notify(TEXT("电芯自检中断，冷却管路冻结。05 号检修舱已解锁，去机房手动接通旁路。"));
+    }
     else if(HeldAction==6){
-        S->Companion=Candidate(Pick);RadioDelay=5.85f;
+        S->Companion=Candidate(Pick);RadioDelay=5.85f;S->SetMission(1);Cursor(false);
         S->Message=TEXT("舰载 AI   /   第二人复苏完成。仅开放舱间通讯。");
         S->MessageUntil=GetWorld()->GetTimeSeconds()+6;
     }
+    AutoSave();
 }
 void APPPilot::Replay(){
-    if(auto* S=Ship();S&&S->Stage()==ERepairStage::Safe)
-        UGameplayStatics::OpenLevel(this,TEXT("/Engine/Maps/Entry"));
+    if(!HasMenu()&&Ready()){Pending=1;Menu(EPanel::Confirm);}
 }
 void APPPilot::Tick(float Delta){
     Super::Tick(Delta);
     auto* S=Ship();if(!S || !Controller)return;
+    if(!bStarted){bStarted=true;BeginSession();}
+#if WITH_EDITOR
+#include "AcousticCheck.inc"
+#include "SurveyArt.inc"
+#include "SignalCheck.inc"
+#include "TraverseCheck.inc"
+#endif
+    if(HasMenu())return;
+    if(bCut){Cut(Delta);return;}
     Touch();
+    if(HasMenu())return;
     if(Ready())S->CheckCrossing(GetActorLocation());
+    if(S->Shock>=0){
+        S->Shock+=Delta;
+        const double Jolt=FMath::Exp(-S->Shock*5.7);
+        Camera->SetRelativeLocation(FVector(0,Jolt*FMath::Sin(S->Shock*43)*3,BaseEyeHeight+Jolt*FMath::Cos(S->Shock*58)*3.7));
+        if(S->Shock>1.35f){S->Shock=-1;Camera->SetRelativeLocation(FVector(0,0,BaseEyeHeight));}
+    }
     Mix(Delta,*S);
     S->Weather(ViewPosition()-S->GetActorLocation(),Delta);
     if(Wake==EWake::Waiting)return;
@@ -137,47 +229,90 @@ void APPPilot::Tick(float Delta){
     if(Rover){
         Rover->SetActorRotation(FRotator(0,GetControlRotation().Yaw,0));
         const FVector R=Rover->GetActorLocation()-S->GetActorLocation();
-        if(R.Size2D()>14900 || R.Z < -1800 || FVector::Dist2D(R,L)>6400 || (R.Y>-399 && R.Y<375 && R.X>-705 && R.X<1350)){
+        if(bDrone)FlightTick(Delta);
+        else if(R.Size2D()>S->Tether-100 || R.Z < -3700 || FVector::Dist2D(R,L)>Reach() || (S->bOutside&&S->Inside(R)) || (!S->bOutside&&!S->InGallery(S->ToDeck(R)))){
             StopTool();S->Message=TEXT("超出检修链路范围，已切回头盔视角。");S->MessageUntil=GetWorld()->GetTimeSeconds()+4;
         }
     }
     if(!S->bOutside)bScanning=false;
-    if(S->bOutside && (L.Size2D()>15000 || L.Z < -1800)){
-        StopTool();SetActorLocation(S->Position(1225,-1060,145),false,nullptr,ETeleportType::TeleportPhysics);
+    if(S->Mission==1 && RadioDelay<0 && RadioDelay>-1.f){
+        RadioDelay=-1.f;
+        Notify(S->Companion==3?TEXT("驾驶员   /   我最后看见的是一道白光。把无人机交给我，我们得找出还能承重的龙骨。"):
+            S->Companion==2?TEXT("地质学家   /   我听得见。等一下，别把支架打进蓝冰里。先让我测一测。"):
+                             TEXT("机械师   /   天花板压着我的门。能把小车借我一下吗？我们得让绞盘转起来。"));
+    }
+    if(S->bOutside && (L.Size2D()>S->Tether || L.Z < -3700)){
+        StopTool();SetActorLocation(S->Position(1190,-1910,S->Height(1190,-1910)+121),false,nullptr,ETeleportType::TeleportPhysics);
         GetCharacterMovement()->StopMovementImmediately();
         S->Message=TEXT("超出系留范围，已回到外门。");S->MessageUntil=GetWorld()->GetTimeSeconds()+4;
     }
-    GetCharacterMovement()->MaxWalkSpeed=S->bOutside?480:315;
+    WalkIce(Delta);
     if(bHeld){
         if(HeldAction!=Action()){ReleaseUse();return;}
-        const float Period=HeldAction==5?2.4f:HeldAction==6?1.8f:1.25f;
+        const float Period=HeldAction==26?3.2f:HeldAction==20?2.f:HeldAction==5?2.4f:HeldAction==6?1.8f:1.25f;
         Hold=FMath::Min(1.f,Hold+Delta/Period);
         if(Hold>=1.f){Answer();ReleaseUse();}
     }
 }
-void APPPilot::ToggleView(){if(Ready()&&!Selecting())bClearView=!bClearView;}
+void APPPilot::ToggleView(){if(!HasMenu()&&Ready()&&!Selecting())bClearView=!bClearView;}
 void APPPilot::StopTool(){
-    bScanning=false;if(!Rover)return;
+    bScanning=false;bDrone=false;if(!Rover)return;
     Camera->AttachToComponent(GetCapsuleComponent(),FAttachmentTransformRules::SnapToTargetNotIncludingScale);
     Camera->SetRelativeLocation(FVector(0,0,BaseEyeHeight));Camera->bUsePawnControlRotation=true;
     Rover->Destroy();Rover=nullptr;
 }
+bool APPPilot::CanService()const{
+    auto* S=Ship();
+    if(!S||S->bOutside||S->bMainPower||S->Trail.Drive<2||S->Trail.Drive>3)return false;
+    const FVector P=S->ToDeck(GetActorLocation()-S->GetActorLocation());
+    return P.X>-835 && P.X<1298 && P.Y>1270 && P.Y<2510;
+}
 void APPPilot::Tool(){
-    auto* S=Ship();if(!S||!S->bOutside||!Controller||!Ready())return;
+    auto* S=Ship();if(!S||!Controller||!Ready()||HasMenu())return;
+    if(!S->bOutside){
+        if(Rover)StopTool();
+        else if(CanService()){Deploy(false);Notify(TEXT("舱内检修机已连接。Q 可随时返回本人视角。"));}
+        return;
+    }
+    if((Rover&&!bDrone&&Wake==EWake::Male)||(bScanning&&Wake==EWake::Female)){StopTool();return;}
+    if(Rover||bScanning)StopTool();
     if(Wake==EWake::Female){bScanning=!bScanning;Cue(bScanning?TEXT("Scan"):TEXT("Tap"));return;}
-    if(Rover){StopTool();return;}
+    Deploy(false);
+}
+void APPPilot::DeployDrone(){
+    auto* S=Ship();if(!S||!S->bOutside||!S->Companion||!Ready()||HasMenu()||RadioDelay>0)return;
+    if(bDrone||(Rover&&S->Companion==1)||(bScanning&&S->Companion==2)){StopTool();return;}
+    if(Rover||bScanning)StopTool();
+    if(S->Companion==2){bScanning=true;Cue(TEXT("Scan"));return;}
+    Deploy(S->Companion==3);
+}
+void APPPilot::Ascend(){if(bCut&&!HasMenu()){FinishCut();return;}if(bDrone&&!HasMenu())FlightHeight=FMath::Min(5600.f,FlightHeight+300);}
+void APPPilot::Descend(){if(bDrone&&!HasMenu())FlightHeight=FMath::Max(300.f,FlightHeight-300);}
+void APPPilot::FlightTick(float Delta){
+    const FVector R=Rover->GetActorLocation()-Ship()->GetActorLocation();
+    if(R.Size2D()>Ship()->Tether-150 || (R.Y>-710 && R.X>-5100 && R.X<4250 && R.Y<3300)){
+        StopTool();Notify(TEXT("驾驶员   /   进入舰体盲区，已自动返航。"));return;
+    }
+    FVector Target=Rover->GetActorLocation();
+    Target.Z=FMath::FInterpTo(Target.Z,Ship()->GetActorLocation().Z+APPShip::Height(R.X,R.Y)+FlightHeight,Delta,3.1f);
+    Rover->SetActorLocation(Target,true);
+}
+void APPPilot::Deploy(bool Air){
+    auto* S=Ship();bScanning=false;FlightHeight=900;
+
     FActorSpawnParameters Params;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    Rover=GetWorld()->SpawnActor<ACharacter>(ACharacter::StaticClass(),GetActorLocation()+FVector(0,0,20),GetActorRotation(),Params);
+    Rover=GetWorld()->SpawnActor<ACharacter>(ACharacter::StaticClass(),GetActorLocation()+FVector(0,0,Air?246:20),GetActorRotation(),Params);
     if(!Rover)return;
+    bDrone=Air;
     Rover->GetCapsuleComponent()->SetCapsuleSize(32,36);
     Rover->GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
     auto* Move=Rover->GetCharacterMovement();
-    Move->bRunPhysicsWithNoController=true;Move->MaxWalkSpeed=650;Move->MaxStepHeight=23;Move->SetMovementMode(MOVE_Walking);
+    Move->bRunPhysicsWithNoController=true;Move->MaxWalkSpeed=S->Trail.Shunt==2?819:650;Move->MaxStepHeight=33;Move->MaxFlySpeed=S->Trail.Shunt==2?1480:1100;Move->BrakingDecelerationFlying=3200;Move->SetMovementMode(Air?MOVE_Flying:MOVE_Walking);
     GetCharacterMovement()->StopMovementImmediately();
-    S->MountRover(Rover);Cue(TEXT("Deploy"));
+    S->MountModel(Rover,Air?TEXT("Skiff"):TEXT("Rover"));Cue(TEXT("Deploy"));
     auto* Arm=NewObject<USpringArmComponent>(Rover);
     Rover->AddInstanceComponent(Arm);Arm->SetupAttachment(Rover->GetRootComponent());
-    Arm->TargetArmLength=209;Arm->SetRelativeLocation(FVector(0,0,56));Arm->SetRelativeRotation(FRotator(-17,0,0));
+    Arm->TargetArmLength=Air?325:!S->bOutside?151:209;Arm->SetRelativeLocation(FVector(0,0,S->bOutside?56:31));Arm->SetRelativeRotation(FRotator(Air?-41:-17,0,0));
     Arm->ProbeSize=8;Arm->RegisterComponent();
     Camera->bUsePawnControlRotation=false;
     Camera->AttachToComponent(Arm,FAttachmentTransformRules::SnapToTargetNotIncludingScale,USpringArmComponent::SocketName);
@@ -187,30 +322,31 @@ void APPPilot::Touch(){
     auto* PC=Cast<APlayerController>(Controller);if(!PC)return;
     int Width=0,Height=0;PC->GetViewportSize(Width,Height);if(!Width||!Height)return;
     for(int I=0;I<10;I++){
-        float X=0,Y=0;bool Down=false;
-        PC->GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Down);
-        if(!Down){if(Fingers[I]==3)ReleaseUse();Fingers[I]=0;continue;}
+        float X=0,Y=0;bool Pressed=false;
+        PC->GetInputTouchState(static_cast<ETouchIndex::Type>(I),X,Y,Pressed);
+        if(!Pressed){if(Fingers[I]==1)bSprint=false;if(Fingers[I]==3)ReleaseUse();Fingers[I]=0;continue;}
         FVector2D P(X/Width,Y/Height);
         if(!Fingers[I]){
             TouchStart[I]=TouchPos[I]=P;Fingers[I]=5;
             if(Wake==EWake::Waiting || Selecting()){
-                if(P.Y>.37 && P.Y<.73)Number(P.X<.5?1:2);
-                else if(Selecting()&&P.Y>=.73){Fingers[I]=3;PressUse();}
+                if(Selecting()&&P.Y>=.73){Fingers[I]=3;PressUse();}
             }else if(Ready()){
-                if(P.X>.76&&P.Y>.66){Fingers[I]=3;PressUse();}
-                else if(P.X>.78&&P.Y>.46){Tool();}
-                else if(P.X>.91&&P.Y<.15){ToggleView();}
+                if(P.X>.73 && P.Y>=.15 && P.Y<=.245 && Ship()->bOutside){Chart();return;}
+                else if(bDrone && P.X<.72 && P.X>.56 && P.Y>.64){if(P.Y<.79)Ascend();else Descend();}
+                else if(P.X>.76&&P.Y>.66){Fingers[I]=3;PressUse();}
+                else if(P.X>.86&&P.Y>.43){Tool();}
+                else if(P.X>.70&&P.Y>.43){DeployDrone();}
+                else if(P.X>.82&&P.Y<.15){Back();}
                 else Fingers[I]=P.X<.42?1:2;
             }
         }
         const FVector2D Change=P-TouchPos[I];TouchPos[I]=P;
         if(Fingers[I]==1){
             FVector2D Stick=(P-TouchStart[I])*8.; if(Stick.Size()>1.) Stick.Normalize();
-            Forward(-Stick.Y);Strafe(Stick.X);
+            bSprint=Stick.Size()>.96;Forward(-Stick.Y);Strafe(Stick.X);
         }else if(Fingers[I]==2){
             Turn(Change.X*84);Look(Change.Y*56);
         }else if(Fingers[I]==3 && P.Y<.62)ReleaseUse();
     }
 #endif
 }
-

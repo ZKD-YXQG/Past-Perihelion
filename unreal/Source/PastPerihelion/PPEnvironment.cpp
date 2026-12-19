@@ -10,7 +10,7 @@
 #include "UObject/ConstructorHelpers.h"
 
 namespace {
-const FLinearColor Hull(.12f,.18f,.23f), Steel(.29f,.38f,.41f), Deck(.16f,.22f,.25f);
+const FLinearColor Hull(.12f,.18f,.23f), Steel(.29f,.38f,.41f), DeckTint(.16f,.22f,.25f);
 const FLinearColor Standby(.95f,.21f,.038f), Supply(.28f,.83f,.96f), Go(.18f,1.f,.57f);
 }
 
@@ -30,6 +30,16 @@ APPShip::APPShip() {
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> SkyAsset(TEXT("/Game/FirstLight/MF_Sky.MF_Sky")); Sky=SkyAsset.Object;
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> GiantAsset(TEXT("/Game/FirstLight/M_Jovian.M_Jovian"));
     Jovian=GiantAsset.Object;
+#if WITH_EDITOR
+    // Release the generated materials while the authoring commandlet replaces their graphs.
+    if(FParse::Param(FCommandLine::Get(),TEXT("RiftAuthor")))return;
+#endif
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Plate(TEXT("/Game/FirstLight/M_RiftHull.M_RiftHull"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Glaze(TEXT("/Game/FirstLight/M_RiftIce.M_RiftIce"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Powder(TEXT("/Game/FirstLight/M_RiftSnow.M_RiftSnow"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> Fluff(TEXT("/Game/FirstLight/M_RiftFX.M_RiftFX"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> AirMat(TEXT("/Game/FirstLight/M_RiftSky.M_RiftSky"));
+    HullSkin=Plate.Object;Ice=Glaze.Object;Snowfield=Powder.Object;Puff=Fluff.Object;Atmosphere=AirMat.Object;
     Cube=Box.Object; Sphere=Ball.Object; Surface=Mat.Object;
 }
 
@@ -42,7 +52,7 @@ void APPShip::Tint(UStaticMeshComponent* Part,FLinearColor Color) {
 
 UStaticMeshComponent* APPShip::Shape(UStaticMesh* Mesh,FVector P,FVector D,FLinearColor Color,bool Solid) {
     auto* Part=NewObject<UStaticMeshComponent>(this); AddInstanceComponent(Part);
-    Part->SetMobility(EComponentMobility::Movable); Part->SetupAttachment(RootComponent);
+    Part->SetMobility(EComponentMobility::Movable); Part->SetupAttachment(Fitting?DeckRoot.Get():GetRootComponent());
     Part->SetStaticMesh(Mesh); Part->SetRelativeLocation(P); Part->SetRelativeScale3D(D/100.);
     Part->SetCollisionEnabled(Solid?ECollisionEnabled::QueryAndPhysics:ECollisionEnabled::NoCollision);
     if(Solid) Part->SetCollisionResponseToAllChannels(ECR_Block);
@@ -57,16 +67,22 @@ UStaticMeshComponent* APPShip::Shape(UStaticMesh* Mesh,FVector P,FVector D,FLine
 
 UPointLightComponent* APPShip::Lamp(FVector P,FLinearColor Color,float Power,float Reach) {
     auto* L=NewObject<UPointLightComponent>(this);AddInstanceComponent(L);
-    L->SetMobility(EComponentMobility::Movable);L->SetupAttachment(RootComponent);L->SetRelativeLocation(P);
+    L->SetMobility(EComponentMobility::Movable);L->SetupAttachment(Fitting?DeckRoot.Get():GetRootComponent());L->SetRelativeLocation(P);
     L->SetLightColor(Color); L->SetIntensity(Power*2.3f); L->SetAttenuationRadius(Reach);
     L->SetCastShadows(false);L->RegisterComponent();return L;
 }
 
 void APPShip::BeginPlay() {
     Super::BeginPlay();
+    Firmament=NewObject<USceneComponent>(this);AddInstanceComponent(Firmament);
+    Firmament->SetupAttachment(RootComponent);Firmament->RegisterComponent();
+    BuildGiant();BuildSurface();BuildWreck();
+    DeckRoot=NewObject<USceneComponent>(this);AddInstanceComponent(DeckRoot);
+    DeckRoot->SetupAttachment(RootComponent);DeckRoot->RegisterComponent();
+    Fitting=true;
     auto Box=[this](double X,double Y,double Z,double W,double D,double H,FLinearColor C,bool S=false) {
         auto* Part=Shape(Cube,FVector(X,Y,Z),FVector(W,D,H),C,S);
-        const bool Floor=C==Deck;
+        const bool Floor=C==DeckTint;
         if(Floor || ((C==Hull || C==Steel) && S && H>=155 && FMath::Max(W,D)>120)){
             auto* Base=Floor?FloorMaterial.Get():WallMaterial.Get();
             if(Base){
@@ -81,23 +97,58 @@ void APPShip::BeginPlay() {
         return Part;
     };
     // Two sealed compartments. Only the hydraulic hatch breaks the centre partition.
-    Box(330,0,-15,2020,760,30,Deck,true); Box(330,0,329,2020,760,18,Hull,true);
-    Box(-672,0,154,26,760,340,Hull,true); Box(1330,0,154,26,760,340,Hull,true);
-    Box(330,368,154,2020,24,340,Hull,true);
+    Box(330,0,-15,2020,760,30,DeckTint,true); Box(330,0,329,2020,760,18,Hull,true);
+    Box(-672,0,154,26,760,340,Hull,true); for(int Side:{-1,1})Box(1330,Side*246,154,26,268,340,Hull,true);
+    Box(1330,0,285,26,224,90,Hull,true);
+    BuildPassage();
+    Box(2,368,154,1364,24,340,Hull,true);
+    Box(1123,368,154,434,24,340,Hull,true);
+    Box(795,368,291,225,24,65,Hull,true);
     Box(-127,-368,154,1090,24,340,Hull,true);
     // Forward wall has a real observation opening but the invisible collision guard seals it.
-    Box(778,-368,40,714,24,80,Hull,true); Box(875,-368,286,908,24,112,Hull,true);
+    Box(778,-368,40,714,24,80,Hull,true); Box(816,-368,286,793,24,112,Hull,true);
     Box(515,-368,154,192,24,160,Hull,true);Box(1321,-368,112,28,24,224,Hull,true);
-    OuterDoor=Box(1221,-370,115,174,20,230,Steel,true);
-    for(int X:{1142,1302})Box(X,-350,115,9,10,230,Supply);
-    Box(1221,-349,239,178,14,8,Supply);
-    Lamp(FVector(1200,-225,213),Supply,770,314);
+    OuterDoor=Box(1221,-370,115,184,26,244,Steel,true);
+    // Spalled liner. The outer pressure tube is gone. Only a buckled internal shutter remains.
+    for(int j=0;j<8;++j){
+        int side=j%2?1:-1;
+        auto* Bent=Box(1221+side*(104+j),-349,35+j/2*56,26,49,62,j%3?Steel:Hull);
+        Bent->SetRelativeRotation(FRotator(side*(6+2*j),5,0));
+    }
+    Box(1117,-327,112,7,8,29,Standby);
+    OuterDoor->SetRelativeRotation(FRotator(-5.5,0,0));
+    Box(1221,-362,294,209,41,86,Hull,true);
+    for(int i=0;i<6;i++){
+        auto* Rib=Box(1160+23*i,-342,233+i*2,17,13,7,i==0||i==4?Standby:Steel);
+        Rib->SetRelativeRotation(FRotator(-13,0,0));
+    }
+    Lamp(FVector(1200,-225,213),Supply,1400,430);
+    Lamp(FVector(660,-192,188),FLinearColor(1,.68f,.29f),2360,458);
+    Lamp(FVector(905,26,215),FLinearColor(.73f,.83f,1.),3550,720);
+    Lamp(FVector(590,147,219),FLinearColor(.99f,.79f,.60f),3110,490);
+    Lamp(FVector(-430,33,104),FLinearColor(.45f,.71f,.94f),2470,580);
+    Lamp(FVector(1221,-270,101),FLinearColor(.92f,.47f,.18f),910,313);
+    Box(621,309,98,118,59,205,Hull,true);
+    for(int side:{-1,1}){
+        Box(621+side*60,290,99,7,79,210,Steel,true);
+        Box(621+side*56,256,88,9,8,87,Standby);
+    }
+    PackLight=Box(621,239,211,75,6,4,Standby);
+    // The surviving door is an inner shutter. Its racked and missing ribs
+    // rise with the motor, while the separate exterior seal bursts outward.
+    for(int j=0;j<5;++j){
+        auto* Clasp=Box(1144+32*j,-350,50+11*j,17,13,117+j*13,j==1||j==4?Standby:Hull);
+        Clasp->SetRelativeRotation(FRotator(j*5-18,0,-3));
+        Clasp->AttachToComponent(OuterDoor,FAttachmentTransformRules::KeepWorldTransform);
+    }
+    for(int i=0;i<6;++i){
+        auto* Streak=Box(1174+i*19,-352,160+i*5,7,8,53-i*4,Steel);
+        Streak->SetRelativeRotation(FRotator(52-i*4,7,0));
+        Streak->AttachToComponent(OuterDoor,FAttachmentTransformRules::KeepWorldTransform);
+    }
     auto* Screen=Box(870,-369,155,525,12,150,Steel,true);Screen->SetVisibility(false);
     Box(870,-353,81,530,12,6,Supply);Box(870,-353,231,530,12,6,Supply);
-    // View out of the second compartment: tidally lit planet, small moon, starfield.
-    Firmament=NewObject<USceneComponent>(this);AddInstanceComponent(Firmament);
-    Firmament->SetupAttachment(RootComponent);Firmament->RegisterComponent();
-    BuildGiant();BuildSurface();BuildWreck();
+
     // Repeating ship frames, deck inlays and utility conduit bring physical scale.
     for(int X=-560;X<1310;X+=240){
         Box(X,346,155,15,17,317,Steel); if(X<400)Box(X,-346,155,15,17,317,Steel);
@@ -151,12 +202,29 @@ void APPShip::BeginPlay() {
     for(int i=0;i<7;i++)Box(926+13*i,224,120,8,5,20+i*3,Supply);
     Box(965,222,95,86,4,4,Standby);
     Lamp(FVector(965,155,153),Supply,950,330);
-    Lamp(FVector(1221,-605,205),Supply,980,390);
+    FaultLight=Lamp(FVector(1171,-525,197),Standby,660,395);
+    Box(545,-345,121,92,17,98,Steel);
+    Bleed=Box(545,-324,121,68,14,12,Standby);
+    Bleed->SetRelativeRotation(FRotator(-44,0,0));
+    for(int i=0;i<2;i++)Box(844,-341,44+i*18,632,10,10,i?Steel:Standby);
+    for(int i=0;i<9;i++)Box(604+i*64,-333,52,8,15,43,Hull);
+    for(int i=0;i<5;i++){
+        auto* Splinter=Box(1149+i*34,-341,267,29,15,53+i*6,i%2?Steel:Hull);
+        Splinter->SetRelativeRotation(FRotator(-19+i*9,0,0));
+    }
     for(int X: {-430,80,555,1050})BusLamps.Add(Lamp(FVector(X,80,245),Standby,1100,740));
     Lamp(FVector(-410,-70,215),FLinearColor(.61f,.70f,.83f),1550,645);
     Lamp(FVector(430,-130,210),FLinearColor(.62f,.71f,.76f),700,520);
     Lamp(FVector(-355,135,158),FLinearColor(.77f,.72f,.62f),2750,910);
     Lamp(FVector(20,-90,235),FLinearColor(1.f,.64f,.30f),3100,880);
+    BuildGallery();
+    DeckRoot->SetRelativeTransform(DeckFrame());
+    Fitting=false;
+    BuildMarkers();
+    const FQuat ShieldQ=DeckFrame().GetRotation()*FRotator(0,0,-90).Quaternion();
+    const FQuat RailQ=DeckFrame().GetRotation()*FRotator(0,90,90).Quaternion();
+    ValveIce.Form(*this,TEXT("Coupler"),FTransform(RailQ,Aboard(-826,1825,58)),FVector2D(184,57),24,18,971,true,true);
+    Seal.Form(*this,TEXT("Plug"),FTransform(ShieldQ,Aboard(1221,-423,116)),FVector2D(104,123),19,21,730,true,true);
     Effects();
     UE_LOG(LogTemp,Display,TEXT("PP_SLICE_READY: First Light scene built. Entry phase=Dark."));
 }
@@ -170,10 +238,32 @@ void APPShip::Effects() {
 }
 void APPShip::Tick(float Delta) {
     Super::Tick(Delta);
+    if(Mission>=5 && GateLift<1.f){
+        GateLift=FMath::Min(1.f,GateLift+Delta*.73f);
+        Gate->SetRelativeLocation(FVector(1330,0,120+267*FMath::SmoothStep(0.f,1.f,GateLift)));
+    }
+    if(Mission>=6 && BraceLift<1.f){
+        BraceLift=FMath::Min(1.f,BraceLift+Delta*.54f);
+        Bulkhead->SetRelativeLocation(FVector(1890,0,120+268*FMath::SmoothStep(0.f,1.f,BraceLift)));
+        if(BraceLift>.83f && Guest)Guest->SetVisibility(true,true);
+    }
+    UpdateMarkers(Delta);
+    GalleryTick(Delta);
+    if(Seal.Fired){
+        Seal.Advance(Delta);
+        if(Seal.Age>12.f)Seal.Clear();
+    }
+    if(FaultLight)FaultLight->SetIntensity(bAirlock?395.f:Jam==1?1350.f+880.f*FMath::Sin(GetWorld()->GetTimeSeconds()*9):780.f);
+    if(Bleed)Bleed->SetRelativeRotation(FRotator(Jam>=2?38:-44,0,0));
+    if(Jam && !bAirlock){
+        OuterLift=FMath::Min(.18f,OuterLift+Delta*.51f);
+        OuterDoor->SetRelativeLocation(FVector(1221,-370,115+OuterLift*187));
+        OuterDoor->SetRelativeRotation(FRotator(-5.5-OuterLift*17,0,0));
+    }
     if(bAirlock && OuterDoor && OuterLift<1.f){
         OuterLift=FMath::Min(1.f,OuterLift+Delta*.85f);
-        OuterDoor->SetRelativeLocation(FVector(1221,-370,115+245*FMath::SmoothStep(0.f,1.f,OuterLift)));
-        if(OuterLift>=1.f)OuterDoor->SetVisibility(false);
+        OuterDoor->SetRelativeLocation(FVector(1221,-370,115+302*OuterLift));
+        if(OuterLift>=1.f)OuterDoor->SetVisibility(false,true);
     }
     if(Hatch && (Loop.Stage==ERepairStage::HatchOpen||Loop.Stage==ERepairStage::Safe) && DoorLift<1) {
         DoorLift=FMath::Min(1.f, DoorLift+Delta*.68f);
@@ -225,14 +315,19 @@ void APPShip::UpdateUse(int32 Id,float Delta){
     }
 }
 void APPShip::CheckCrossing(const FVector& P){
-    const FVector L=P-GetActorLocation();
-    if(Firmament)Firmament->SetRelativeLocation(L+FVector(0,0,66));
+    const FVector L=ToDeck(P-GetActorLocation());
+    if(Firmament)Firmament->SetRelativeLocation(P-GetActorLocation()+FVector(0,0,66));
     if(bAirlock){
-        if(!bOutside && L.Y < -808){bOutside=true;Announce(TEXT("已出舱。沿冰面上的撞痕寻找橙色信标。"));}
-        if(bOutside && L.Y > -320 && L.Y < 332 && L.X>400 && L.X<1315){bOutside=false;Announce(TEXT("已返回观测舱。"));}
+        if(!bOutside && L.Y < -565){bOutside=true;
+            if(!bSurveyed)Announce(TEXT("已出舱。沿撞痕寻找橙灯。蓝色信号来自散落的存储匣。"));
+            else if(Mission==1||Mission==2){
+                if(MessageUntil<GetWorld()->GetTimeSeconds())Announce(Companion==3?TEXT("已出舱。按 E 接入驾驶员的无人机。"):
+                    Companion==2?TEXT("已出舱。按 E 接入地质探针。"):TEXT("已出舱。按 E 接入远程检修机。"));
+            }}
+        if(bOutside && L.Y > -317 && L.Y < 338 && L.X>400 && L.X<1315 && L.Z>30 && L.Z<287){bOutside=false;Announce(TEXT("已返回观测舱。"));}
     }
     if(DoorLift>=.87 && L.X>640 && L.X<1300 && FMath::Abs(L.Y)<344 && L.Z>15 && L.Z<305 &&
-        Loop.Apply(ERepairAction::Enter)==ERepairResult::Changed){Effects();Announce(TEXT("舰载 AI   /   出舱回收记录器中的主电源密钥。"));}
+        Loop.Apply(ERepairAction::Enter)==ERepairResult::Changed){Effects();Announce(TEXT("舰载 AI   /   前方外环失压。请在右侧取下生命保障背包。"));}
 }
 
 
@@ -242,13 +337,15 @@ void APPShip::CheckCrossing(const FVector& P){
 
 
 void APPShip::CycleAirlock(){
-    if(Stage()!=ERepairStage::Safe || bAirlock)return;
+    if(Stage()!=ERepairStage::Safe || bAirlock || Jam!=2)return;
     bAirlock=true;
-    Announce(TEXT("压差归零。外门开启，返舱时认准蓝灯。"));
+    Seal.Strike(Aboard(1202,-422,117),FVector(0,-129,0),FVector(.08,-1,.13),315,1540);
+    Shock=0;
+    Announce(TEXT("压差归零。内盾脱扣，先检查脚下的断板。"));
 }
 
 void APPShip::RestoreMain(){
-    if(!bSurveyed||bOutside||bMainPower)return;
+    if(Trail.Drive!=5||!Trail.Shunt||!bSurveyed||bOutside||bMainPower)return;
     bMainPower=true;Effects();
     Announce(TEXT("主供电恢复。热交换器仅能再复苏一人。"));
 }

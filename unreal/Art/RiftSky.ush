@@ -1,0 +1,75 @@
+// Cloud deck seen from below, or looking out along the limb above the weather.
+struct Field {
+    float hash(float2 p){
+        float3 q=frac(float3(p.xyx)*float3(.1031,.1030,.0973));
+        q+=dot(q,q.yzx+33.33);
+        return frac((q.x+q.y)*q.z);
+    }
+    float noise(float2 p){
+        float2 a=floor(p),b=frac(p);b*=b*(3.-2.*b);
+        return lerp(lerp(hash(a),hash(a+float2(1,0)),b.x),
+                    lerp(hash(a+float2(0,1)),hash(a+1.),b.x),b.y);
+    }
+    float band(float2 p){
+        float result=0.;
+        float2x2 m=float2x2(1.75,-1.12,1.12,1.75);
+        float amp=.515;
+        [unroll] for(int j=0;j<5;j++){
+            result+=amp*noise(p);
+            p=mul(m,p)+2.43;amp*=.52;
+        }
+        return result;
+    }
+    float stars(float3 u){
+        float2 v=u.xy*548.+u.z*34.3;
+        float h=hash(floor(v));
+        float r=length(frac(v)-.5);
+        return smoothstep(.995,1.,h)*pow(saturate(1.-r*3.),3.)*2.;
+    }
+};
+Field k;
+float3 dir=normalize(-EyeDir);
+float3 light=normalize(float3(-.621,-.704,.337));
+float c=saturate(dot(dir,light));
+float z=dir.z;
+float h=saturate(z+.045);
+float fade=exp(-h*4.8);
+float3 dawn=lerp(float3(.39,.54,.66),float3(1.64,.786,.346),pow(c,6.));
+float3 sky=lerp(float3(.011,.038,.093),dawn,fade);
+sky+=float3(1.,.66,.34)*(.37*pow(c,21.)+.90*pow(c,220.));
+float2 p=dir.xy/max(.1,z+.155)*float2(.84,1.83)+float2(Clock*.0058,-Clock*.0017);
+float warp=k.noise(p*.58);
+float cloud=k.band(p+warp+float2(0,3.91));
+float fibres=k.band(p*float2(.66,3.16)+cloud+.4);
+float height=cloud*.81+fibres*.19;
+float density=smoothstep(.39-Squall*.17,.77,height)*smoothstep(-.06,.22,z);
+float3 edge=float3(1.3,.88,.56)*pow(c,3.)*(1.-density)*1.34;
+float3 cold=lerp(float3(.383,.51,.67),float3(.064,.121,.203),smoothstep(.44,.83,height));
+sky=lerp(sky,cold+edge,density*.89);
+float veils=saturate(.36*Squall+.42*Squall*fade);
+sky=lerp(sky,float3(.36,.46,.56),veils);
+float3 stars=float3(.0009,.0021,.0075)+float3(.48,.67,1.)*(k.stars(dir)+k.stars(dir.zyx));
+float haze=exp(-abs(z+.13)*15.);
+stars+=haze*float3(.088,.192,.33)+float3(.14,.083,.057)*pow(c,14.);
+float sun=smoothstep(.999907,.999951,c)*(1.-density*.92);
+float3 lightfield=lerp(sky,stars,High);
+if(OrbitDeck>.5){
+    // At orbital altitude the planet is a curved distant limb. The mountains
+    // take over on the cut to the low-altitude tracking camera.
+    float angle=lerp(-.079,.184,High);
+    float depth=-z-angle;
+    float u=clamp(depth,0.,1.);
+    float2 surface=dir.xy/(.22+u)*float2(2.27,3.31)+float2(Clock*.029,Clock*.006);
+    float a=k.band(surface);
+    float b=k.band(surface*3.13+float2(a*1.2,2.55));
+    float deck=k.band(surface*13.+b*.73);
+    float ice=.51*a+.31*b+.18*deck;
+    float key=.40+.60*saturate(dot(dir.xy,-light.xy)*.72+.57);
+    float3 ocean=lerp(float3(.011,.049,.085),float3(.45,.66,.78),smoothstep(.31,.565,ice));
+    float3 snow=lerp(ocean,float3(.74,.815,.92),smoothstep(.40,.67,b*.76+deck*.24));
+    float3 limbColor=lerp(float3(.087,.23,.48),float3(.98,.56,.234),pow(c,4.));
+    float3 falloff=lerp(limbColor*.85,snow*key,smoothstep(.0,.28,u));
+    lightfield=lerp(lightfield,falloff,smoothstep(-.034,.018,depth));
+    lightfield+=limbColor*(.87*exp(-abs(depth)*51.)+.52*exp(-abs(depth)*12.));
+}
+return lightfield+float3(27.,19.,10.)*sun;

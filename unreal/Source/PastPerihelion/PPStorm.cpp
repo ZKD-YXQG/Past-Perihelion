@@ -1,10 +1,16 @@
 #include "PPShip.h"
+#include "RiftParticles.h"
+#include "Engine/World.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Components/PointLightComponent.h"
+#include "RiftMap.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInterface.h"
 
 void APPShip::Scatter(){
     auto* Stones=NewObject<UProceduralMeshComponent>(this);
-    AddInstanceComponent(Stones);Stones->SetupAttachment(RootComponent);
+    DriftRocks=Stones;AddInstanceComponent(Stones);Stones->SetupAttachment(RootComponent);
     Stones->SetLightingChannels(true,true,false);
     Stones->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     Stones->SetCollisionResponseToAllChannels(ECR_Block);
@@ -22,13 +28,13 @@ void APPShip::Scatter(){
                 C.Add(FColor(12,13,0,255));
             }
         };
-        for(int Cluster=0;Cluster<195;Cluster++){
-            const double X0=Stream.FRandRange(-14700,14700),Y0=Stream.FRandRange(-14700,14700);
-            for(int Piece=0;Piece<7;Piece++){
+        for(int Cluster=0;Cluster<418;Cluster++){
+            const double X0=Stream.FRandRange(-35300,35300),Y0=Stream.FRandRange(-35300,35300);
+            for(int Piece=0;Piece<6;Piece++){
                 const double X=X0+Stream.FRandRange(-421,421),Y=Y0+Stream.FRandRange(-421,421);
                 const double R=Stream.FRandRange(44,275)/(1+.47*Piece);
                 if((X>-5200&&X<4900&&Y>-1240&&Y<3180) || (FMath::Abs(Y+1460-.62*X)<610 && X>-2500 && X<2100)
-                    || FVector::Dist2D(FVector(X,Y,0),Beacon())<690 || (FMath::Abs(X-1221)<560 && Y>-2950) || Rift(X,Y)<165)continue;
+                    || FVector::Dist2D(FVector(X,Y,0),Beacon())<690 || (FMath::Abs(X-1221)<560 && Y>-2950) || Rift(X,Y)<165 || NearSurvey(X,Y))continue;
                 const FVector Base(X,Y,Height(X,Y)-R*.25);
                 const double H=Stream.FRandRange(.58,1.7)*R;
                 FVector Ring[3][8];
@@ -50,48 +56,91 @@ void APPShip::Scatter(){
             }
         }
         Stones->CreateMeshSection(Layer,V,I,N,UV,C,{},true);
-        Stones->SetMaterial(Layer,Layer?Snow.Get():RockMaterial.Get());
+        Stones->SetMaterial(Layer,Layer?Snowfield.Get():RockMaterial.Get());
         Stream.Reset();
     }
     Stones->RegisterComponent();
     Flurries=NewObject<UProceduralMeshComponent>(this);
     AddInstanceComponent(Flurries);Flurries->SetupAttachment(RootComponent);
     Flurries->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Flurries->SetCastShadow(false);Flurries->SetMaterial(0,Sky);
+    Flurries->SetCastShadow(false);Flurries->SetMaterial(0,Puff);
     Flurries->RegisterComponent();
+    Dust=NewObject<UProceduralMeshComponent>(this);
+    AddInstanceComponent(Dust);Dust->SetupAttachment(RootComponent);
+    Dust->SetCollisionEnabled(ECollisionEnabled::NoCollision);Dust->SetTranslucentSortPriority(-1);
+    Dust->SetCastShadow(false);Dust->SetMaterial(0,Puff);Dust->RegisterComponent();
 #if PLATFORM_ANDROID
-    constexpr int Count=570;
+    constexpr int Count=960;
 #else
-    constexpr int Count=1800;
+    constexpr int Count=3050;
 #endif
-    for(int I=0;I<Count;I++)Flakes.Add(FVector(Stream.FRandRange(-950,950),Stream.FRandRange(-950,950),Stream.FRandRange(-410,610)));
+    for(int I=0;I<Count;I++)Flakes.Add(FVector(Stream.FRandRange(-1440,1440),Stream.FRandRange(-1440,1440),Stream.FRandRange(-648,648)));
 }
 void APPShip::Weather(FVector Center,float Delta){
     if(!Flurries)return;
     StormClock+=Delta;
-    const bool Outside=bOutside && (Center.Y < -780 || Center.X < -740 || Center.X>1410 || Center.Y>380);
-    if(!Outside)Center=FVector(825,-1480,180);
-    Gust+=Delta*(161.f+87.f*FMath::Sin(StormClock*.47f)+41.f*FMath::Sin(StormClock*.97f));
-    TArray<FVector> V;
-    TArray<int32> I;
-    TArray<FColor> Colors;
-    const bool First=!Flurries->GetNumSections();
-    auto Wrap=[](double P,double Size){return P-Size*FMath::FloorToDouble(P/Size+.5);};
-    for(int Index=0;Index<Flakes.Num();Index++){
-        const FVector Seed=Flakes[Index];
-        const double Speed=.61+.08*(Index%9);
-        FVector P(Wrap(Seed.X+Gust*Speed-Center.X,1900),Wrap(Seed.Y+StormClock*38.-Center.Y,1900),
-            Wrap(Seed.Z-StormClock*Speed*103.-Center.Z,1020)+110.);
-        P+=Center;
-        const double Size=.45+.19*(Index%6);
-        if(P.X>-730 && P.X<1430 && P.Y>-814 && P.Y<401 && P.Z<455)P.Z+=1100;
-        const int K=V.Num();
-        V.Add(P);V.Add(P+FVector(Size*3.4,.2,-Size*2.5));V.Add(P+FVector(.1,Size,Size*.5));
-        if(First)I.Append({K,K+1,K+2});
-        const uint8 White=100+Index%132;
-        for(int J=0;J<3;J++)Colors.Add(FColor(White,White,White+15,255));
+    const double T=StormClock;
+    const float Wave=.29f+.15f*FMath::Sin(T*.274)+.081f*FMath::Sin(T*.85)+.051f*FMath::Sin(T*1.656);
+    const float Front=.4f*FMath::SmoothStep(.31f,.77f,float(FMath::Sin(T*.069-1.8)));
+    StormLevel=FMath::FInterpTo(StormLevel,FMath::Clamp(Wave+Front+Tempest,.13f,1.f),Delta,1.7f);
+    const double Wind=StormLevel;
+    const auto* PC=GetWorld()->GetFirstPlayerController();
+    FRotator Eye=PC&&PC->PlayerCameraManager?PC->PlayerCameraManager->GetCameraRotation():FRotator::ZeroRotator;
+    const FVector Right=FRotationMatrix(Eye).GetUnitAxis(EAxis::Y);
+    const FVector Up=FRotationMatrix(Eye).GetUnitAxis(EAxis::Z);
+    const FVector Look=Eye.Vector();
+    const bool Cabin=Inside(Center);
+    SetAir(0.f,StormLevel);
+    Gust+=Delta*(234.+Wind*806.);
+    auto Wrap=[](double V,double Range){return V-Range*FMath::FloorToDouble(V/Range+.5);};
+    if(Cabin)Center=FVector(865,-1580,405);
+    Firmament->SetRelativeLocation(Cabin?PC&&PC->PlayerCameraManager?PC->PlayerCameraManager->GetCameraLocation()-GetActorLocation():Center:Center);
+    FPPBillboards Crystal,Mist;
+    const FVector WindDir=FVector(1.,-.34+.13*FMath::Sin(T*.22),0).GetSafeNormal();
+    for(int j=0;j<Flakes.Num();j++){
+        const FVector Seed=Flakes[j];
+        const double Speed=.68+.058*(j%10);
+        const double Travel=Gust*Speed;
+        const FVector D(Wrap(Seed.X+Travel-Center.X,2880),Wrap(Seed.Y-Travel*.294+36*FMath::Sin(T*1.31+j)-Center.Y,2880),
+                        Wrap(Seed.Z-T*(56+Speed*80)+26*Wind*FMath::Cos(T*2.15+j)-Center.Z,1296));
+        const FVector P=D+Center;
+        const double Radius=.55+(j%9)*.087;
+        const FVector V=WindDir*(.82+Wind*Wind*6.)-FVector(0,0,1.35);
+        const double Fade=(1.-FMath::SmoothStep(944.,1432.,D.Size()))*FMath::SmoothStep(42.,191.,D.Size());
+        const double Bright=FMath::Clamp((Wind+.16-(j%17)*.042)*2.,0.,1.)*Fade;
+        const bool Protected=(P.Y>-730&&P.Y<2760&&P.X>-3380&&P.X<2630&&Inside(P))||
+            (FMath::Abs(P.X+1110)<322&&P.Y>-9590&&P.Y<-9065&&P.Z<Height(-1110,-9420)+329);
+        // Retain stable vertex indices when the storm thickens.
+        Crystal.Quad(P,(Look^V).GetSafeNormal()*Radius,V*Radius,FColor(183,211,244,Protected?0:uint8(223*Bright)),1);
     }
-    if(First)Flurries->CreateMeshSection(0,V,I,{}, {},Colors,{},false);
-    else Flurries->UpdateMeshSection(0,V,{}, {},Colors,{});
+    for(int j=0;j<Flakes.Num()/24;j++){
+        const auto Seed=Flakes[j];
+        double X=Center.X+Wrap(4.21*Seed.X+Gust*(.42+.13*(j%4))-Center.X,11300);
+        double Y=Center.Y+Wrap(4.21*Seed.Y-Gust*(.16+.04*(j%4))-Center.Y,11300);
+        const double D=FVector2D(X-Center.X,Y-Center.Y).Size();
+        const double Fade=FMath::SmoothStep(319.,745.,D)*(1.-FMath::SmoothStep(3300.,5530.,D));
+        const bool OverDeck=(X>-1550 && X<3200 && Y>-1620 && Y<620) || (FMath::Abs(X+1110)<742 && FMath::Abs(Y+9420)<626);
+        const double Density=OverDeck?0.:Fade*(.2+.8*Wind);
+        const double Width=452.+159.*(j%5),Lift=63.+27*(j%4)+88*Wind;
+        const FVector P(X,Y,Height(X,Y)+Lift*.42);
+        const FVector U=WindDir*(Width*.84)+Right*FMath::Sign(Right|WindDir)*Width*.42;
+        Mist.Quad(P,U,FVector(0,0,Lift),FColor(156,184,207,uint8(83*Density)),0,j*.775);
+    }
+    // Frost from the split coolant conduit and dark smoke from the torn power block.
+    for(int j=0;j<42;j++){
+        const bool Steam=j<15;
+        const double Age=FMath::Frac(T*(Steam?.27:.088)+j*.619);
+        const FVector P=Steam?Deck(FVector(1022,-551,191))+FVector(-218*Age,Age*-312,104*Age):
+            Deck(FVector(-11100,520,948))+FVector(Age*(1830+2200*Wind),-930*Age,Age*6000);
+        const double Span=Steam?29+113*Age:397+1330*Age;
+        const uint8 Opacity=uint8((Steam?119:204)*FMath::Sin(Age*UE_DOUBLE_PI));
+        Mist.Quad(P+Right*(.31*Span*FMath::Sin(4*j+Age*5)),Right*Span,Up*Span,Steam?FColor(163,193,211,Opacity):FColor(17,20,27,Opacity),0,2.38*j);
+    }
+    if(Jam && !bAirlock)for(int j=0;j<17;j++){
+        const double Age=FMath::Frac(T*1.57+j*.079);
+        const double Arc=FMath::Sin(T*3.1);
+        const auto P=Deck(FVector(1110+Age*(37+j*4),-312+Age*(17+4*j),181+Age*(45+j*2)-Age*Age*234));
+        Mist.Quad(P,Right*.77,FVector(.7,1,2.7),FColor(255,105,19,Arc>.61?uint8(249*(1.-Age)):0),3);
+    }
+    Crystal.Flush(Flurries);Mist.Flush(Dust);
 }
-

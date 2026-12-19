@@ -1,0 +1,36 @@
+// UV1.x selects spindrift, ice crystals, exhaust or a spark. Vertex alpha fades at source.
+struct Turbulence {
+    float hash(float2 p){
+        float3 q=frac(p.xyx*float3(.1011,.1030,.096));
+        q+=dot(q,q.yzx+31.32);return frac((q.x+q.y)*q.z);
+    }
+    float n(float2 p){
+        float2 a=floor(p),b=frac(p);b=b*b*(3.-2.*b);
+        return lerp(lerp(hash(a),hash(a+float2(1,0)),b.x),
+            lerp(hash(a+float2(0,1)),hash(a+1.),b.x),b.y);
+    }
+};
+Turbulence n;
+float2 p=UV*2.-1.;
+float d=dot(p,p);
+float edge=1.-smoothstep(.022,1.,d);
+float f=Style.x;
+float alpha=1.;
+float3 rgb=Tint;
+if(f<.5 || (f>1.5 && f<2.5)){
+    float2 pt=UV*float2(4.,3.)+float2(Style.y,Clock*.28);
+    float turbulence=.54*n.n(pt)+.29*n.n(pt*2.43+Clock*.14)+.17*n.n(pt*6.2);
+    if(f<.5){
+        alpha=edge*edge*saturate(2.24*turbulence-.235);
+        rgb*=.73+.5*turbulence;
+    }else{
+        float heat=saturate((1.-d)*(.47+turbulence*1.13)-.18);
+        alpha=saturate(heat*2.1)*edge;
+        rgb*=float3(9.,.37+4.*heat*heat,.045+2.3*pow(heat,6.))*heat;
+    }
+}else if(f<1.5){
+    alpha=edge*edge;rgb*=1.44;
+}else{
+    alpha=edge;rgb*=6.;
+}
+return float4(rgb,alpha*Weight);
