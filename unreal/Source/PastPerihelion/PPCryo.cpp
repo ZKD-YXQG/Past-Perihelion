@@ -61,7 +61,7 @@ void APPShip::BuildGiant(){
     Planet->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Planet->SetCastShadow(false);
     Planet->SetTranslucentSortPriority(-50);
-    const FVector Center(61500,-150000,43500);
+    const FVector Center(61500,-150000,71800);
     const FVector Forward=Center.GetSafeNormal();
     const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward).GetSafeNormal()*37210.;
     const FVector Up=FVector::CrossProduct(Forward,Right);

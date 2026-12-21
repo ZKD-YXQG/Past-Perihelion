@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 
 int32 APPShip::Landmark()const{
+    if(Mission>=7)return FieldSite();
     if(!Trail.Uplink)return PPField::Uplink;
     if(!bSurveyed)return PPField::Recorder;
     if(!Trail.Cell)return PPField::Transformer;
@@ -27,13 +28,13 @@ void APPShip::BuildMarkers(){
     const double Alt[]={452,238,229,578,365,1148,288,288,298,299,305,305,207,208,209,209};
     const double Turn[]={68,0,-42,0,18,-9,20,-40,0,110,53,-40,31,83,-59,-23};
     const double Width[]={175,0,231,128,176,167,178,184,182,188,83,83,66,66,66,66};
-    static_assert(UE_ARRAY_COUNT(Names)==PPField::Count && UE_ARRAY_COUNT(Alt)==PPField::Count &&
-        UE_ARRAY_COUNT(Width)==PPField::Count && UE_ARRAY_COUNT(Turn)==PPField::Count);
+    static_assert(UE_ARRAY_COUNT(Names)==PPField::Kit && UE_ARRAY_COUNT(Alt)==PPField::Kit &&
+        UE_ARRAY_COUNT(Width)==PPField::Kit && UE_ARRAY_COUNT(Turn)==PPField::Kit);
     auto Guard=[&](FVector P,FVector Size,double Yaw){
         auto* Wall=Shape(Cube,P,Size,FLinearColor::Black,true);
         Wall->SetVisibility(false);Wall->SetCastShadow(false);Wall->SetRelativeRotation(FRotator(0,Yaw,0));
     };
-    for(int i=0;i<PPField::Count;i++){
+    for(int i=0;i<PPField::Kit;i++){
         FVector P=Station(i);
         const FRotator R(0,Turn[i],0);
         if(Names[i]){
@@ -81,6 +82,6 @@ void APPShip::UpdateMarkers(float Delta){
     }
     if(PackLight)PackLight->SetVisibility(!Trail.Suit);
     if(Pack)Pack->SetVisibility(!Trail.Suit);
-    const float TargetStorm=bSurveyed && !bMainPower ? (Trail.Shunt?.56f:1.f) : Mission>0&&Mission<=3?.36f:.0f;
+    const float TargetStorm=Mission==12?.71f:Mission==13||Mission==14?.44f:bSurveyed && !bMainPower ? (Trail.Shunt?.56f:1.f) : Mission>0&&Mission<=3?.36f:.0f;
     Tempest=FMath::FInterpTo(Tempest,TargetStorm,Delta,.105f);
 }

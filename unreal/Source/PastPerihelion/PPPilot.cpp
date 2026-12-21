@@ -4,6 +4,7 @@
 #endif
 #include "PPShip.h"
 #include "RiftMap.h"
+#include "VigilCrew.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
@@ -37,7 +38,7 @@ AActor* APPGameMode::ChoosePlayerStart_Implementation(AController* Player){
 APPPilot::APPPilot(){
     PrimaryActorTick.bCanEverTick=true;
 #if WITH_EDITOR
-    PrimaryActorTick.bTickEvenWhenPaused=FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))||FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"));
+    PrimaryActorTick.bTickEvenWhenPaused=FParse::Param(FCommandLine::Get(),TEXT("FilmCheck"))||FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))||FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"));
 #endif
     GetCapsuleComponent()->InitCapsuleSize(32.f,86.f); BaseEyeHeight=66.f;
     Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("HelmetCamera"));Camera->SetupAttachment(GetCapsuleComponent());
@@ -61,12 +62,12 @@ void APPPilot::SetupPlayerInputComponent(UInputComponent* Input){
 
     Key(EKeys::One,&APPPilot::WakeMale);Key(EKeys::Two,&APPPilot::WakeFemale);
     Key(EKeys::Three,&APPPilot::ThirdKey);Key(EKeys::Four,&APPPilot::FourthKey);Key(EKeys::Five,&APPPilot::FifthKey);
-    Key(EKeys::M,&APPPilot::Chart);
+    Key(EKeys::M,&APPPilot::Chart);Key(EKeys::T,&APPPilot::PartnerOrder);
     Input->BindKey(EKeys::LeftShift,IE_Pressed,this,&APPPilot::Run);
     Input->BindKey(EKeys::LeftShift,IE_Released,this,&APPPilot::Walk).bExecuteWhenPaused=true;
     Input->BindAxis(TEXT("MoveForward"),this,&APPPilot::Forward);Input->BindAxis(TEXT("MoveRight"),this,&APPPilot::Strafe);
     Input->BindAxis(TEXT("Turn"),this,&APPPilot::Turn);Input->BindAxis(TEXT("Look"),this,&APPPilot::Look);
-    Input->BindAction(TEXT("Use"),IE_Pressed,this,&APPPilot::PressUse);
+    Input->BindAction(TEXT("Use"),IE_Pressed,this,&APPPilot::PressUse).bExecuteWhenPaused=true;
     Input->BindAction(TEXT("Use"),IE_Released,this,&APPPilot::ReleaseUse);
     Input->BindAction(TEXT("RestartSlice"),IE_Pressed,this,&APPPilot::Replay);
 }
@@ -88,6 +89,8 @@ int32 APPPilot::Candidate(int32 Choice)const{
     return Choice==2?3:Wake==EWake::Female?1:2;
 }
 void APPPilot::Number(int32 Choice){
+    if(Panel==EPanel::Switchboard&&Choice<=2){WardButton(104+Choice);return;}
+    if(Panel==EPanel::Pulse&&Choice==1){WardButton(102);return;}
     if(Panel==EPanel::Tuner&&Choice<=3){Activate(49+Choice);return;}
     if(Panel==EPanel::Grid&&Choice<=5){Activate(54+Choice);return;}
     if(Panel==EPanel::Shelter&&Choice<=2){Activate(60+Choice);return;}
@@ -100,7 +103,8 @@ void APPPilot::WakeMale(){Number(1);}
 void APPPilot::WakeFemale(){Number(2);}
 void APPPilot::Choose(EWake Who){
     if(!Controller||!Ship()||Wake!=EWake::Waiting)return;
-    Cursor(false);Wake=Who;bCut=true;Elapsed=0;Ship()->StartFlight();Camera->bUsePawnControlRotation=false;Camera->SetAbsolute(true,true,false);Ship()->Shot(0,Camera);
+    Cursor(false);Wake=Who;bCut=true;Elapsed=0;
+    if(!StartFilm())StartSimulation();
     SetActorLocation(Ship()->Aboard(-515,Who==EWake::Female?65:-65,96),false,nullptr,ETeleportType::TeleportPhysics);
 
     if(auto* PC=Cast<APlayerController>(Controller);PC && PC->PlayerCameraManager)
@@ -109,6 +113,10 @@ void APPPilot::Choose(EWake Who){
 int32 APPPilot::Action()const{
     auto* S=Ship();
     if(!S||!Ready()||HasMenu())return 0;
+    if(S->Mission>=7){
+        if(int Id=WatchPrompt())return Id;
+        return !Rover && S->bOutside && RecordNear()>=0?22:0;
+    }
     FVector Local=ViewPosition()-S->GetActorLocation();
     if(S->bOutside){
         const auto& Trail=S->Trail;
@@ -162,6 +170,7 @@ int32 APPPilot::Action()const{
     return 0;
 }
 void APPPilot::PressUse(){
+    if(Panel==EPanel::Pulse){WardButton(102);return;}
     if(HasMenu()||bHeld)return;
     HeldAction=Action();Hold=0;bHeld=HeldAction!=0;if(bHeld)Cue(TEXT("Tap"),.55f);
 }
@@ -198,6 +207,8 @@ void APPPilot::Tick(float Delta){
     if(!bStarted){bStarted=true;BeginSession();}
 #if WITH_EDITOR
 #include "AcousticCheck.inc"
+#include "VigilLens.inc"
+#include "VigilRecord.inc"
 #include "SurveyArt.inc"
 #include "SignalCheck.inc"
 #include "TraverseCheck.inc"
@@ -249,7 +260,7 @@ void APPPilot::Tick(float Delta){
     WalkIce(Delta);
     if(bHeld){
         if(HeldAction!=Action()){ReleaseUse();return;}
-        const float Period=HeldAction==26?3.2f:HeldAction==20?2.f:HeldAction==5?2.4f:HeldAction==6?1.8f:1.25f;
+        const float Period=HeldAction==33?3.1f:HeldAction==37?2.5f:HeldAction==26?3.2f:HeldAction==20?2.f:HeldAction==5?2.4f:HeldAction==6?1.8f:1.25f;
         Hold=FMath::Min(1.f,Hold+Delta/Period);
         if(Hold>=1.f){Answer();ReleaseUse();}
     }
@@ -281,6 +292,7 @@ void APPPilot::Tool(){
 }
 void APPPilot::DeployDrone(){
     auto* S=Ship();if(!S||!S->bOutside||!S->Companion||!Ready()||HasMenu()||RadioDelay>0)return;
+    if(S->Mission>=13&&S->Mission<=15){Notify(TEXT("同伴的设备正在作业。按 Q 使用自己的工具。"));return;}
     if(bDrone||(Rover&&S->Companion==1)||(bScanning&&S->Companion==2)){StopTool();return;}
     if(Rover||bScanning)StopTool();
     if(S->Companion==2){bScanning=true;Cue(TEXT("Scan"));return;}
@@ -318,7 +330,7 @@ void APPPilot::Deploy(bool Air){
     Camera->AttachToComponent(Arm,FAttachmentTransformRules::SnapToTargetNotIncludingScale,USpringArmComponent::SocketName);
 }
 void APPPilot::Touch(){
-#if PLATFORM_ANDROID
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
     auto* PC=Cast<APlayerController>(Controller);if(!PC)return;
     int Width=0,Height=0;PC->GetViewportSize(Width,Height);if(!Width||!Height)return;
     for(int I=0;I<10;I++){
@@ -331,6 +343,7 @@ void APPPilot::Touch(){
             if(Wake==EWake::Waiting || Selecting()){
                 if(Selecting()&&P.Y>=.73){Fingers[I]=3;PressUse();}
             }else if(Ready()){
+                if(Ship()->Mission>=7 && P.X>.79 && P.Y>.256 && P.Y<.406){PartnerOrder();continue;}
                 if(P.X>.73 && P.Y>=.15 && P.Y<=.245 && Ship()->bOutside){Chart();return;}
                 else if(bDrone && P.X<.72 && P.X>.56 && P.Y>.64){if(P.Y<.79)Ascend();else Descend();}
                 else if(P.X>.76&&P.Y>.66){Fingers[I]=3;PressUse();}

@@ -36,7 +36,7 @@ Poly CutCell(const Poly& P,const FVector2D& Mid,const FVector2D& Axis){
 void FRiftBreak::Form(APPShip& Ship,const TCHAR* Id,const FTransform& Frame,FVector2D Half,
     double Depth,int32 Count,int32 Seed,bool Ice,bool Blocks){
     Clear();Label=Id;
-#if PLATFORM_ANDROID
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
     Count=FMath::Max(10,Count*2/3);
 #endif
     FRandomStream Random(Seed);

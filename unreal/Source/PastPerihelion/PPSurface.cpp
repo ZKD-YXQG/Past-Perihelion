@@ -4,11 +4,32 @@
 #include "Materials/MaterialInterface.h"
 
 #include "RiftMap.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 namespace {
 double SquarePulse(double X){return FMath::Exp(-X*X);}
+// CPU height queries and rendered terrain use exactly the same bilinear sample.
+struct FDivide {
+    static constexpr int Edge=2049;
+    TArray<uint8> Bytes;
+    FDivide(){
+        if(!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Geometry/Vigil.topo")))||Bytes.Num()!=Edge*Edge*2){
+            Bytes.Empty();UE_LOG(LogTemp,Error,TEXT("Missing or truncated rescue basin"));
+        }
+    }
+    double At(int i)const{return ((uint32(Bytes[i*2+1])<<8)+Bytes[i*2])*2.5-16000.;}
+    double Read(double X,double Y,double Fallback)const{
+        if(Bytes.IsEmpty())return Fallback;
+        const double x=FMath::Clamp(1024.+X/250.,0.,2047.999);
+        const double y=FMath::Clamp(1024.+Y/250.,0.,2047.999);
+        const int i=int(x)+int(y)*Edge;
+        return FMath::Lerp(FMath::Lerp(At(i),At(i+1),x-int(x)),
+            FMath::Lerp(At(i+Edge),At(i+1+Edge),x-int(x)),y-int(y));
+    }
+};
 double Shelf(double X,double Y){
     auto Noise=[&](double D){return double(FMath::PerlinNoise2D(FVector2D(X+351.73,Y-789.49)/D));};
     const double R=FMath::Sqrt(X*X+Y*Y);
@@ -37,6 +58,11 @@ double Shelf(double X,double Y){
     const double Crest=FMath::Clamp(Ridges,.08,1.);
     const double Range=FMath::Square(Crest);
     Z+=Outer*(1370*Range-560)+Skyline*(Range*7250+480+1520*Noise(20700))+Outer*(Noise(1300)*394+Noise(560)*196);
+    if(R>20900.){
+        static const FDivide Basin;
+        const double Relief=Basin.Read(X,Y,Z);
+        Z=FMath::Lerp(Z,Relief+95*Noise(756)+21*Noise(284),FMath::SmoothStep(20900.,40600.,R));
+    }
     return Z;
 }
 }
@@ -66,12 +92,14 @@ double APPShip::Height(double X,double Y){
         Z=FMath::Lerp(-31.,Z,FMath::SmoothStep(0.,760.,GapToSill));
         const double Bay=FMath::Max(FMath::Abs(X-788)-1736,FMath::Abs(Y)-458);
         Z=FMath::Lerp(7.,Z,FMath::SmoothStep(0.,420.,Bay));
+        const double Ward=FMath::Max(FMath::Abs(X-2855)-1660,FMath::Abs(Y-1310)-1690);
+        if(Ward<409.)Z=FMath::Lerp(FMath::Min(-97.,Z),Z,FMath::SmoothStep(0.,409.,Ward));
     }
     return Z;
 }
 bool APPShip::Inside(FVector L)const{
     const FVector P=ToDeck(L);
-    return InGallery(P) || (P.Z>0 && P.Z<345 && P.X>-681 && P.X<2355 && FMath::Abs(P.Y)<(P.X<1350?375:160));
+    return InGallery(P) || InWard(P) || (P.Z>0 && P.Z<345 && P.X>-681 && P.X<2355 && FMath::Abs(P.Y)<(P.X<1350?375:160));
 }
 void APPShip::BuildSurface(){
     auto NewMesh=[this](){
@@ -81,12 +109,12 @@ void APPShip::BuildSurface(){
         return Mesh;
     };
     auto* Land=NewMesh();GroundCover=Land;
-    #if PLATFORM_ANDROID
+    #if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
     constexpr int W=408,H=408;
 #else
-    constexpr int W=576,H=576;
+    constexpr int W=688,H=688;
 #endif
-    auto Axis=[](double T){return T*(11130+FMath::Pow(T,4.)*30900+FMath::Pow(T,16.)*195000);};
+    auto Axis=[](double T){return T*(14170+FMath::Pow(T,4.)*42700+FMath::Pow(T,10.)*183000);};
     TArray<FVector> V,N;
     TArray<FVector2D> UV;
     TArray<int32> Tri;
@@ -109,7 +137,7 @@ void APPShip::BuildSurface(){
             const double Frost=.5+.5*FMath::PerlinNoise2D(FVector2D(X,D)/2217.);
             const double Gravel=FMath::SmoothStep(.71,.91,Frost)*FMath::SmoothStep(711.,2530.,R);
             const double Rock=FMath::Max3(FMath::Max(Slope,Gravel*.68),Scrape,(1.-FMath::SmoothStep(-315.,-77.,Z))*.68);
-            const double Mist=.72*FMath::SmoothStep(12100.,66300.,R);
+            const double Mist=.37*FMath::SmoothStep(15700.,117300.,R);
             const double Blue=(1.-FMath::SmoothStep(54.,246.,Gap))*(1.-FMath::SmoothStep(29000.,44000.,R));
             Climate.Add(FColor(uint8(Rock*255),uint8(Mist*255),uint8(Blue*255),255));
             if(I&&J){
@@ -157,10 +185,10 @@ void APPShip::BuildSurface(){
     Horizon->SetMaterial(0,Dome);Horizon->RegisterComponent();
     KeyLight=NewObject<UDirectionalLightComponent>(this);
     AddInstanceComponent(KeyLight);KeyLight->SetupAttachment(RootComponent);
-    KeyLight->SetRelativeRotation(FVector(.621,.704,-.337).Rotation());
+    KeyLight->SetRelativeRotation(FVector(.796,.428,-.298).Rotation());
     KeyLight->SetLightColor(FLinearColor(1.f,.784f,.567f));
-    KeyLight->SetAtmosphereSunLight(true);KeyLight->SetLightSourceAngle(1.05f);
-    KeyLight->SetDynamicShadowDistanceMovableLight(33200.f);KeyLight->SetCascadeDistributionExponent(3.4f);
+    KeyLight->SetAtmosphereSunLight(true);KeyLight->SetLightSourceAngle(1.57f);
+    KeyLight->SetDynamicShadowDistanceMovableLight(48600.f);KeyLight->SetCascadeDistributionExponent(3.5f);
     KeyLight->SetCascadeTransitionFraction(.16f);KeyLight->SetShadowBias(.4f);
     KeyLight->SetIntensity(6.1f);KeyLight->SetCastShadows(true);KeyLight->RegisterComponent();
     Haze=NewObject<UExponentialHeightFogComponent>(this);AddInstanceComponent(Haze);Haze->SetupAttachment(RootComponent);
@@ -168,7 +196,7 @@ void APPShip::BuildSurface(){
     Haze->SetFogInscatteringColor(FLinearColor(.32f,.446f,.60f));Haze->SetFogMaxOpacity(.89f);
     Haze->SetDirectionalInscatteringColor(FLinearColor(.62f,.31f,.132f));
     Haze->SetDirectionalInscatteringExponent(12.f);Haze->SetDirectionalInscatteringStartDistance(1590);
-    Haze->SetStartDistance(1050);Haze->SetFogCutoffDistance(156000);Haze->RegisterComponent();
+    Haze->SetStartDistance(1050);Haze->SetFogCutoffDistance(312000);Haze->RegisterComponent();
     SetAir(0.f,.2f);
     UE_LOG(LogTemp,Display,TEXT("FROST_SURFACE triangles=%d"),Tri.Num()/3);
 }
@@ -177,8 +205,8 @@ void APPShip::SetAir(float Altitude,float Wind){
     if(!Dome||!Haze)return;
     Dome->SetScalarParameterValue(TEXT("High"),Altitude);
     Dome->SetScalarParameterValue(TEXT("Squall"),Wind);
-    KeyLight->SetIntensity((5.46f-3.65f*Wind)*(1.f+Altitude*.18f));
+    KeyLight->SetIntensity((5.04f-3.43f*Wind)*(1.f+Altitude*.18f));
     KeyLight->SetLightColor(FMath::Lerp(FLinearColor(1.f,.784f,.585f),FLinearColor(.84f,.91f,1.f),Altitude));
-    RimLight->SetIntensity(1.56f+Wind*.79f-.96f*Altitude);
-    Haze->SetFogDensity((.0067f+.040f*Wind*Wind)*(1.f-Altitude));
+    RimLight->SetIntensity(1.13f+Wind*1.04f-.76f*Altitude);
+    Haze->SetFogDensity((.00333f+.0341f*Wind*Wind)*(1.f-Altitude));
 }

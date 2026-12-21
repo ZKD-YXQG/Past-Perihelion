@@ -37,6 +37,7 @@ void APPPilot::BeginPlay(){
     for(int32 i=0;i<CountBeds;++i)if(i!=Departure && i!=Restoration && i!=Cabin)Beds[i]->Play();
 }
 void APPPilot::EndPlay(const EEndPlayReason::Type Reason){
+    CloseFilm();
     for(auto& Track:Beds)if(IsValid(Track))Track->Stop();
     for(auto& E:Emitters)if(IsValid(E))E->Stop();
     Super::EndPlay(Reason);

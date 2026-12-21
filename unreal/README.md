@@ -2,13 +2,11 @@
 
 打开 PastPerihelion.uproject 编译 C++ 模块，在编辑器中运行。场景在游戏启动时生成，地图使用 /Engine/Maps/Entry。需要 UE 5.8、受支持的 C++ 工具链和目标平台 SDK。Blender 源文件与导出脚本在 Art 中，已生成的模型和材质位于 Content。打包时保留 Content/Geometry 的 UFS 配置。
 
-本目录包含独立编写的 UE 项目，未合并旧 GPL 原型代码。根目录 GPL 许可仅适用于旧原型。本目录暂未授予额外的开源许可。引擎仍按 [Epic 的条款](https://www.unrealengine.com/eula/unreal) 提供。第三方素材及许可见 [ART.md](ART.md)。
+本工程由 ZKD-YXQG 主导，OpenAI GPT（Codex）辅助开发。自有代码 MIT，原创美术、音乐和脱敏对话 CC BY 4.0。[授权边界](../LICENSES/) · [对话](../docs/dialogue/) · [鸿蒙构建](../harmony/)
 
-This is a standalone UE 5.8 C++ project. The scene is generated at runtime. The legacy GPL prototypes are separate works. The root GPL license does not apply to this directory. See ART.md for third-party credits.
+## 0.0.4 · 余温
 
-## 0.0.3 · 冰原回声
-
-[下载 Windows、Android 和开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.3) · [操作与任务提示](试玩说明.txt) · [剧情](STORY.md) · [配乐与气态巨星](Orbit.md)
+[下载 Windows、Android 和开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.4) · [操作与任务提示](试玩说明.txt) · [剧情](STORY.md) · [配乐与气态巨星](Orbit.md)
 
 ![半埋在冰原下的 07 号移民星舰](Icefield.png)
 
@@ -22,7 +20,9 @@ This is a standalone UE 5.8 C++ project. The scene is generated at runtime. The 
 | --- | --- |
 | ![破口外的断板、冰塞和泄漏的蒸汽](Breach.png) | ![舱内飞轮和联轴器](Gallery.png) |
 
-第一章还可寻找四段散落在冰原上的留言。M 查看地形与留言，Esc 管理画质、自动存档和三个手动档。旧版进度保留在原有位置，本版不会载入旧档。对话使用字幕，同伴为静态模型。
+会合后按 T 让同伴留守或归队。回到维生区，指派同伴守住一侧稳压阀，按脉冲接通另一侧。再一起出舱修理热井，选择供暖苗床或点亮信标。M 查看地形与四段留言，Esc 管理画质与存档。空槽可回读 0.0.3 进度，写回使用新槽。角色对话采用字幕。
+
+![抬手示意的驾驶员](Greeting.png)
 
 ## 构建
 
@@ -36,7 +36,7 @@ $ue = 'H:/Unreal/UE_5.8'
 ./Package.ps1 Android -Engine $ue
 ```
 
-平台产物位于 `ReleaseBuild/0.0.3`。Windows 便携包生成在工程根目录。默认 Android 配置为 ARM64、ASTC、横屏和内置数据，开发环境会用本机测试密钥签名。请保留 `Content/Geometry` 的 UFS 配置及 `/Game/Acoustics` 的打包设置。构建游戏用不到 Blender、FL Studio 或生图服务。
+平台产物位于 `ReleaseBuild/0.0.4`。Windows 便携包生成在工程根目录。默认 Android 配置为 ARM64、ASTC、横屏和内置数据，开发环境会用本机测试密钥签名。请保留 `Content/Geometry` 的 UFS 配置及 `/Game/Acoustics` 的打包设置。构建游戏用不到 Blender、FL Studio 或生图服务。
 
 ## 复现与检查
 
@@ -44,5 +44,6 @@ $ue = 'H:/Unreal/UE_5.8'
 - `./CheckSignal.ps1 -Engine $ue` 检查开场、破碎、交互前置条件、读档、三位同伴和会合顺序。截图写入 `Saved/Screenshots`。两个脚本使用与玩家区分的存档名。
 - `./Survey.ps1 -Engine $ue` 从预设机位拍摄冰原、破口和动力舱。场景与主角视角下的游戏环境共用几何和材质。
 - `./Acoustics.ps1 -Engine $ue` 在立体声输出设备上检查方向与舱门遮挡。只记录 UE 内部混音。分析使用 Windows Python 启动器和 NumPy。
-- 在工程目录依次运行 `py -3 Audio/impact.py` 和 `py -3 Audio/Rift.py`，生成音效和影片预混。随后用 `./Film.ps1 -Engine $ue -Blender 'F:/blender/blender.exe'` 离屏采集 816 帧并编码影片。需要 Python、NumPy、Blender 5.1 和足够的磁盘空间。
-- 编辑外部模型和材质前请先另存。生成、导入脚本会覆盖同名工作文件，细节见 [ART.md](ART.md)。原始《蓝色晨昏线》FLP 与乐器分轨保留在本地。
+- `./ScreenCheck.ps1` 验证三分钟影片、暂停、恢复、完整结尾及苏醒。加 `-Quick` 测试跳过。使用 `-Mode WatchLens -Route 3` 在固定机位检查角色与光照。使用 `-Mode VigilRecord` 在专用槽中测试旧版字段、留守、稳压、野外作业和两种分配结果。
+- 重建三分钟影片见 [ART.md](ART.md)。原有 Film.ps1 保留用于较短的实时模拟。
+- 编辑外部模型和材质前请先另存。生成、导入脚本会覆盖同名工作文件，细节见 [ART.md](ART.md)。[《蓝色晨昏线》21 轨编辑谱](Audio/BlueTerminator/)包含 668 个音符。FLP 所需的第三方音色和个人工程保留在本地。

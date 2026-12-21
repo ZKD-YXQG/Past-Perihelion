@@ -1,4 +1,8 @@
 #include "PPShip.h"
+#include "MediaPlayer.h"
+#include "MediaTexture.h"
+#include "MediaSoundComponent.h"
+#include "Misc/Paths.h"
 #include "RiftParticles.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -236,7 +240,58 @@ void APPShip::Shot(float T,UCameraComponent* Lens){
     Batch.Flush(Plume);
     FilmTime=T;
 }
+bool APPPilot::StartFilm(){
+#if WITH_EDITOR
+    if(FParse::Param(FCommandLine::Get(),TEXT("RecordDescent"))||FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))||
+       FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))||FParse::Param(FCommandLine::Get(),TEXT("ShortFlight")))return false;
+#endif
+    const FString File=FPaths::ProjectContentDir()/TEXT("Movies/Vigil.mp4");
+    Projection=NewObject<UMediaPlayer>(this);
+    Projection->PlayOnOpen=true;Projection->SetLooping(false);
+    Picture=NewObject<UMediaTexture>(this);
+    Picture->AutoClear=true;Picture->NewStyleOutput=true;Picture->SRGB=true;
+    Picture->SetMediaPlayer(Projection);Picture->UpdateResource();
+    Soundtrack=NewObject<UMediaSoundComponent>(this);AddInstanceComponent(Soundtrack);
+    Soundtrack->bAllowSpatialization=false;Soundtrack->bAutoActivate=true;
+    Soundtrack->SetMediaPlayer(Projection);Soundtrack->RegisterComponent();Soundtrack->Start();
+    BufferSeconds=0;bHadFrame=false;
+    if(Projection->OpenFile(File))return true;
+    CloseFilm();return false;
+}
+void APPPilot::PauseFilm(bool HoldFrame){
+    if(!Projection)return;
+    if(HoldFrame){Projection->PlayOnOpen=false;Projection->Pause();}
+    else{Projection->PlayOnOpen=true;Projection->Play();}
+}
+void APPPilot::CloseFilm(){
+    if(Soundtrack){Soundtrack->Stop();Soundtrack->SetMediaPlayer(nullptr);Soundtrack->DestroyComponent();Soundtrack=nullptr;}
+    if(Picture){Picture->SetMediaPlayer(nullptr);Picture=nullptr;}
+    if(Projection){Projection->Close();Projection=nullptr;}
+}
+void APPPilot::StartSimulation(){
+    Elapsed=0;Ship()->StartFlight();Camera->bUsePawnControlRotation=false;
+    Camera->SetAbsolute(true,true,false);Ship()->Shot(0,Camera);
+}
 void APPPilot::Cut(float Delta){
+    if(Projection){
+        float Time=float(Projection->GetTime().GetTotalSeconds());
+        const float End=float(Projection->GetDuration().GetTotalSeconds());
+        if(bHadFrame&&End>1 && (Time>=End-.064f||(!Projection->IsPlaying() && Elapsed>End-.74f))){
+            FinishCut();return;
+        }
+        if(!Projection->HasError()&&Picture&&Picture->GetWidth()>=240&&Time>Elapsed+.002f){
+            if(!bHadFrame){
+                UE_LOG(LogTemp,Display,TEXT("VIGIL_MOVIE size=%dx%d seconds=%.2f audio=%d player=%s"),Picture->GetWidth(),Picture->GetHeight(),End,Projection->GetNumTracks(EMediaPlayerTrack::Audio),*Projection->GetPlayerName().ToString());
+            }
+            bHadFrame=true;BufferSeconds=0;Elapsed=Time;
+        }else BufferSeconds+=Delta;
+        if(!Projection->HasError() && BufferSeconds<(bHadFrame?3.4f:6.6f))return;
+        bool Enough=bHadFrame && Elapsed>15.f;
+        UE_LOG(LogTemp,Warning,TEXT("VIGIL_MOVIE unavailable at %.2f, fallback"),Elapsed);
+        CloseFilm();
+        if(Enough){FinishCut();return;}
+        StartSimulation();
+    }
     const float Last=Elapsed;
     Elapsed+=Delta;
     if(Elapsed>=34.f){FinishCut();return;}
@@ -253,7 +308,7 @@ void APPPilot::Cut(float Delta){
 void APPPilot::FinishCut(){
     if(!bCut)return;
     for(auto& A:CutAudio)if(IsValid(A.Get()))A->FadeOut(.28f,0);
-    CutAudio.Reset();Ship()->EndFlight();bCut=false;
+    CutAudio.Reset();CloseFilm();if(Ship()->Flight)Ship()->EndFlight();bCut=false;
     Camera->SetAbsolute(false,false,false);Camera->bUsePawnControlRotation=true;
     Camera->SetRelativeLocationAndRotation(FVector(0,0,BaseEyeHeight-53),FRotator::ZeroRotator);
     Ship()->CheckCrossing(GetActorLocation());Cue(TEXT("Revive"));

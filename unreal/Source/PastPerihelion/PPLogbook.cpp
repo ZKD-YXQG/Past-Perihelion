@@ -1,4 +1,5 @@
 #include "PPShip.h"
+#include "VigilCrew.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -10,19 +11,37 @@
 
 namespace {
 FString SlotName(int32 Index){
-    const TCHAR* Prefix=TEXT("PerihelionRift003");
+    const TCHAR* Prefix=TEXT("PerihelionVigil004");
 #if WITH_EDITOR
-    if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck")))Prefix=TEXT("RiftQA003");
-    if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck")))Prefix=TEXT("RiftWalkQA");
+    if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck")))Prefix=TEXT("VigilQA004");
+    if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck")))Prefix=TEXT("VigilWalkQA");
+    if(FParse::Param(FCommandLine::Get(),TEXT("VigilRecord")))Prefix=TEXT("VigilRecordQA");
+    if(FParse::Param(FCommandLine::Get(),TEXT("WatchLens"))||FParse::Param(FCommandLine::Get(),TEXT("FilmCheck")))Prefix=TEXT("VigilPreviewQA");
 #endif
     return FString::Printf(TEXT("%s_%d"),Prefix,Index);
 }
 UPPLogbook* ReadRecord(int32 Index){
-    if(Index<0||Index>3 || !UGameplayStatics::DoesSaveGameExist(SlotName(Index),0))return nullptr;
-    auto* R=Cast<UPPLogbook>(UGameplayStatics::LoadGameFromSlot(SlotName(Index),0));
-    if(!R || R->Schema!=4||!R->Trail.Validate() || R->Hero<1||R->Hero>2||R->Stage<0||R->Stage>3||R->Crew<0||R->Crew>3||
-        R->Progress<0||R->Progress>7||bool(R->Progress)!=bool(R->Crew)||R->Position.ContainsNaN()||R->Aim.ContainsNaN()||
+    if(Index<0||Index>3)return nullptr;
+    FString Slot=SlotName(Index);
+    if(!UGameplayStatics::DoesSaveGameExist(Slot,0)){
+#if WITH_EDITOR
+        if(Slot.StartsWith(TEXT("VigilRecordQA_")))Slot=FString::Printf(TEXT("VigilLegacyQA_%d"),Index);
+        else
+#endif
+        {
+            if(!Slot.StartsWith(TEXT("PerihelionVigil004")))return nullptr;
+            Slot=FString::Printf(TEXT("PerihelionRift003_%d"),Index);
+        }
+        if(!UGameplayStatics::DoesSaveGameExist(Slot,0))return nullptr;
+    }
+    auto* R=Cast<UPPLogbook>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+    if(!R || (R->Schema!=4&&R->Schema!=5)||!R->Trail.Validate() || R->Hero<1||R->Hero>2||R->Stage<0||R->Stage>3||R->Crew<0||R->Crew>3||
+        R->Progress<0||R->Progress>(R->Schema==4?7:19)||R->Allocation<0||R->Allocation>2||
+        R->MedicalPins<0||R->MedicalPins>3||R->ReturnPath.Num()>4096||
+        !FMath::IsFinite(R->FieldJob)||R->FieldJob<0||R->FieldJob>9||
+        R->PartnerLocal.ContainsNaN()||R->PartnerLocal.Size2D()>38400||FMath::Abs(R->PartnerLocal.Z)>16500||bool(R->Progress)!=bool(R->Crew)||R->Position.ContainsNaN()||R->Aim.ContainsNaN()||
         R->Position.Size2D()>36600 || FMath::Abs(R->Position.Z)>14500)return nullptr;
+    for(const FVector& Q:R->ReturnPath)if(Q.ContainsNaN()||Q.Size2D()>39000||FMath::Abs(Q.Z)>16500)return nullptr;
     return R;
 }
 }
@@ -39,6 +58,11 @@ bool APPPilot::SaveSlot(int32 Slot){
     auto* R=NewObject<UPPLogbook>();
     R->Hero=int32(Wake);R->Stage=int32(S->Stage());R->Crew=S->Companion;R->Progress=S->Mission;
     R->Trail=S->Trail;
+    R->Allocation=S->Allocation;R->MedicalPins=S->MedicalPins;R->FieldJob=S->FieldJob;
+    if(S->Partner&&S->Mission>=7){
+        R->HasPartner=true;R->PartnerLocal=S->Partner->Anchor();
+        R->WaitHere=S->Partner->Stationed;R->ReturnPath=S->Partner->PathTaken;
+    }
     R->Flags=int(S->bAirlock)+2*int(S->bOutside)+4*int(S->bSurveyed)+8*int(S->bMainPower)+16*int(S->bDecoded)+32*S->Jam;
     R->Position=GetActorLocation()-S->GetActorLocation();R->Aim=Controller->GetControlRotation();
     R->Date=FDateTime::Now().ToString(TEXT("%m/%d  %H:%M"));
@@ -62,7 +86,7 @@ void APPPilot::BeginSession(){
     }
     // Frame the actual moon and planet while the player is on the title screen.
     SetActorLocation(Ship()->Position(1300,-2330,150),false,nullptr,ETeleportType::TeleportPhysics);
-    Controller->SetControlRotation(FRotator(4,-84,0));Camera->SetFieldOfView(78);
+    Controller->SetControlRotation(FRotator(10,-84,0));Camera->SetFieldOfView(78);
     Menu(EPanel::Title);
     if(!Option.IsEmpty())Feedback=TEXT("无法读取此记录，请选择其他存档。");
 }
@@ -78,13 +102,14 @@ void APPPilot::Menu(EPanel Next){
     ReleaseUse();bSprint=false;Focus=0;Feedback.Reset();Buttons.Reset();
     if(Next==EPanel::Confirm)Previous=Panel;
     Panel=Next;
+    PauseFilm(HasMenu());
     if(Next==EPanel::Read||Next==EPanel::Write||Next==EPanel::Title)RefreshSlots();
     UGameplayStatics::SetGamePaused(this,HasMenu() && Wake!=EWake::Waiting);
     Cursor(HasMenu()||Selecting()||Wake==EWake::Waiting);
     for(int32& Finger:Fingers)Finger=0;
 }
 void APPPilot::Back(){
-    if(Panel==EPanel::Tuner || Panel==EPanel::Grid || Panel==EPanel::Shelter || Panel==EPanel::Chart || Panel==EPanel::Coolant){Menu(EPanel::None);return;}
+    if(Panel==EPanel::Pulse||Panel==EPanel::Switchboard||Panel==EPanel::Tuner || Panel==EPanel::Grid || Panel==EPanel::Shelter || Panel==EPanel::Chart || Panel==EPanel::Coolant){Menu(EPanel::None);return;}
     if(Panel==EPanel::Title){Pending=5;Menu(EPanel::Confirm);}
     else if(Panel==EPanel::Confirm)Menu(Previous);
     else if(Panel==EPanel::Pause)Menu(EPanel::None);
@@ -118,6 +143,7 @@ void APPPilot::Tap(ETouchIndex::Type Finger,FVector Point){
     if(HasMenu() || Selecting() || Wake==EWake::Waiting)PickButton(FVector2D(Point.X,Point.Y));
 }
 void APPPilot::Activate(int32 Id){
+    if(Id>=102 && Id<=108){WardButton(Id);return;}
     if(Id>=50 && Id<90){ExpeditionButton(Id);return;}
     if(Id==90||Id==91){Number(Id-89);return;}
     const bool Confirmed=Id==99;

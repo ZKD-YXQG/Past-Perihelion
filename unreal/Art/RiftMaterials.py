@@ -64,31 +64,61 @@ prop(fade,'OPACITY')
 save()
 create('M_RiftSnow')
 uv=node('TextureCoordinate')
-uv2=node('TextureCoordinate',u_tiling=.057,v_tiling=.057)
+coarseUV=node('TextureCoordinate',u_tiling=.048,v_tiling=.048)
+driftUV=node('TextureCoordinate',u_tiling=.227,v_tiling=.129)
 clim=node('VertexColor')
 snow=tex('snow_03_Diffuse',uv)
-macro=tex('snow_03_Diffuse',uv2)
-rock=tex('Basalt',node('TextureCoordinate',u_tiling=.41,v_tiling=.41))
+macro=tex('snow_03_Diffuse',coarseUV)
+stone=tex('Basalt',node('TextureCoordinate',u_tiling=.317,v_tiling=.22))
 arm=tex('snow_03_arm',uv,'MASKS')
-col=shader('''
-float blue=smoothstep(.05,.84,Map.b);
-float erosion=.45*Macro.r+.20*Macro.b+.35*Fine.r;
-float wind=smoothstep(.28,.70,erosion);
-float r=smoothstep(.18,.86,Map.r+(.5-Macro.g)*.56);
-float3 ice=lerp(float3(.013,.061,.116),float3(.28,.66,.86),smoothstep(.21,.86,erosion));
-float detail=.48+.31*Macro.g+.155*Fine.r+.13*wind;
-float3 powder=detail*float3(.83,.937,1.);
-float3 stone=Basalt.rgb*float3(.43,.51,.64);
-return lerp(lerp(powder,stone,r),ice,blue*.91);
-''',dict(Fine=snow,Macro=macro,Basalt=rock,Map=clim))
-prop(col,'BASE_COLOR')
+dune=tex('snow_03_Diffuse',driftUV)
+prop(shader('''
+float2 u=UV;
+float wind=u.y-.29*u.x + 2.4*Macro.g+.41*Bank.r;
+float ridge=.5+.5*sin(7.7*wind+sin(u.x*.682)+Bank.g*1.1);
+float frost=smoothstep(.21,.72,.49*Macro.b+.29*Bank.r+.22*Fine.g);
+float gravel=smoothstep(.067,.83,Map.r+.326*(.51-Bank.b)+.15*(.42-Fine.g));
+float bed=clamp(.21+.41*Macro.g+.56*Bank.b+.23*Fine.r,.371,1.21);
+float3 snow=lerp(float3(.493,.595,.682),float3(.791,.85,.877),frost);
+snow*=bed*(.79+.26*Fine.g+.039*ridge);
+float3 rock=Basalt.rgb*float3(.373,.412,.468)*(.49+.532*Macro.g+.571*Fine.r);
+float3 strata=lerp(float3(.027,.066,.088),rock,.71);
+float3 glass=lerp(float3(.012,.052,.071),float3(.206,.392,.445),frost*Fine.r);
+return lerp(lerp(snow,strata,gravel),glass,.89*smoothstep(.07,.83,Map.b));
+''',dict(UV=uv,Fine=snow,Macro=macro,Bank=dune,Basalt=stone,Map=clim)),'BASE_COLOR')
 normal=tex('snow_03_nor_dx',uv,'NORMAL')
-coarse=tex('snow_03_nor_dx',uv2,'NORMAL')
-prop(shader('return normalize(float3(A.xy*.32+B.xy*.21,1.));',dict(A=(normal,'RGB'),B=(coarse,'RGB'))),'NORMAL')
+coarse=tex('snow_03_nor_dx',driftUV,'NORMAL')
+prop(shader('''
+float u=UV.y-.29*UV.x+2.4*Bank.g;
+float2 v=A.xy*.57+B.xy*.38+float2(-.013,.047)*cos(7.7*u);
+return normalize(float3(v,1.));
+''',dict(A=(normal,'RGB'),B=(coarse,'RGB'),UV=uv,Bank=macro)),'NORMAL')
 prop((arm,'R'),'AMBIENT_OCCLUSION')
-rough=node('LinearInterpolate',-240);link((arm,'G'),rough,'A');link(scalar('Glaze',.23),rough,'B');link((clim,'B'),rough,'Alpha')
+rough=node('LinearInterpolate',-240);link((arm,'G'),rough,'A');link(scalar('Glaze',.246),rough,'B');link((clim,'B'),rough,'Alpha')
 prop(rough,'ROUGHNESS')
-prop(mul((clim,'G'),rgb('Mist',(.141,.217,.305))),'EMISSIVE_COLOR')
+prop(mul((clim,'G'),rgb('Mist',(.09,.126,.177))),'EMISSIVE_COLOR')
+save()
+create('M_Watch')
+uv=node('TextureCoordinate')
+base=rgb('Pigment',(.117,.128,.133))
+dust=tex('snow_03_Diffuse',uv)
+prop(shader('''
+float2 v=UV*613.;
+float scale=saturate(1.24-length(fwidth(v))*.61);
+float weave=sin(v.x)*sin(v.y)*scale;
+return Tint*(.837+.223*Dust.g+.11*weave*Fabric);
+''',dict(UV=uv,Tint=base,Dust=dust,Fabric=scalar('Cloth',.72))),'BASE_COLOR')
+prop(scalar('Metal',.321),'METALLIC')
+prop(scalar('Rough',.431),'ROUGHNESS')
+prop(shader('''
+float3 r=normalize(Ray);
+float sky=smoothstep(-.18,.67,r.z);
+float3 c=lerp(float3(.008,.019,.021),float3(.043,.091,.138),sky);
+float band=exp(-abs(r.z-.41-.22*r.x)*119.);
+float dome=pow(saturate(dot(r,normalize(float3(-.268,-.55,.81)))),65.);
+float edge=pow(saturate(Facing),3.);
+return Glass*(c+float3(.64,.701,.73)*band*.404+float3(.234,.42,.611)*dome+float3(.411,.241,.097)*edge)+Lamp*Tint;
+''',dict(Ray=node('ReflectionVectorWS'),Facing=node('Fresnel'),Glass=scalar('Mirror',0.),Tint=base,Lamp=scalar('Lamp',0.))),'EMISSIVE_COLOR')
 save()
 create('M_RiftHull')
 uv=node('TextureCoordinate')

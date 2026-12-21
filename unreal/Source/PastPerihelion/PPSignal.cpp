@@ -1,4 +1,6 @@
 #include "PPShip.h"
+#include "VigilCrew.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
@@ -33,10 +35,13 @@ void APPShip::BuildPassage(){
     B(1845,0,261,1050,278,30,Dark,true);
     B(2360,0,125,22,278,260,Metal,true);
     for(int Side:{-1,1}){
-        B(1845,Side*129,126,1050,20,258,Metal,true);
+        if(Side<0)B(1845,-129,126,1050,20,258,Metal,true);
+        else{B(1654,129,126,668,20,258,Metal,true);B(2331,129,126,67,20,258,Metal,true);}
+        if(Side<0)
         B(1845,Side*116,61,1020,5,7,Dark);
         for(int j=0;j<8;j++){
             const float X=1380+129*j;
+            if(Side>0&&X>1968&&X<2309)continue;
             B(X,Side*115,120,12,10,246,Dark);
             B(X,Side*108,164,5,5,80,j<4?Blue:Gold);
             B(X,Side*69,2,110,3,2,j<4?Blue:Gold);
@@ -71,13 +76,15 @@ void APPShip::BuildPassage(){
 void APPShip::SetMission(int32 Value){
     Mission=Value;
     if(Mission>=6 && !Guest){
-        auto* Person=GetWorld()->SpawnActor<AActor>();
-        Guest=NewObject<USceneComponent>(Person);
-        Person->SetRootComponent(Guest);Guest->RegisterComponent();
-        Person->SetActorLocation(Aboard(2220,0,3));
-        MountModel(Person,TEXT("Survivor"),Companion);
-        Guest->SetVisibility(false,true);
-        Shape(Cube,Deck(FVector(2220,0,82)),FVector(52,64,162),FLinearColor::Black,true)->SetVisibility(false);
+        FActorSpawnParameters Args;
+        Args.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        Partner=GetWorld()->SpawnActor<AVigilCrew>(AVigilCrew::StaticClass(),Aboard(2222,1,101),FRotator(0,180,0),Args);
+        if(Partner){
+            Guest=NewObject<USceneComponent>(Partner);
+            Partner->AddInstanceComponent(Guest);Guest->SetupAttachment(Partner->GetRootComponent());Guest->RegisterComponent();
+            Partner->Fit(this,Companion);
+            Guest->SetVisibility(false,true);Partner->Salute=2.2f;
+        }
     }
 }
 void APPShip::Restore(const UPPLogbook* Record){
@@ -87,6 +94,15 @@ void APPShip::Restore(const UPPLogbook* Record){
     Companion=Record->Crew;bAirlock=(Record->Flags&1)!=0;bOutside=(Record->Flags&2)!=0;
     bSurveyed=(Record->Flags&4)!=0;bMainPower=(Record->Flags&8)!=0;bDecoded=(Record->Flags&16)!=0;
     SetMission(Record->Progress);Effects();RestoreDrive();
+    Allocation=Record->Allocation;MedicalPins=Record->MedicalPins;FieldJob=Record->FieldJob;
+    if(Mission>=7){
+        WardLift=1.f;WardDoor->SetRelativeLocation({2147,157,413});
+        if(Partner && Record->HasPartner){
+            Partner->Recover(GetActorLocation()+Record->PartnerLocal);
+            Partner->Assign(LockedCrew());Partner->Stationed=Record->WaitHere&&!LockedCrew();
+            Partner->PathTaken=Record->ReturnPath;Partner->Salute=0;
+        }
+    }
     if(Loop.Stage>=ERepairStage::HatchOpen){DoorLift=1;Hatch->SetRelativeLocation(FVector(404,0,405));}
     if(bAirlock){Seal.Clear();OuterLift=1;OuterDoor->SetRelativeLocation(FVector(1221,-370,417));OuterDoor->SetVisibility(false,true);}
     if(Mission>=5){GateLift=1;Gate->SetRelativeLocation(FVector(1330,0,387));}
@@ -95,6 +111,7 @@ void APPShip::Restore(const UPPLogbook* Record){
 void APPPilot::Notify(const FString& Text){if(auto* S=Ship())S->Report(Text);}
 void APPPilot::Resolve(int32 Id){
     auto* S=Ship();const int32 Crew=S->Companion;
+    if(Id>=28){WatchAction(Id);return;}
     switch(Id){
     case 23:Menu(EPanel::Coolant);break;
     case 24:
@@ -158,7 +175,7 @@ void APPPilot::Resolve(int32 Id){
     case 11:
         S->SetMission(6);Cue(TEXT("Seal"));Notify(TEXT("舱压已平衡。走廊净空恢复，前往另一端与同伴会合。"));break;
     case 12:
-        S->SetMission(7);Cue(TEXT("Accept"));
+        S->SetMission(7);if(S->Partner)S->Partner->Salute=1.83f;Cue(TEXT("Accept"));
         Notify(Crew==3?TEXT("驾驶员   /   上一次见到你，舷窗外还是星星。下次起飞，我来掌舵。"):
             Crew==2?TEXT("地质学家   /   我带出了种子。等找到赤道，我们试着种第一盆麦子。"):
                      TEXT("机械师   /   终于不用借着摄像头看你了。下一步，把第三个人带回来。"));break;
@@ -168,6 +185,7 @@ void APPPilot::Guide(FString& Task,FVector& Goal,FString& Detail)const{
     auto* S=Ship();const int M=S->Mission,C=S->Companion;
     const FVector Door(1221,-370,115),Desk(965,220,116);
     Goal=Door;
+    if(M>=7){WatchObjective(Task,Goal,Detail);return;}
     if(S->Stage()!=ERepairStage::Safe){
         Goal=S->Stage()==ERepairStage::Dark?FVector(-40,-255,124):S->Stage()==ERepairStage::Powered?FVector(352,193,128):FVector(840,0,125);
         Task=S->Objective();Detail=TEXT("舰载 AI  /  其余两舱仍在休眠");return;

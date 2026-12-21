@@ -1,0 +1,13 @@
+近日点之后 / Past Perihelion 0.0.4 · 余温
+ZKD-YXQG 与项目贡献者  |  开发辅助 OpenAI GPT（Codex）
+https://github.com/ZKD-YXQG/Past-Perihelion
+
+自有游戏代码 MIT。原创美术、音乐及已公开的脱敏对话 CC BY 4.0。
+https://creativecommons.org/licenses/by/4.0/
+授权范围及素材来源见发行包或源码中的 LICENSES、ART.md 和 Orbit.md。
+引擎、SDK、第三方内容与运行库沿用各自条款。游戏中包含的引擎代码仅随游戏整体提供。
+在适用法律允许范围内，Epic Games 及其关联方、许可方和供应商不对引擎相关的陈述、担保、条件和责任承担义务。
+
+Past Perihelion uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
+Engine code is distributed only as an inseparable part of the game. To the extent permitted by law, all representations, warranties, conditions and liabilities related to the engine are disclaimed on behalf of Epic, its affiliates, licensors and suppliers.

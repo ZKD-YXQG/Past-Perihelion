@@ -34,6 +34,7 @@ APPShip::APPShip() {
     // Release the generated materials while the authoring commandlet replaces their graphs.
     if(FParse::Param(FCommandLine::Get(),TEXT("RiftAuthor")))return;
 #endif
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> WatchMat(TEXT("/Game/FirstLight/M_Watch.M_Watch"));WatchLayer=WatchMat.Object;
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Plate(TEXT("/Game/FirstLight/M_RiftHull.M_RiftHull"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Glaze(TEXT("/Game/FirstLight/M_RiftIce.M_RiftIce"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Powder(TEXT("/Game/FirstLight/M_RiftSnow.M_RiftSnow"));
@@ -217,10 +218,10 @@ void APPShip::BeginPlay() {
     Lamp(FVector(430,-130,210),FLinearColor(.62f,.71f,.76f),700,520);
     Lamp(FVector(-355,135,158),FLinearColor(.77f,.72f,.62f),2750,910);
     Lamp(FVector(20,-90,235),FLinearColor(1.f,.64f,.30f),3100,880);
-    BuildGallery();
+    BuildGallery();BuildWard();
     DeckRoot->SetRelativeTransform(DeckFrame());
     Fitting=false;
-    BuildMarkers();
+    BuildMarkers();BuildRescue();
     const FQuat ShieldQ=DeckFrame().GetRotation()*FRotator(0,0,-90).Quaternion();
     const FQuat RailQ=DeckFrame().GetRotation()*FRotator(0,90,90).Quaternion();
     ValveIce.Form(*this,TEXT("Coupler"),FTransform(RailQ,Aboard(-826,1825,58)),FVector2D(184,57),24,18,971,true,true);
@@ -247,7 +248,7 @@ void APPShip::Tick(float Delta) {
         Bulkhead->SetRelativeLocation(FVector(1890,0,120+268*FMath::SmoothStep(0.f,1.f,BraceLift)));
         if(BraceLift>.83f && Guest)Guest->SetVisibility(true,true);
     }
-    UpdateMarkers(Delta);
+    UpdateMarkers(Delta);WatchTick(Delta);
     GalleryTick(Delta);
     if(Seal.Fired){
         Seal.Advance(Delta);

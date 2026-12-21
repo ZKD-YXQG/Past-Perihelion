@@ -3,12 +3,16 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
 
-float APPPilot::Reach()const{return Ship()->Trail.Shunt==2?11600.f:6800.f;}
+float APPPilot::Reach()const{return Ship()->Allocation==2?16000.f:Ship()->Trail.Shunt==2?11600.f:6800.f;}
 
 bool APPPilot::Warm()const{
     const auto* S=Ship();
     if(!S || !S->bOutside)return true;
     FVector Here=GetActorLocation()-S->GetActorLocation();
+    if(S->Mission>=7){
+        if(S->Mission>=16&&S->Allocation==1&&PPField::Distance(PPField::Refuge,Here)<1300)return true;
+        for(int i=PPField::Kit;i<=PPField::Air;i++)if(PPField::Distance(i,Here)<573)return true;
+    }
     const auto Delta=Here-S->Station(PPField::Refuge);
     return (FMath::Abs(Delta.X)<319 && Delta.Y>-255 && Delta.Y<306) ||
         (S->Trail.Cell && PPField::Distance(PPField::Transformer,Here)<419) ||
@@ -35,7 +39,7 @@ void APPPilot::WalkIce(float Delta){
     const bool Shelter=Warm();
     const bool RunFast=bSprint && !Rover && !bScanning && T.Heat>18;
     const float Old=T.Heat;
-    const float Drain=(.28f+.64f*S->WindStrength()+(RunFast?.19f:0))*(T.Shunt==1?.5f:1.f);
+    const float Drain=(S->Allocation==1?.62f:1.f)*(.28f+.64f*S->WindStrength()+(RunFast?.19f:0))*(T.Shunt==1?.5f:1.f);
     T.Heat=FMath::Clamp(Old+Delta*(Shelter?7.8f:-Drain),0.f,100.f);
     if(Old>28 && T.Heat<=28){
         Cue(TEXT("Caution"),.34f);

@@ -4,13 +4,23 @@
 
 ## 简体中文
 
-**[0.0.3 · 冰原回声](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.3)**　[Windows x64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.3/PastPerihelion-0.0.3-Win64.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.3/PastPerihelion-0.0.3-Android-arm64-ASTC.apk) · [开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.3/PastPerihelion-0.0.3-Opening.mp4)
+**[0.0.4 · 余温](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.4)**　[Windows x64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.4/PastPerihelion-0.0.4-Win64.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.4/PastPerihelion-0.0.4-Android-arm64-ASTC.apk) · [开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.4/PastPerihelion-0.0.4-Opening.mp4)
 
 ![半埋在冰原上的 07 号星舰](unreal/Icefield.png)
 
 一颗陨石击穿了推进舱。星舰坠毁在气态巨星的冰封卫星上，三座休眠舱还有生命信号。你先叫醒谁？
 
-从倾斜的破口下到冰原，穿过风雪找回飞行记录器，再派检修机钻过动力舱的隔板。主电源恢复后，可以唤醒一名同伴，分别体验无人机测绘、地质勘探或液压抢修。当前试玩开放至第二章走廊会合。开发集中在 [虚幻引擎 5.8 独立工程](unreal/)。[操作与任务提示](unreal/试玩说明.txt)
+从倾斜的破口下到冰原，找回飞行记录器，再派检修机钻过动力舱的隔板。主电源恢复后，唤醒驾驶员、地质学家或机械师。第二章里，你们终于能面对面说话了。可走廊另一头，第三座休眠舱的透明罩上已经结了霜。
+
+[操作与任务提示](unreal/试玩说明.txt) · [UE 5.8 工程](unreal/) · [鸿蒙适配与大陆提审准备](harmony/)
+
+| 两个人，一条供热回路 | 出舱后，同伴接手上游阀 |
+| --- | --- |
+| ![维生区](unreal/Ward.png) | ![冰原协作](unreal/Assist.png) |
+
+### 创作与开发
+
+ZKD-YXQG 主导设定、玩法与美术方向。**OpenAI GPT（Codex）** 辅助完成 C++ 开发、Blender 建模与镜头脚本、声音设计、测试和发行整理。可在[脱敏开发对话](docs/dialogue/)中追溯设计取舍，或下载[《蓝色晨昏线》21 轨编辑谱](unreal/Audio/BlueTerminator/)。
 
 ### 早期原型（网页端暂停开发）
 
@@ -25,13 +35,13 @@
 
 ### 发布范围与许可
 
-网页、团结引擎及其测试沿用 [GPL-3.0-only](LICENSE)。虚幻工程及其素材的授权范围见 [unreal/README.md](unreal/README.md)。
+虚幻及鸿蒙自有代码采用 [MIT](LICENSES/MIT.txt)，原创美术、音乐及脱敏对话采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。早期网页、团结引擎原型和对应测试沿用 [GPL-3.0-only](LICENSE)。第三方和引擎按各自条款提供，详见[授权范围](LICENSES/)。
 
 ## English
 
-**[0.0.3 · Icefield Echoes](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.3)** for Windows x64 and Android ARM64 includes a standalone [34-second opening film](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.3/PastPerihelion-0.0.3-Opening.mp4). The game interface and dialogue are in Simplified Chinese.
+**[0.0.4 · Afterglow](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.4)** for Windows x64 and Android ARM64 includes a standalone [three-minute opening film](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.4/PastPerihelion-0.0.4-Opening.mp4). The game interface and dialogue are in Simplified Chinese.
 
-Climb out of a wreck on an icy moon, salvage a power cell and guide a maintenance rover through the frozen drive bay. Wake a second survivor to unlock drone reconnaissance, geological fieldwork or hydraulic repair. The playable build ends with the first face-to-face meeting in Chapter 2. Development focuses on the [standalone Unreal Engine 5.8 project](unreal/).
+Climb out of a wreck on an icy moon, salvage a power cell and guide a maintenance rover through the frozen drive bay. Wake a second survivor to unlock drone reconnaissance, geological fieldwork or hydraulic repair. In Chapter 2 you meet your partner, synchronize two valves, retrieve a heat exchanger and decide whether the last watts go to seedlings or a long-range beacon. Development focuses on the [standalone Unreal Engine 5.8 project](unreal/).
 
 ### What you can try today
 
@@ -46,4 +56,4 @@ Climb out of a wreck on an icy moon, salvage a power cell and guide a maintenanc
 
 ### Release scope and license
 
-The legacy web and Tuanjie projects and their tests remain [GPL-3.0-only](LICENSE). The standalone Unreal project and its assets are covered separately in [unreal/README.md](unreal/README.md).
+Developed by ZKD-YXQG with assistance from **OpenAI GPT (Codex)**. [Redacted project conversations in Chinese](docs/dialogue/) · [HarmonyOS port status](harmony/). Project-owned game code is MIT licensed, original art, music and redacted conversations are CC BY 4.0. Legacy web and Tuanjie prototypes and their tests remain GPL-3.0-only. [License scope and exceptions](LICENSES/).

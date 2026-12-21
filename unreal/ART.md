@@ -10,7 +10,7 @@
 
 ## 0.0.3 · 坠毁区与动力舱
 
-星舰 PP-07 的飞行态长约 503 米。使用 Blender 5.1 编辑 `Art/Asteria.blend`，内含共享骨架、飞行态、坠地态、歪斜甲板、破口和残骸集合。两种状态共用 07 号休眠舱段和推进器安装基准。飞行态主体 118,903 个三角面，坠地态 146,199 个三角面，左舷可断开的太阳翼单独导出。舱室与破口共用俯仰和侧倾，倾落的接环、断板及输送管延伸到冰面。
+星舰 PP-07 的飞行态长约 503 米。使用 Blender 5.1 编辑 `Art/Asteria.blend`，内含共享骨架、飞行态、坠地态、歪斜甲板、破口和残骸集合。两种状态共用 07 号休眠舱段和推进器安装基准。飞行态主体 118,903 个三角面，坠地态 146,198 个三角面，左舷可断开的太阳翼单独导出。舱室与破口共用俯仰和侧倾，倾落的接环、断板及输送管延伸到冰面。
 
 - `Art/Ark.py` 调用 `FlightDetail.py` 和 `TrimVolumes.py` 重建母工程。编辑后可以只运行 `Art/ExportArk.py`，导出 `Content/Geometry/ArkFlight.meshbin` 与 `ArkGround.meshbin`。
 - `Art/Expedition.blend` 包含动力舱、隔板、旋转件、分离式太阳翼、野外设备和救生舱。生成脚本为 `Art/Expedition.py` 和 `DriveBay.py`，按对象原点导出使用 `ExportExpedition.py`。未放置的备用装饰件 SiteFuse 可省略。
@@ -26,3 +26,11 @@
 `Audio/impact.py` 合成甲板、格栅和雪地各六种脚步及舱内警报。`Audio/Rift.py` 使用噪声、谐振器、非整数倍泛音和弦乐层合成开场、碎裂、金属受力、阵风和设备声。依次运行两个脚本需要 Python 3 与 NumPy。游戏读取已导入的 `Content/Acoustics`，无需额外音源。开场 MP4 的预混来自 `Audio/Descent-mix.wav`，使用游戏中相同的报警和撞击时间点。
 
 气态巨星使用 `Art/Orbit/weather.py` 生成的 4096 × 2048 云层数据和 `Giant.ush` 实时着色器。已导入的材质与数据位于 `Content/FirstLight`。
+
+## 0.0.4 · 余温
+
+- `Art/WatchSuit.blend` 保留 15 个关节和动作示例。编辑后在该文件中运行 `Art/ExportWatch.py` 导出 Watch.rig。运行时按职业着色，以脚下地面、走速和工作状态驱动姿态。维生区设备、苗床与热井见 `Art/Infirmary.blend`。若要从头运行 Infirmary.py，请先用 Photograph.ps1 的 `-Shots vault` 生成供它引用的休眠舱场景。
+- `Art/Bedrock.py` 生成 2049 × 2049 高程数据。冰原远景和开场的山脊读取同一份 Vigil.topo。近处有风蚀、岩脊、裂隙和滑坠沟槽。重建材质使用 Materials.ps1。
+- 片头由项目自制。剪辑表在 `Art/Prologue/Edit.py`，16 个镜头共 4320 帧。使用 Blender 5.1 和 Cycles，从工程目录运行 `./Photograph.ps1 -Blender <Blender路径> -Samples 24`。正式渲染按镜头调整采样数，预留数十 GB 空间。无需任何电影素材。
+- 用装有 NumPy、SciPy、Pillow、OpenCV 的 Python 依次执行 Audio/impact.py、Audio/Rift.py、Audio/Afterglow.py，使用 FFmpeg 和 `python Art/Prologue/Finish.py --stage all` 完成剪辑与合成。发布版提供独立高码率影片和游戏内版本。渲染缓存、个人设置及第三方插件不随仓库分发。
+- 作品的许可范围见 [授权说明](../LICENSES/)。技术实现与镜头制作有 OpenAI GPT（Codex）辅助。

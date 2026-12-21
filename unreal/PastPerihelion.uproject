@@ -1,5 +1,5 @@
 {
   "FileVersion": 3, "EngineAssociation": "5.8", "Category": "Games",
-  "Description": "Past Perihelion | Icefield Echoes | Crew and salvage",
+  "Description": "Past Perihelion | Afterglow | The watch",
   "Plugins":[{"Name":"ProceduralMeshComponent","Enabled":true}], "Modules": [ {"Name":"PastPerihelion","Type":"Runtime","LoadingPhase":"Default"} ]
 }

@@ -74,7 +74,14 @@ UCLASS()
 class UPPLogbook : public USaveGame {
     GENERATED_BODY()
 public:
-    UPROPERTY() int32 Schema=4;
+    UPROPERTY() int32 Schema=5;
+    UPROPERTY() int32 Allocation=0;
+    UPROPERTY() int32 MedicalPins=0;
+    UPROPERTY() bool WaitHere=false;
+    UPROPERTY() bool HasPartner=false;
+    UPROPERTY() FVector PartnerLocal=FVector::ZeroVector;
+    UPROPERTY() TArray<FVector> ReturnPath;
+    UPROPERTY() float FieldJob=0;
     UPROPERTY() FTraverse Trail;
     UPROPERTY() int32 Hero=0;
     UPROPERTY() int32 Stage=0;
@@ -143,8 +150,36 @@ public:
     void UpdateMarkers(float Delta);
     float StormLevel=.21f;
     float Tempest=0;
+    static bool InWard(FVector P){
+        return P.Z>-63&&P.Z<527&&((P.X>1981&&P.X<2305&&P.Y>96&&P.Y<1020)||
+            (P.X>1390&&P.X<4350&&P.Y>940&&P.Y<2970));
+    }
     bool Inside(FVector L)const;
-    int32 Mission=0; // 1-2 field stations, 3 debrief, 4-6 passage, 7 reunited
+    int32 Mission=0; // 1–3 field survey, 4–6 passage, 7–19 the watch
+    int32 Allocation=0,MedicalPins=0;
+    float FieldJob=0;
+    UPROPERTY() TObjectPtr<class AVigilCrew> Partner;
+    UPROPERTY() TObjectPtr<UMaterialInterface> WatchLayer;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> WardDoor;
+    UPROPERTY() TObjectPtr<USceneComponent> WardTrim;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> BedLight;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Sprouts;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> SurveyDevice;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> RelayDish;
+    UPROPERTY() TObjectPtr<UPointLightComponent> WardLight;
+    UPROPERTY() TObjectPtr<UPointLightComponent> TaskLamp;
+    UPROPERTY() TObjectPtr<UPointLightComponent> Heart;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ThermalNodes;
+    void BuildWard();
+    void BuildRescue();
+    void WatchTick(float Delta);
+    float WardLift=0;
+    FVector Rendezvous()const;
+    FVector OperateAt()const;
+    bool PairReady(double Range=495.)const;
+    bool LockedCrew()const{return Mission==9||Mission==12||Mission==14;}
+    bool CanWork()const;
+    int FieldSite()const;
     bool bDecoded=false;
     FVector Site(int32 Index)const;
     static bool NearSurvey(double X,double Y);
@@ -302,12 +337,21 @@ public:
     void FlightTick(float Delta);
     bool bStarted=false;
     bool bCut=false;
+    UPROPERTY() TObjectPtr<class UMediaPlayer> Projection;
+    UPROPERTY() TObjectPtr<class UMediaTexture> Picture;
+    UPROPERTY() TObjectPtr<class UMediaSoundComponent> Soundtrack;
+    bool StartFilm();
+    void CloseFilm();
+    void PauseFilm(bool HoldFrame);
+    void StartSimulation();
+    float BufferSeconds=0;
+    bool bHadFrame=false;
     float Elapsed=0;
     void Cut(float Delta);
     void FinishCut();
     UPROPERTY() TArray<TObjectPtr<class UAudioComponent>> CutAudio;
     bool OnRadio()const{return RadioDelay<=0;}
-    enum class EPanel : uint8 { None,Title,Pause,Graphics,Write,Read,Confirm,Tuner,Grid,Shelter,Chart,Coolant };
+    enum class EPanel : uint8 { None,Title,Pause,Graphics,Write,Read,Confirm,Tuner,Grid,Shelter,Chart,Coolant,Pulse,Switchboard };
     EPanel Panel=EPanel::Title,Previous=EPanel::Title;
     int32 Focus=0,Pending=0;
     FString Feedback;
@@ -341,6 +385,16 @@ public:
     int32 Action()const;
     int32 Candidate(int32 Choice)const;
     void Touch();
+    void PartnerOrder();
+    void PartnerStep(FVector Where,bool Outside,float Speed);
+    void WatchAction(int32 Id);
+    int32 WatchPrompt() const;
+    void WatchObjective(FString& Task,FVector& Goal,FString& Detail)const;
+    void WardButton(int32 Id);
+    float Beat()const;
+    double TapEpoch=0.;
+    int32 Missed=0;
+    bool TouchConsumed=false;
     void Number(int32 Choice);
     void Answer();
     FVector2D TouchPos[10]{};

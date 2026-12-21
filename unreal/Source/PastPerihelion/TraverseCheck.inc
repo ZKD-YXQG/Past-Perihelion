@@ -24,7 +24,12 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
         if(Rover)Remote+=Rover->GetVelocity().Size2D()*Delta;
     }
     if(FVector::Dist2D(Track,V)>20){LastMove=Frame;Track=V;}
-    if(Frame-LastMove>370||Since>2700||Frame>29500){
+    if(Step>=66 && S->Partner && (Since==2 || !(Since%113))){
+        const auto* Mate=S->Partner.Get();
+        UE_LOG(LogTemp,Display,TEXT("WATCH step=%d state=%d gap=%.0f route=%d partner %s local %s walking=%.1f orders=%d active=%d queued=%d here=%s"),Step,S->Mission,FVector::Dist2D(Mate->Anchor(),P),Route,
+            *Mate->Anchor().ToString(),*S->ToDeck(Mate->Anchor()).ToString(),Mate->GetVelocity().Size2D(),int(Mate->Ordered),int(Mate->IsWorking),Mate->PathTaken.Num(),*Local.ToString());
+    }
+    if(Frame-LastMove>476||Since>3400||Frame>36200){
         UE_LOG(LogTemp,Display,TEXT("TRAVERSE_status pawn=%d cut=%d intro=%f paused=%d delta=%f global=%f"),int(Wake),bCut,Intro,UGameplayStatics::IsGamePaused(this),Delta,GetWorld()->GetTimeSeconds());
         UE_LOG(LogTemp,Error,TEXT("TRAVERSE_FAIL route=%d node=%d frame=%d pos=%s deck=%s tool=%s outside=%d held=%d available=%d panel=%d hot=%.1f"),Route,Step,Frame,*P.ToString(),*Local.ToString(),*V.ToString(),S->bOutside,HeldAction,Action(),int(Panel),S->Trail.Heat);
         FPlatformMisc::RequestExitWithStatus(false,8);return;
@@ -137,7 +142,57 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
     case 64: Room(1210,0);break;
     case 65: Act(11,D(1705,0),S->Mission==6);break;
     case 66: Act(12,D(2095,0),S->Mission==7);break;
-    case 67:
+    case 67:if(S->Partner && S->WardLift>.85f){PartnerOrder();if(S->Partner->Stationed)Next();}break;
+    case 68:Room(2143,540,26);break;
+    case 69:if(S->Partner->Stationed){PartnerOrder();if(!S->Partner->Stationed)Next();}break;
+    case 70:Room(2144,1481,48);break;
+    case 71:Act(28,D(2827,2356),S->Mission==8);break;
+    case 72:Act(29,D(1855,1902),S->Mission==9);break;
+    case 73:Room(3724,1898,29);break;
+    case 74:
+        if(S->Mission==10){Next();break;}
+        if(Panel==EPanel::Pulse){
+            if(Missed==0&&S->MedicalPins==0){TapEpoch=FPlatformTime::Seconds();PressUse();break;}
+            constexpr float B[]={.283f,.749f,.458f};
+            int Index=FMath::Clamp(S->MedicalPins,0,2);
+            TapEpoch=FPlatformTime::Seconds()-B[Index]/(.472+Index*.047);PressUse();
+        }else ToUse(30,D(3820,1906));
+        break;
+    case 75:Room(2147,1434,29);break;
+    case 76:Room(2145,537,28);break;
+    case 77:Room(2142,0,23);break;
+    case 78:Room(1211,0);break;
+    case 79:Room(1222,-212,28);break;
+    case 80:Head({1221,-1184,0},61);break;
+    case 81:Head({1221,-2120,0},55);break;
+    case 82:Act(31,S->Station(PPField::Kit)+FVector(0,214,0),S->Mission==11);break;
+    case 83:Head(S->Station(PPField::Kit)+FVector(-348,119,0),36);break;
+    case 84:Act(32,S->Station(PPField::Feed)+FVector(31,183,0),S->Mission==12);break;
+    case 85:Head(S->Station(PPField::Feed)+FVector(365,81,0),51);break;
+    case 86:Act(33,S->Station(PPField::Valve)+FVector(0,209,0),S->Mission==13);break;
+    case 87:Head(S->Station(PPField::Valve)+FVector((Route==3?1.:-1.)*402,33,0),37);break;
+    case 88:Act(34,S->Station(PPField::Mech+Route-1)+FVector(0,164,0),S->Mission==14);break;
+    case 89:Head(S->Station(PPField::Mech+Route-1)+FVector((Route==3?1.:-1.)*386,59,0),33);break;
+    case 90:if(S->FieldJob>=8.f){Tool();Next();}break;
+    case 91:Act(35,S->Station(PPField::DriveHead+Route-1)+FVector(0,151,0),S->Mission==15);break;
+    case 92:Act(36,S->Station(PPField::DriveHead+Route-1)+FVector(0,214,0),S->Mission==16);break;
+    case 93:
+        // The supply hut lies directly across the return bearing from the brine well.
+        // Swing round its west wall and rejoin the packed approach by the kit.
+        if(Route==2 && P.Y<-11350.)Towards({-4510,-10820,0},38.);
+        else Head({1211,-2062,0},47);
+        break;
+    case 94:Head({1220,-1224,0},42);break;
+    case 95:Room(1214,-142,28);break;
+    case 96:Room(1201,0);break;
+    case 97:Room(2140,0);break;
+    case 98:Room(2144,1510,39);break;
+    case 99:Act(37,D(2827,2356),S->Mission==17);break;
+    case 100:if(S->Mission>=18)Next();else if(Panel==EPanel::Switchboard)Number(Route==2?1:2);else ToUse(38,D(2827,2337));break;
+    case 101:Act(39,D(2827,2337),S->Mission==19);break;
+    case 102:
+        if(!S->Partner || S->Partner->Travelled<33000 || !S->Partner->Treads || !S->Allocation || !SaveSlot(3)){UE_LOG(LogTemp,Error,TEXT("TRAVERSE_FAIL missing partner"));FPlatformMisc::RequestExitWithStatus(false,9);return;}
+        UE_LOG(LogTemp,Display,TEXT("WATCH_PASS route=%d walked=%.1f steps=%d pins=%d job=%.1f outcome=%d"),Route,S->Partner->Travelled*.01,S->Partner->Treads,S->MedicalPins,S->FieldJob,S->Allocation);
         UE_LOG(LogTemp,Display,TEXT("TRAVERSE_PASS route=%d distance=%.1fm remote=%.1fm heat=%.1f seconds=%.1f"),Route,Travelled*.01,Remote*.01,T.Heat,Frame/30.);
         Step++;FPlatformMisc::RequestExit(false);return;
     }

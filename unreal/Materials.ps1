@@ -5,7 +5,7 @@ Set-Location $PSScriptRoot
 $backup = Join-Path $pwd ("Saved/MaterialSources/" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $backup -Force | Out-Null
 $source = Join-Path $pwd 'Content/FirstLight'
-$names='M_RiftHull','M_RiftIce','M_RiftSnow','M_RiftFX','M_RiftSky'
+$names='M_RiftHull','M_RiftIce','M_RiftSnow','M_RiftFX','M_RiftSky','M_Watch'
 foreach ($name in $names) {
     $asset = Join-Path $source ($name+'.uasset')
     if(Test-Path -LiteralPath $asset) {

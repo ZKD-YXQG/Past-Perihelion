@@ -42,3 +42,6 @@ for (st,label),group in groups.items():
     if st=='rubble':continue
     trim(st,group,(648,332,-16),(948,1395,316))
     trim(st,group,(-2920,1199,-29),(1348,2596,547))
+    # 07 service ward to starboard of the reunion chamber.
+    trim(st,group,(1975,89,-46),(2315,1085,336))
+    trim(st,group,(1383,949,-66),(4355,2972,542))

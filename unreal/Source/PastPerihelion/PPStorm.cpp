@@ -69,7 +69,7 @@ void APPShip::Scatter(){
     AddInstanceComponent(Dust);Dust->SetupAttachment(RootComponent);
     Dust->SetCollisionEnabled(ECollisionEnabled::NoCollision);Dust->SetTranslucentSortPriority(-1);
     Dust->SetCastShadow(false);Dust->SetMaterial(0,Puff);Dust->RegisterComponent();
-#if PLATFORM_ANDROID
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
     constexpr int Count=960;
 #else
     constexpr int Count=3050;

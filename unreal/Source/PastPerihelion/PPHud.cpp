@@ -1,4 +1,6 @@
 #include "PPShip.h"
+#include "MediaTexture.h"
+#include "VigilCrew.h"
 #include "RiftMap.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Canvas.h"
@@ -53,6 +55,10 @@ void APPHud::DrawHUD(){
         Pilot->Buttons.Add({R,Id});
         return R.IsInside(FVector2D(MX,MY));
     };
+    if(Pilot->Panel==Panel::Pulse||Pilot->Panel==Panel::Switchboard){
+#include "VigilPanel.inc"
+        return;
+    }
     if(Pilot->Panel==Panel::Coolant || Pilot->Panel==Panel::Tuner || Pilot->Panel==Panel::Grid || Pilot->Panel==Panel::Shelter || Pilot->Panel==Panel::Chart){
 #include "FieldPanels.inc"
     }
@@ -69,7 +75,7 @@ void APPHud::DrawHUD(){
         const float Top=Y-300*K;
         Ring(A+15*K,Top+15*K,12*K,.82f,Cyan);
         DrawLine(A-3*K,Top+23*K,A+33*K,Top+7*K,Amber,2*K);
-        Txt(TEXT("P A S T   P E R I H E L I O N     /     003"),A+48*K,Top+3*K,Cyan,.82f);
+        Txt(TEXT("P A S T   P E R I H E L I O N     /     004"),A+48*K,Top+3*K,Cyan,.82f);
         const TCHAR* Heading=Title?TEXT("近日点之后"):Page==Panel::Pause?TEXT("暂停航行"):Page==Panel::Graphics?TEXT("画质设置"):Page==Panel::Write?TEXT("保存进度"):Page==Panel::Read?TEXT("读取存档"):TEXT("确认操作");
         Txt(Heading,A-3*K,Top+44*K,White,Title?2.64f:2.14f);
         const TCHAR* Lead=Title?TEXT("冰封卫星   /   三个生命信号，一次唤醒机会"):Page==Panel::Pause?TEXT("任务已暂停   ·   ESC 返回"):Page==Panel::Graphics?TEXT("选择后立即生效"):Page==Panel::Write?TEXT("手动记录独立保存，自动存档不受影响"):Page==Panel::Read?TEXT("读取后远程设备将自动收回"):
@@ -115,7 +121,20 @@ void APPHud::DrawHUD(){
         }
         Txt(Pilot->Feedback.IsEmpty()?TEXT("↑  ↓   选择      ENTER   确认      ESC   返回"):Pilot->Feedback,A,Top+566*K,Amber,.85f);
         DrawRect(Line,W-272*K,H-79*K,224*K,K);
-        Txt(TEXT("冰原回声    /    v0.0.3"),W-257*K,H-65*K,White,.96f);
+        Txt(TEXT("余温    /    v0.0.4"),W-257*K,H-65*K,White,.96f);
+        return;
+    }
+    if(Pilot->bCut&&Pilot->Picture){
+        DrawRect(FLinearColor::Black,0,0,W,H);
+        if(Pilot->bHadFrame){
+            const float Width=FMath::Min(W,H*1920.f/804.f),Height=Width*804.f/1920.f;
+            DrawTexture(Pilot->Picture,(W-Width)*.5f,(H-Height)*.5f,Width,Height,0,0,1,1,FLinearColor::White,BLEND_Opaque);
+        }
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
+        Txt(TEXT("跳过"),W-113*K,H-49*K,Muted,.9f);
+#else
+        Txt(TEXT("SPACE   跳过"),W-143*K,H-43*K,Muted,.78f);
+#endif
         return;
     }
     if(Pilot->bCut){
@@ -147,7 +166,7 @@ void APPHud::DrawHUD(){
         }
         const TCHAR* LineText=T<3.6?TEXT("移民星舰  07     /     进入卫星引力区"):T<7.9?TEXT("超新星辐射脉冲   /   主总线故障"):T<10.4?TEXT("碰撞警告   /   左舷来袭"):T<14?TEXT("陨石撞击   /   推进舱失压"):T<17.8?TEXT("主推进器离线   /   姿态控制失效"):T<21.8?TEXT("驾驶席接管   /   切换至手动迫降"):T<24.6?TEXT("拉起   /   下降率超限"):T<29.68?TEXT("地表撞击   /   对接筒断裂"):TEXT("主信号中断    /    休眠舱生命信号  03");
         Txt(LineText,Pad,H-Bar*.5f-11*K,T<3.8?White:Amber,1.04f);
-#if PLATFORM_ANDROID
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
         Txt(TEXT("点此跳过"),W-129*K,H-Bar*.5f-11*K,Cyan,.96f);
 #else
         if(!FParse::Param(FCommandLine::Get(),TEXT("RecordDescent")))
@@ -209,11 +228,11 @@ void APPHud::DrawHUD(){
     }
     DrawLine(Pad,Pad,Pad+52*K,Pad,Cyan,Hair*2);
     DrawLine(Pad,Pad,Pad,Pad+15*K,Cyan,Hair);
-    Txt(M>=4?TEXT("02    /    重逢"):M?TEXT("01    /    回声"):TEXT("01    /    独醒"),Anchor,Pad+6*K,Cyan,.78f);
+    Txt(M>=7?TEXT("02    /    余温"):M>=4?TEXT("02    /    重逢"):M?TEXT("01    /    回声"):TEXT("01    /    独醒"),Anchor,Pad+6*K,Cyan,.78f);
     if(M>=1&&M<=3)Txt(FString::Printf(TEXT("  0%d    /    04"),M==3&&Ship->Trail.Mast?4:M),Anchor+148*K,Pad+6*K,Amber,.76f);
     Txt(Task,Anchor,Pad+28*K,White,1.04f);
     Txt(Detail,Anchor,Pad+54*K,Muted,.82f);
-    if(M!=7){
+    if(M!=19){
         Txt(FString::Printf(TEXT("%.1f m    %s  %.0f°"),Dir.Size2D()/100.,FMath::Abs(Angle)<12?TEXT("前方"):Angle>0?TEXT("向右"):TEXT("向左"),FMath::Abs(Angle)),Anchor,Pad+77*K,Amber,.8f);
         for(int i=-6;i<=6;i++){
             float Ax=Anchor+(193+i*8)*K;
@@ -221,6 +240,25 @@ void APPHud::DrawHUD(){
         }
         float Pin=Anchor+(193+FMath::Clamp(Angle,-90.f,90.f)*.53f)*K;
         DrawRect(Amber,Pin-K,Pad+79*K,2*K,12*K);
+    }
+    if(M>=7&&Ship->Partner){
+        const auto* Mate=Ship->Partner.Get();
+        const auto Where=Mate->Anchor()-Here;
+        const float YP=Outside?H*.273f:Pad+40*K;
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
+        const float Row=FMath::Max(YP,H*.282f);
+#else
+        const float Row=YP;
+#endif
+        DrawRect(Dark,W-Pad-205*K,Row,205*K,37*K);
+        const TCHAR* State=Ship->LockedCrew()?Mate->IsWorking?TEXT("作业中"):TEXT("就位中"):Mate->Stationed?TEXT("T  召回"):TEXT("T  留守");
+        Txt(FString::Printf(TEXT("%s     %.1f m"),State,Where.Size2D()*.01),W-Pad-191*K,Row+8*K,Mate->Stationed?Amber:Cyan,.878f);
+        if(Where.Size2D()>637){
+            const float DirAngle=FMath::DegreesToRadians(float(Where.Rotation().Yaw-Pilot->GetControlRotation().Yaw));
+            const float TX=X+FMath::Sin(DirAngle)*118*K,TY=Y-FMath::Cos(DirAngle)*89*K;
+            Ring(TX,TY,5*K,1,Cyan);
+            DrawLine(TX-3*K,TY,TX+3*K,TY,Cyan,Hair);
+        }
     }
     const bool Saved=GetWorld()->GetTimeSeconds()<Pilot->SaveFlash;
     const TCHAR* Crew= !C?TEXT("AI    /    通讯离线"):C==3?TEXT("03   /   驾驶员"):C==1?TEXT("01   /   机械师"):TEXT("02   /   地质学家");
@@ -263,7 +301,9 @@ void APPHud::DrawHUD(){
         Txt(Pilot->Rover?TEXT("Q    断开检修机     /     返回本人"):TEXT("Q    连接 05 号舱内检修机"),W-Pad-293*K,H-59*K,White,.93f);
     }
     if(Action){
-        static const TCHAR* Labels[]={TEXT(""),TEXT("接通应急回路"),TEXT("校准舱门"),TEXT("试开隔离板"),TEXT("取回记录器"),TEXT("恢复主供电"),TEXT("确认苏醒"),TEXT("解析记录器"),TEXT("完成勘察"),TEXT("提交方案"),TEXT("修复联锁"),TEXT("启动绞盘"),TEXT("与同伴交谈"),TEXT(""),TEXT("打开旁通阀"),TEXT("释放破冰栓"),TEXT("穿戴背包"),TEXT("校准天线"),TEXT("隔离电芯"),TEXT("分配供能"),TEXT("锁定支点"),TEXT("回收零件"),TEXT("读取留言"),TEXT("连接旁路"),TEXT("启动热喷嘴"),TEXT("复位联轴器"),TEXT("启动飞轮"),TEXT("接通主供电")};
+        static const TCHAR* Labels[]={TEXT(""),TEXT("接通应急回路"),TEXT("校准舱门"),TEXT("试开隔离板"),TEXT("取回记录器"),TEXT("恢复主供电"),TEXT("确认苏醒"),TEXT("解析记录器"),TEXT("完成勘察"),TEXT("提交方案"),TEXT("修复联锁"),TEXT("启动绞盘"),TEXT("与同伴交谈"),TEXT(""),TEXT("打开旁通阀"),TEXT("释放破冰栓"),TEXT("穿戴背包"),TEXT("校准天线"),TEXT("隔离电芯"),TEXT("分配供能"),TEXT("锁定支点"),TEXT("回收零件"),TEXT("读取留言"),TEXT("连接旁路"),TEXT("启动热喷嘴"),TEXT("复位联轴器"),TEXT("启动飞轮"),TEXT("接通主供电"),
+        TEXT("诊断休眠舱"),TEXT("交接稳压阀"),TEXT("同步脉冲"),TEXT("取伴热管"),TEXT("交接上游阀"),TEXT("开启下游阀"),
+        TEXT("开始协作"),TEXT("解锁钻头"),TEXT("提起换热芯"),TEXT("安装换热芯"),TEXT("分配余热"),TEXT("交谈")};
         const TCHAR* Verb=Action==8?(C==3?TEXT("拍摄断面"):C==2?TEXT("提取样本"):TEXT("抢修节点")):Action<UE_ARRAY_COUNT(Labels)?Labels[Action]:TEXT("交互");
         DrawRect(Dark,X-81*K,Y+25*K,162*K,39*K);
         HoldButton(X-58*K,Y+44*K);
@@ -276,7 +316,7 @@ void APPHud::DrawHUD(){
         DrawRect(Ink,X-437*K,H-147*K,874*K,43*K);DrawRect(Amber,X-437*K,H-147*K,2*K,43*K);
         Txt(Ship->Message,X-420*K,H-136*K,White,.88f);
     }
-#if PLATFORM_ANDROID
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
     Ring(W*.16f,H*.78f,47*K,0,Cyan);
     Txt(TEXT("移动"),W*.16f-17*K,H*.78f-10*K,White,.86f);
     HoldButton(W*.88f,H*.8f);

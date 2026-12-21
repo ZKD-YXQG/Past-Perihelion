@@ -81,7 +81,7 @@
         if(OnMap(Vessel))Label(Vessel.X,Vessel.Y,TEXT("星舰    07"),Muted,.83f);
         const int Active=Ship->Landmark();
         for(int i=-1;i<PPField::Count;i++){
-            const bool Journal=i>=PPField::LogA;
+            const bool Journal=i>=PPField::LogA && i<PPField::Kit;
             if(i>=PPField::WestPump&&!Journal&&i!=Active)continue;
             const bool Done=Journal&&(T.Records&(1<<(i-PPField::LogA)));
             auto U=MP(i<0?FVector(1215,-1680,0):Ship->Station(i));
@@ -91,8 +91,12 @@
             Rect(U.X-D,U.Y-D,2*D,2*D,Done?Muted:C);
             if(i==Active)Ring(A+U.X*K,B+U.Y*K,12*K,1,Amber);
             const TCHAR* Sites[]={TEXT("中继"),TEXT("记录器"),TEXT("电芯"),TEXT("营地"),TEXT("14 号箱"),TEXT("断桅")};
-            const FString Name=Journal?FString::Printf(TEXT("%c"),TCHAR('A'+i-PPField::LogA)):i<0?FString(TEXT("破口")):i<6?FString(Sites[i]):FString(TEXT("协作"));
+            const FString Name=Journal?FString::Printf(TEXT("%c"),TCHAR('A'+i-PPField::LogA)):i<0?FString(TEXT("破口")):i<6?FString(Sites[i]):i==PPField::Kit?FString(TEXT("后备箱")):i==PPField::Feed?FString(TEXT("上游阀")):i==PPField::Valve?FString(TEXT("下游阀")):i>=PPField::DriveHead?FString(TEXT("取芯")):FString(TEXT("协作"));
             if(U.X<570)Label(U.X+8,U.Y-9,Name,Done?Muted:C,.77f);
+        }
+        if(Ship->Partner && Ship->Mission>=7){
+            const auto Mate=MP(Ship->Partner->Anchor());
+            if(OnMap(Mate)){Ring(A+Mate.X*K,B+Mate.Y*K,6*K,1,Cyan);if(Mate.X<557)Label(Mate.X+7,Mate.Y+7,TEXT("同伴"),Cyan,.77f);}
         }
         FVector2D P=MP(Local);
         auto Tgt=MP(Local+Pilot->GetControlRotation().Vector()*1300);

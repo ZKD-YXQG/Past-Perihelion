@@ -1,0 +1,87 @@
+"""Wake shear, ground strike and buried state. The final pose uses the UE deck basis."""
+load('Vent');load('Basin')
+s.cycles.volume_biased=True
+s.cycles.volume_step_rate=2.31
+s.cycles.volume_max_steps=48
+surface()
+weather(57 if shot=='fall' else 86,1836 if shot!='fall' else 2783)
+if shot!='fall':fieldstones()
+hull=axis('Asteria • approach')
+Q=M.Rotation(rad(7.5),3,'Y')@M.Rotation(rad(10.5),3,'X')
+stop=V((12.21,-5.,3.2))-Q@V((12.21,-3.7,0))-Q@V((0,-45.4,1.9))
+_,F=ark(hull,shot=='hush')
+def offset(seconds):
+    slide=min(1.,seconds/4.74)
+    down=max(0.,-seconds)
+    dx=-177.*(1.-max(0.,slide))**2-74.6*down
+    z=57.4*max(0.,1.-slide)**2 if seconds>=0 else 57.4+24.2*down+.547*down**2.
+    return stop+V((dx,-down*.87,z))
+def angle(seconds):
+    shake=0. if seconds<0 else sin(seconds*5.89)*exp(-seconds*1.59)
+    down=max(0.,-seconds)
+    return (rad(10.5+down*.89)+.028*shake,rad(7.5+down*.442)+shake*.025,rad(-.049*down))
+if shot!='hush':
+    refit(hull,F,False,False)
+    q=Parts()
+    for k in range(39):
+        x=rng.uniform(-129,-94);z=rng.choice([-5,12])+rng.uniform(-2.1,1.6)
+        q.box((x,-39.5,z),(rng.uniform(.86,5.3),rng.uniform(2.,6.),1.62),rng.choice([F[2],F[0],F[8]]),tuple(rng.uniform(-1.,1.) for _ in range(3)))
+    q.put('Hazardous port • peeled plate',hull,.041)
+    b=light('Broken pipe',(-111,-45,6),(-114,-38,1.),(1.,.213,.037),281804,9.,'POINT',parent=hull)
+    kcurve(b.data,'energy',lambda t:188312+88104*sin(48*t)*sin(22*t),64)
+    fire=field('Coolant burn',(.18,.057,.023),.149,5.6,11.3,4.769)
+    for i in range(6):
+        bloom('Shear',(-111.,-42.,4.7),(61.1,21.,17.3),fire,-2.9+i*2.57,4.18,(-182.,-9.,41.),hull)
+    for i in range(63):
+        t=i/62;s0=sec*t-(14.32 if shot=='fall' else 2.32)
+        pos(hull,offset(s0),1+t*(N-1));kv(hull,'rotation_euler',angle(s0),1+t*(N-1))
+if shot=='fall':
+    def cat(t):
+        center=offset(sec*t-14.32)
+        return (center+V((-423+322*t,-298-107*t,139-61*t)),center+V((-11+t*56,8,-61+t*33)),27+1*t,-14.4+23.7*t)
+    camera(cat,72)
+elif shot=='plough':
+    # Break the shelf in packets where the nose meets it.
+    frost=material('Fractured rime',(.57,.753,.836),.048,.331)
+    slate=material('Glacial till',(.096,.124,.138),.11,.585)
+    shards=[stone('Spindrift',frost if k%4 else slate,k,2 if k<12 else 3) for k in range(17)]
+    for j in range(287):
+        q=shards[j] if j<len(shards) else clone(shards[j%17],(0,0,0))
+        q.animation_data_clear()
+        speed=rng.uniform(.51,2.88)
+        span=.187+rng.random()**2.41*2.281
+        at=2.29+rng.uniform(0.,2.85)**1.36
+        v=V((rng.gauss(11.,6.83),-rng.uniform(5.,28.),rng.uniform(4.,31.)))
+        p=V((41.+(at-2.29)*36.,15.+rng.uniform(-6.,14.),4.+rng.uniform(-4.,8.)))
+        for k in range(12):
+            t=k*.565
+            f=1+(at+t)*24
+            z=p+v*t+V((0.,0.,-5.08*t*t))
+            z.z=max(z.z,-2.23)
+            pos(q,z,f)
+            kv(q,'rotation_euler',(t*speed,-t*speed*.644,t*speed*.712),f)
+            kv(q,'scale',V((1.3,.855,.641))*span*(.001 if k==0 else 1.),f)
+    vapor=field('Raised snow',(.86,.932,1.),.054,0.,5.667,4.7)
+    for i in range(4):
+        bloom('Cloud',(55+28*i,17.,9.),(141.+i*13,94.+i*4,99.+i*6),vapor,2.12+i*.67,10.-i*.51,(92.,-57.,54.+i*9))
+    def camera_from_ice(t):
+        h=t*sec-2.32
+        shock=sin(h*42)*exp(-h*1.236) if h>0 else 0.
+        return ((148-196*t,-207+35*t,22.1+shock*1.21),(-54+147*t,57,46.-24*t+shock*2.2),22.2+3.21*t,5.86*t-3.+shock*1.171)
+    camera(camera_from_ice,183)
+elif shot=='hush':
+    for j in [0,7,10]:
+        if j==0:continue
+        emiss(F[j]).default_value=.579
+    s.view_settings.exposure=-.234
+    for j in range(42):
+        a=rng.uniform(-354,91);b=rng.uniform(-126,-13)
+        q=Parts()
+        q.box((0,0,0),(rng.uniform(2.6,12.7),rng.uniform(1.8,7.),.16),rng.choice([F[1],F[6],F[8]]))
+        o=q.put('Ablative cladding',None,.042,2)
+        o.location=(a,b,float(ground(np.array([a]),np.array([b]))[0])+.374)
+        o.rotation_euler=(rng.uniform(-1.,1.),rng.uniform(-.81,.68),rng.uniform(-2.,3.))
+    smoke=field('Acid smoke',(.075,.079,.081),.047,.0,4.6,5.6)
+    for i in range(6):
+        bloom('Column',(-106,-3.,31.),(97.,71.,103.),smoke,-14+i*5.,18.,(-162.,88.,161.))
+    camera(lambda t:((288.-179*t,-446.+128*t,114.7-46.3*t),(-4.,43.,16.47),29-3*t,2.-2.97*t),41)

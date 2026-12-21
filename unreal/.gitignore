@@ -22,3 +22,8 @@ Audio/*.wav
 *.mp4
 SHA256SUMS-*.txt
 LocalEnv.ps1
+/Audio/Vigil-Master.wav
+
+!Content/Movies/Vigil.mp4
+__pycache__/
+*.pyc

@@ -7,12 +7,15 @@ namespace PPField {
 enum Site : int32 {
     Uplink,Recorder,Transformer,Refuge,Cache,Mast,
     WestPump,EastPump,Brine,Column,High,Low,
-    LogA,LogB,LogC,LogD,Count
+    LogA,LogB,LogC,LogD,Kit,Feed,Valve,Mech,Geo,Air,DriveHead,CoreHead,WinchHead,Count
 };
 inline const FVector2D XY[]={
     {-4850,-5680}, {-11840,-9130}, {-6750,-14350}, {-1110,-9420}, {4750,-11920}, {7140,-18200},
     {8040,-4960}, {12470,-7890}, {5050,-19320}, {13250,-14170}, {14710,-5960}, {18540,-15690},
-    {-16240,-5120}, {-15740,-15820}, {13710,-21290}, {2670,-25460}
+    {-16240,-5120}, {-15740,-15820}, {13710,-21290}, {2670,-25460},
+    {-5900,-8590}, {-8200,-16500}, {-6100,-18700},
+    {-12010,-20970}, {-5650,-24450}, {-760,-22810},
+    {-14380,-23070}, {-6560,-27150}, {1380,-24310}
 };
 static_assert(UE_ARRAY_COUNT(XY)==Count);
 inline double Distance(int32 i,const FVector& P){return FVector2D::Distance(XY[i],FVector2D(P.X,P.Y));}
@@ -32,6 +35,11 @@ inline double TrailDistanceSquared(double X,double Y){
     };
     for(int i:{Uplink,Transformer,Refuge,Cache,WestPump,Brine,High,Mast})Close(Out,XY[i]);
     // A snow bridge on the eastern fracture connects both service runs.
+    Close(Out,XY[Kit]);Close(XY[Kit],XY[Feed]);Close(XY[Feed],XY[Valve]);
+    for(int n=Mech;n<=Air;n++){
+        Close(XY[Valve],XY[n]); Close(XY[n],XY[n+3]);
+        Close(XY[n+3],XY[Kit]);Close(XY[n+3],Out);
+    }
     Close(FMath::Lerp(Out,XY[WestPump],.684),XY[Mast]);
     Close(FMath::Lerp(Out,XY[WestPump],.898),XY[Mast]);
     for(auto AB:{FIntPoint(Uplink,Recorder),FIntPoint(Recorder,Transformer),FIntPoint(Transformer,Refuge),
