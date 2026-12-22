@@ -1,0 +1,36 @@
+// Emergency lighting for mobile forward shading. Direct sun and normal maps
+// still come from the deck material. Positions stay anchored to the wreck.
+float3 p=World-float3(0,0,10000);
+float3 n=normalize(Normal);
+float3 v=normalize(Eye);
+float3 albedo=max(0,SurfaceColor.rgb);
+float floorLevel=320 + (p.x-1221)*(-.13165) + (p.y+500)*.187;
+float deckZ=p.z-floorLevel;
+float2 limits=max(float2(-3060,-612)-p.xy,p.xy-float2(4600,2830));
+float cabin=1.-smoothstep(0.,160.,max(max(limits.x,limits.y),max(-deckZ-65.,deckZ-553.)));
+float2 tube=abs(p.xy-float2(-12400,-12250));
+float shelter=1.-smoothstep(0.,78.,max(tube.x-216.,tube.y-965.));
+float inside=max(cabin,shelter);
+float3 axis=normalize(float3(-.13,.178,-1));
+float up=saturate(dot(n,-axis));
+float horizon=saturate(1.-abs(dot(n,axis)));
+float facing=saturate(dot(n,v));
+float edge=(1.-facing)*(1.-facing);
+float3 reflectance=reflect(-v,n);
+float3 exterior=float3(.056,.091,.139)*(.57+.52*saturate(n.z+.31));
+float range=length(World-ViewOrigin);
+float headlamp=1./(1.+range*range*.0000148);
+float unit=lerp((p.x-2.)/241.,-p.y/180.,shelter);
+float along=frac(unit+.5)-.5;
+float crossSection=lerp(abs(p.y+310)*.0031,abs(p.x+12400)*.0049,shelter);
+float deckDistance=abs(along)*1.7;
+float roof=saturate(.32+.53*up+.37*horizon);
+float bar=exp2(-5.*deckDistance*deckDistance);
+float3 cold=float3(.24,.36,.49)*(.36+.53*bar)*roof;
+float channel=saturate(1.-abs(crossSection-.61)*1.47);
+float3 spec=float3(.08,.136,.16)*edge*(.14+.71*bar)*channel;
+float hullLamp=saturate(1-abs(deckZ-128.)/173.)*cabin*saturate((-p.y-81.)*.0039);
+float3 side=float3(.32,.121,.041)*hullLamp*(1.-.67*bar);
+float3 spaceLight=float3(.048,.069,.086)+cold+side+headlamp*float3(.19,.212,.224);
+float lobe=pow(saturate(reflectance.z),12.)*channel*bar;
+return min(albedo,2.6)*lerp(exterior,spaceLight,inside)+inside*(spec+float3(.05,.073,.091)*lobe)*saturate(2.*albedo+.07);

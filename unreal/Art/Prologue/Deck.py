@@ -11,7 +11,7 @@ copper=alloy('Thermal copper',(.31,.116,.046),.81,.286,1.11,.0002)
 black=material('Refractory',(.009,.013,.015),.41,.331)
 silicon=material('Silicon',(.019,.023,.025),.12,.588)
 bright=material('Satin trim',(.483,.534,.529),.83,.19,coat=.51)
-floor=alloy('Vitreous enamel',(.076,.098,.11),.71,.183,4.31,.00027,.218,.84)
+floor=alloy('Brushed mineral deck',(.076,.098,.11),.54,.36,4.31,.00027,.27,.22)
 panel=material('Tinted screen',(.0012,.009,.012),.26,.149,.32,.41)
 dim=material('Printed legend',(.475,.557,.562),.34,.376,.114)
 mint=material('Aqua ink',(.116,.627,.704),.18,.296,1.673)
@@ -81,64 +81,11 @@ def joint(B,x,y,z,rad=.035):
     B.rod((x-.031,y,z),(x-.061,y,z),rad*.86,black,24)
     B.ring((x-.061,y,z),X,rad*.76,.0017,.0018,dim,24)
     B.box((x-.062,y,z+rad*.614),(.0021,.0033,rad*.35),mint)
-def doorway(x,inner=1.29):
-    G=Parts()
-    for j,(dx,r,w,d,m) in enumerate([(.072,.345,.275,.49,black),(-.12,.272,.196,.174,porcelain),(-.231,.127,.125,.111,graphite),(-.281,.253,.032,.036,bright),(-.298,.035,.024,.027,cold)]):
-        G.ring((x+dx,0,inner+.05),X,inner+r,w,d,m,112)
-    for j in range(56):
-        a=tau*j/56
-        G.rod((x-.257,(inner+.2)*cos(a),inner+.05+(inner+.2)*sin(a)),(x-.217,(inner+.2)*cos(a),inner+.05+(inner+.2)*sin(a)),.0141,steel,8)
-    G.put('Bulkhead • collar',None,.004)
 def lightswitch(D,t):
-    for time,ratio in t:kv(D,'energy',ratio,1+time*fps)
-def concourse():
-    G=Parts();D=Parts();T=Parts()
-    for i in range(-2,17):
-        x=i*1.81
-        G.box((x,0,-.081),(1.796,4.48,.155),graphite)
-        G.box((x,0,3.37),(1.797,4.52,.227),black)
-        for side in [-1,1]:
-            k=side*1.97
-            G.box((x,k,1.633),(1.807,.371,3.36),graphite)
-            G.box((x,side*1.769,1.587),(1.734,.083,2.197),porcelain)
-            G.box((x,side*1.705,.272),(1.698,.198,.446),steel)
-            G.box((x,side*1.689,2.862),(1.716,.24,.337),chassis)
-            G.box((x,side*1.574,3.049),(1.767,.24,.497),porcelain,(side*.7,0,0))
-            G.box((x,side*1.487,.198),(1.777,.365,.076),black)
-            G.box((x,side*1.592,.137),(1.774,.057,.036),cold if i%3 else metal)
-            for j in range(3):
-                G.box((x,side*(.234+j*.509),-.027),(1.792,.499,.061),floor)
-            G.box((x,side*1.586,-.032),(1.792,.146,.08),bright)
-            G.box((x,side*1.009,3.244),(1.747,.802,.133),porcelain)
-            G.box((x,side*.497,3.216),(1.792,.173,.16),graphite)
-            G.box((x,side*.436,3.129),(1.67,.049,.026),cold if i%4!=2 else chassis)
-            G.box((x,side*.246,3.24),(1.751,.313,.182),steel)
-            for j in [-1,1]:
-                D.box((x+j*.626,side*1.715,1.614),(.006,.034,2.038),chassis)
-                for h in (.63,1.56,2.6):
-                    D.rod((x+j*.561,side*1.717,h),(x+j*.561,side*1.746,h),.013,graphite,8)
-            for j in range(25):
-                D.box((x+(j-12)*.053,k*.786,2.858),(.031,.052,.166),black,(0,-.31,0))
-            D.box((x-.774,side*1.678,1.651),(.159,.159,2.988),graphite)
-            D.box((x-.774,side*1.588,1.894),(.049,.024,1.636),lamp if i%3==0 else steel)
-            T.rod((x-.908,side*1.528,.916),(x+.908,side*1.528,.916),.027,bright,24)
-            T.rod((x,side*1.536,.92),(x,side*1.776,.92),.032,chassis,16)
-            T.box((x+.459,side*1.706,1.46),(.202,.073,.421),steel)
-            T.box((x+.459,side*1.656,1.516),(.162,.044,.236),panel)
-            for j in range(5):T.box((x+.459,side*1.627,1.61-.023*j),(.131,.014,.013),thin if j else warm)
-            if not i%4:
-                font('Sector',(x-.21,side*1.707,1.68),'%02d'%(i+12),.456,graphite,(pi/2,0,0 if side>0 else pi))
-                font('Wing',(x-.21,side*1.704,1.39),'S E C T O R    /    C R Y O',.065,graphite,(pi/2,0,0 if side>0 else pi))
-        if i%2==0:
-            light('Baffle',(x,0,3.065),(x-.3,0,0),ice,43.,1.94,'AREA',.824)
-            light('Side strips',(x,1.56,1.921),(x,-1.6,.73),aqua,18.,.36,'AREA',1.59)
-    for x in (6.45,15.53,24.53):doorway(x,1.28)
-    G.box((31,0,1.776),(.29,4.2,3.51),graphite)
-    G.put('Ceramic gallery',None,.012);D.put('Pressure rim',None,.0024);T.put('Lift interlocks',None,.0024)
-    label((30.81,0,1.515),'07',1.23,dim)
-    light('Amber hold',(25,0,2.46),(29,0,1.23),heat,286.,2.3)
-    camera(lambda t:((.2+17.09*t,-.36+.51*t,1.19+.48*t),(12+16*t,.23-.44*t,1.54),21.+3*t,-2.1+2.74*t),24)
+    for time,ratio in t:kv(D,'energy',ratio,1+(time-(3.06 if shot=='flash' else 0.))*fps)
 metal=steel
-if shot=='crossing':concourse()
-elif shot in ['helm','failure']:load('Bridge')
-else:load('Vault')
+if shot in ['helm','failure']:load('Bridge')
+else:
+    load('Transit')
+    load('Vault')
+    if shot=='crossing':concourse()

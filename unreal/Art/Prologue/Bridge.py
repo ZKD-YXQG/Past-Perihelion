@@ -101,21 +101,39 @@ for y in [-.53,.53]:
     G.rod((1.221,y,.974),(1.224,y,1.828),.024,bright)
     D.rod((1.171,y,.974),(1.179,y,1.811),.019,graphite)
 for j in range(6):joint(D,.921,(j-2.5)*.129,.931,.037)
-label((1.198,.013,1.706),'P P   /   0 7        •        G U I D A N C E        B U S',.034,mint)
-for i,nm in enumerate(['COLLISION RADAR','AUTOPILOT','DEFLECTOR']):
-    z=1.576-.163*i
-    label((1.195,.462,z),nm,.052,dim,None,False)
-    D.box((1.202,0,z-.067),(.002,.951,.003),thin)
-    ok=axis('Online',(1.19,-.294,z));err=axis('Lost',(1.191,-.294,z))
-    label((0,0,0),'NOMINAL',.051,keylit,ok);label((0,0,0),['NO ECHO','ATTITUDE LOST','OFFLINE'][i],.047,warm,err)
-    faultTime=1.14+i*2.547
-    if not damaged:
-        err.scale=(.00001,)*3
-        continue
-    for bit,rev in [(ok,False),(err,True)]:
-        for fr,val in [(1,1),(faultTime*24,1),(faultTime*24+1,0)]:
-            x=.00001 if bool(val)==rev else 1.
-            kv(bit,'scale',(x,)*3,fr)
+# Flush-mounted OLED, physical bezel and indicators on the independent backup bus.
+label((1.174,.44,1.67),'I N E R T I A L      /      0 7',.022,dim,None,False)
+label((1.174,-.322,1.67),'M A S T E R    C A U T I O N',.014,dim)
+for x in (-1,1):
+    for z in (-1,1):
+        D.rod((1.17,.515*x,1.40+z*.246),(1.199,.515*x,1.40+z*.246),.009,bright,16)
+        D.box((1.169,.515*x,1.40+z*.246),(.002,.012,.002),black,(x*.47,0.,0.))
+    G.box((1.185,0.,1.40+x*.219),(.037,1.09,.015),chassis)
+    G.box((1.185,x*.536,1.4),(.032,.016,.452),graphite)
+    Q.box((1.167,.0,1.4+x*.219),(.003,1.026,.0009),thin)
+for j in range(8):
+    D.box((1.17,.413-j*.116,1.148),(.049,.102,.039),black)
+    Q.box((1.144,.413-j*.116,1.146),(.004,.061,.002),thin if j%3 else dim)
+for j in range(3):
+    relay=material('Switch '+str(j),(1.,.192,.02),.21,.3,.01)
+    Q.box((1.177,-.201-.091*j,1.71),(.012,.069,.019),relay)
+    if damaged:fade(emiss(relay),lambda v:3.5*smooth((v*sec-[1.27,3.71,6.27][j])/.22)+.01,'default_value',128)
+# An animated texture in the scene: the camera, glass, aperture and light all
+# act on the actual display before compositing. Local playback starts at frame 1.
+instrument=material('Nav glass',(.002,.009,.014),.29,.151,2.34,.23)
+nodes,link=graph(instrument)
+source_file=cache/f'hud{fps}'/shot/'0001.jpg'
+if not source_file.exists():raise FileNotFoundError('Run Art/Prologue/Telemetry.py first')
+movie=loadtex(source_file)
+movie.source='SEQUENCE'
+plate=nodes('TexImage',{0:nodes('TexCoord').outputs['UV']},image=movie,extension='EXTEND')
+plate.image_user.frame_duration=N
+plate.image_user.frame_start=1
+plate.image_user.use_auto_refresh=True
+link(plate.outputs['Color'],instrument.node_tree.nodes.get('Principled BSDF').inputs['Emission Color'])
+glass=mesh('Forward avionics and telemeter',[(1.188,.529,1.612),(1.188,.529,1.188),(1.188,-.529,1.188),(1.188,-.529,1.612)],[(0,1,2,3)],[instrument])
+uv=glass.data.uv_layers.new(name='Display')
+for idx,pair in enumerate([(0,1),(0,0),(1,0),(1,1)]):uv.data[idx].uv=pair
 # Hollow manual orbit plot with luminous dotted designators.
 if not damaged:
     carrier=axis('Trajectory',(2.382,0,2.172))
@@ -129,10 +147,10 @@ fault=light('Caution gang',(1.071,0,1.793),(-1.5,0,.81),heat,.013,1.51,'AREA',.3
 if damaged:
     lightswitch(fault.data,[(0,1),(1.1,1),(1.21,99),(1.42,3),(3.71,4),(3.88,131),(4.01,12),(6.27,12),(6.5,147),(6.77,17),(9.933,12)])
     for t,g in [(0,4.6),(.63,4.5),(1.7,.7),(5.62,.67),(6.27,.19),(6.31,5.),(6.592,.1)]:
-        kv(emiss(cold),'default_value',g,1+24*t)
+        kv(emiss(cold),'default_value',g,1+fps*t)
 G.put('Station',None,.019);D.put('Trim',None,.00094);Q.put('Indicators',None,.00033)
 if damaged:
-    camera(lambda t:((-.098+.234*t,-.19+.354*t,1.316+.122*t),(1.21,.01,1.399),19.8+1.37*t,3-5*t),30,5.)
+    camera(lambda t:((-.199+.245*t,.363-.627*t,1.524-.136*t),(1.188,.108-.176*t,1.399),36.3-2.3*t,2.27-3.92*t),30,5.)
     s.view_settings.exposure=-.17
 else:
     camera(lambda t:((-5.91+4.83*t,.336-.493*t,2.32-.63*t),(2.51,.09-.211*t,1.4+.327*t),25+1.25*t,2.1-3.01*t),28,3.2)

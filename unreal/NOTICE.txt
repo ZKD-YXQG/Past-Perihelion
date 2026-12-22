@@ -1,4 +1,4 @@
-近日点之后 / Past Perihelion 0.0.4 · 余温
+近日点之后 / Past Perihelion 0.0.5 · 冷启动
 ZKD-YXQG 与项目贡献者  |  开发辅助 OpenAI GPT（Codex）
 https://github.com/ZKD-YXQG/Past-Perihelion
 
@@ -11,3 +11,8 @@ https://creativecommons.org/licenses/by/4.0/
 Past Perihelion uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
 Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
 Engine code is distributed only as an inseparable part of the game. To the extent permitted by law, all representations, warranties, conditions and liabilities related to the engine are disclaimed on behalf of Epic, its affiliates, licensors and suppliers.
+
+鸿蒙移植参考 panedioic 的 OHUnrealEngine（UE 5.8 OpenHarmony 分支）。
+OpenHarmony port based on OHUnrealEngine by panedioic.
+https://github.com/panedioic/OHUnrealEngine
+本项目提供自有适配代码和构建说明。上游引擎及第三方组件各自保留原有授权。

@@ -4,13 +4,23 @@
 
 ## 简体中文
 
-**[0.0.4 · 余温](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.4)**　[Windows x64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.4/PastPerihelion-0.0.4-Win64.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.4/PastPerihelion-0.0.4-Android-arm64-ASTC.apk) · [开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.4/PastPerihelion-0.0.4-Opening.mp4)
+**[0.0.5 · 冷启动](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.5)**　[Windows x64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.5/PastPerihelion-0.0.5-Win64.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.5/PastPerihelion-0.0.5-Android-arm64-ASTC.apk) · [鸿蒙 ARM64 未签名 HAP](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.5/PastPerihelion-0.0.5-HarmonyOS-arm64-unsigned.hap) · [开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.5/PastPerihelion-0.0.5-Opening.mp4)
 
 ![半埋在冰原上的 07 号星舰](unreal/Icefield.png)
 
-一颗陨石击穿了推进舱。星舰坠毁在气态巨星的冰封卫星上，三座休眠舱还有生命信号。你先叫醒谁？
+三座休眠舱仍有心跳，备用电池只能唤醒一个人。窗外的气态巨星慢慢转过，舱里只剩下你和舰载 AI。
 
-从倾斜的破口下到冰原，找回飞行记录器，再派检修机钻过动力舱的隔板。主电源恢复后，唤醒驾驶员、地质学家或机械师。第二章里，你们终于能面对面说话了。可走廊另一头，第三座休眠舱的透明罩上已经结了霜。
+先拉下烧坏的隔离开关，从抽屉里找出跨接线。三安的电流刚够带动循环泵和门锁。手指冻得发麻，可一接上加热器，保护开关就会跳闸。
+
+| 01 号配电台，手动接通应急电路 | 绞盘升起，第一次看见同伴 |
+| --- | --- |
+| ![将跨接线插入循环泵回路](unreal/ColdCircuit.png) | ![驾驶员站在变形的隔板另一侧](unreal/Hoist.png) |
+
+在冰原上找回记录器。机械师能把小车送到隔板背后，地质学家能听出哪一侧的冰更薄。回到观测台，有三份记录要救，电芯的余量却只够读一份。修好主供电后才能唤醒第二人，第二章修通走廊后才能见面。
+
+三分钟开场影片包含 17 个镜头，采用低分辨率渲染和光流补帧，按 60 fps 播放。快速运动可能有重影。含短暂强光和警报，按空格或点「跳过」可直接进入苏醒流程。
+
+**鸿蒙安装前需签名。** 感谢 [panedioic 的 OHUnrealEngine](https://github.com/panedioic/OHUnrealEngine) 提供平台支持。[移植步骤、工具源码与签名说明](harmony/Port.md)随本版公开。上游仓库需要 Epic 引擎源码访问权限。
 
 [操作与任务提示](unreal/试玩说明.txt) · [UE 5.8 工程](unreal/) · [鸿蒙适配与大陆提审准备](harmony/)
 
@@ -39,9 +49,13 @@ ZKD-YXQG 主导设定、玩法与美术方向。**OpenAI GPT（Codex）** 辅助
 
 ## English
 
-**[0.0.4 · Afterglow](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.4)** for Windows x64 and Android ARM64 includes a standalone [three-minute opening film](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.4/PastPerihelion-0.0.4-Opening.mp4). The game interface and dialogue are in Simplified Chinese.
+**[0.0.5 · Cold Start](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.5)** for Windows x64 and Android ARM64 includes a standalone [three-minute opening film](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.5/PastPerihelion-0.0.5-Opening.mp4). The game interface and dialogue are in Simplified Chinese.
 
 Climb out of a wreck on an icy moon, salvage a power cell and guide a maintenance rover through the frozen drive bay. Wake a second survivor to unlock drone reconnaissance, geological fieldwork or hydraulic repair. In Chapter 2 you meet your partner, synchronize two valves, retrieve a heat exchanger and decide whether the last watts go to seedlings or a long-range beacon. Development focuses on the [standalone Unreal Engine 5.8 project](unreal/).
+
+The opening runs at 60 fps using low-resolution renders and optical flow interpolation. Fast motion may show ghosting. The film includes flashes and alarms. Press Space to skip it.
+
+[Experimental unsigned HarmonyOS ARM64 HAP](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.5/PastPerihelion-0.0.5-HarmonyOS-arm64-unsigned.hap) · [Porting and signing guide in Chinese](harmony/Port.md). Sign the HAP for your own device before installation. Thanks to [panedioic](https://github.com/panedioic) for [OHUnrealEngine](https://github.com/panedioic/OHUnrealEngine), the Unreal Engine port used by this project. The upstream repository requires Unreal Engine source access.
 
 ### What you can try today
 

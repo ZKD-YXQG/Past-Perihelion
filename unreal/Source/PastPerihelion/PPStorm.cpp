@@ -108,7 +108,7 @@ void APPShip::Weather(FVector Center,float Delta){
         const FVector V=WindDir*(.82+Wind*Wind*6.)-FVector(0,0,1.35);
         const double Fade=(1.-FMath::SmoothStep(944.,1432.,D.Size()))*FMath::SmoothStep(42.,191.,D.Size());
         const double Bright=FMath::Clamp((Wind+.16-(j%17)*.042)*2.,0.,1.)*Fade;
-        const bool Protected=(P.Y>-730&&P.Y<2760&&P.X>-3380&&P.X<2630&&Inside(P))||
+        const bool Protected=(PPField::InTubeFootprint(P.X,P.Y)&&P.Z<APPShip::Height(P.X,P.Y)+342)||(P.Y>-730&&P.Y<2760&&P.X>-3380&&P.X<2630&&Inside(P))||
             (FMath::Abs(P.X+1110)<322&&P.Y>-9590&&P.Y<-9065&&P.Z<Height(-1110,-9420)+329);
         // Retain stable vertex indices when the storm thickens.
         Crystal.Quad(P,(Look^V).GetSafeNormal()*Radius,V*Radius,FColor(183,211,244,Protected?0:uint8(223*Bright)),1);
@@ -119,7 +119,7 @@ void APPShip::Weather(FVector Center,float Delta){
         double Y=Center.Y+Wrap(4.21*Seed.Y-Gust*(.16+.04*(j%4))-Center.Y,11300);
         const double D=FVector2D(X-Center.X,Y-Center.Y).Size();
         const double Fade=FMath::SmoothStep(319.,745.,D)*(1.-FMath::SmoothStep(3300.,5530.,D));
-        const bool OverDeck=(X>-1550 && X<3200 && Y>-1620 && Y<620) || (FMath::Abs(X+1110)<742 && FMath::Abs(Y+9420)<626);
+        const bool OverDeck=(FMath::Abs(X+12400)<652&&FMath::Abs(Y+12250)<1376)||(X>-1550 && X<3200 && Y>-1620 && Y<620) || (FMath::Abs(X+1110)<742 && FMath::Abs(Y+9420)<626);
         const double Density=OverDeck?0.:Fade*(.2+.8*Wind);
         const double Width=452.+159.*(j%5),Lift=63.+27*(j%4)+88*Wind;
         const FVector P(X,Y,Height(X,Y)+Lift*.42);

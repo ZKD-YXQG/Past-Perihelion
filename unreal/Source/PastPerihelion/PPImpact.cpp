@@ -1,4 +1,5 @@
 #include "PPShip.h"
+#include "ColdCinema.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
 #include "MediaSoundComponent.h"
@@ -9,6 +10,8 @@
 #include "Components/AudioComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "HAL/FileManager.h"
 #include "Engine/StaticMesh.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -241,11 +244,25 @@ void APPShip::Shot(float T,UCameraComponent* Lens){
     FilmTime=T;
 }
 bool APPPilot::StartFilm(){
+#if defined(PLATFORM_OHOS) && PLATFORM_OHOS
+    NativeReel=PPFilm::Begin();
+    if(NativeReel){
+        BufferSeconds=0;bHadFrame=false;
+        UE_LOG(LogTemp,Display,TEXT("PP_CINEMA Request %d"),NativeReel);
+        return true;
+    }
+    return false;
+#else
 #if WITH_EDITOR
     if(FParse::Param(FCommandLine::Get(),TEXT("RecordDescent"))||FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))||
        FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))||FParse::Param(FCommandLine::Get(),TEXT("ShortFlight")))return false;
 #endif
-    const FString File=FPaths::ProjectContentDir()/TEXT("Movies/Vigil.mp4");
+    FString File=FPaths::ProjectContentDir()/TEXT("Movies/Vigil.mp4");
+#if WITH_EDITOR
+    // Leave the published cut untouched. Only a completed print can replace it.
+    const FString Master=FPaths::ProjectSavedDir()/TEXT("Cinema/Afterglow-3840x1608-60p.mp4");
+    if(IFileManager::Get().FileExists(*Master))File=Master;
+#endif
     Projection=NewObject<UMediaPlayer>(this);
     Projection->PlayOnOpen=true;Projection->SetLooping(false);
     Picture=NewObject<UMediaTexture>(this);
@@ -257,13 +274,22 @@ bool APPPilot::StartFilm(){
     BufferSeconds=0;bHadFrame=false;
     if(Projection->OpenFile(File))return true;
     CloseFilm();return false;
+#endif
 }
 void APPPilot::PauseFilm(bool HoldFrame){
+#if defined(PLATFORM_OHOS) && PLATFORM_OHOS
+    if(NativeReel)PPFilm::Hold(NativeReel,HoldFrame);
+#endif
     if(!Projection)return;
     if(HoldFrame){Projection->PlayOnOpen=false;Projection->Pause();}
     else{Projection->PlayOnOpen=true;Projection->Play();}
 }
 void APPPilot::CloseFilm(){
+#if defined(PLATFORM_OHOS) && PLATFORM_OHOS
+    PPFilm::Close(NativeReel);NativeReel=0;
+#endif
+    if(auto* Port=CinemaViewport.Get())Port->bDisableWorldRendering=false;
+    CinemaViewport.Reset();
     if(Soundtrack){Soundtrack->Stop();Soundtrack->SetMediaPlayer(nullptr);Soundtrack->DestroyComponent();Soundtrack=nullptr;}
     if(Picture){Picture->SetMediaPlayer(nullptr);Picture=nullptr;}
     if(Projection){Projection->Close();Projection=nullptr;}
@@ -273,6 +299,27 @@ void APPPilot::StartSimulation(){
     Camera->SetAbsolute(true,true,false);Ship()->Shot(0,Camera);
 }
 void APPPilot::Cut(float Delta){
+#if defined(PLATFORM_OHOS) && PLATFORM_OHOS
+    if(NativeReel){
+        const int Response=PPFilm::Event(NativeReel);
+        if(Response==2){UE_LOG(LogTemp,Display,TEXT("PP_CINEMA Complete"));FinishCut();return;}
+        if(Response==1){
+            if(!bHadFrame){
+                UE_LOG(LogTemp,Display,TEXT("PP_CINEMA Playing"));
+                if(auto* Port=GetWorld()->GetGameViewport();Port&&!Port->bDisableWorldRendering){
+                    CinemaViewport=Port;Port->bDisableWorldRendering=true;
+                }
+                bHadFrame=true;
+            }
+            Elapsed+=Delta;return;
+        }
+        BufferSeconds+=Delta;
+        if(Response!=3 && BufferSeconds<12.f)return;
+        UE_LOG(LogTemp,Warning,TEXT("PP_CINEMA Playback error, switching to realtime"));
+        if(bHadFrame&&Elapsed>12.f){FinishCut();return;}
+        CloseFilm();StartSimulation();return;
+    }
+#endif
     if(Projection){
         float Time=float(Projection->GetTime().GetTotalSeconds());
         const float End=float(Projection->GetDuration().GetTotalSeconds());
@@ -281,6 +328,12 @@ void APPPilot::Cut(float Delta){
         }
         if(!Projection->HasError()&&Picture&&Picture->GetWidth()>=240&&Time>Elapsed+.002f){
             if(!bHadFrame){
+                // Leave the HUD, pause input and media clock live. The full scene
+                // is hidden behind this opaque frame and costs GPU time at 60 Hz.
+                if(auto* Port=GetWorld()->GetGameViewport();Port&&!Port->bDisableWorldRendering){
+                    CinemaViewport=Port;
+                    Port->bDisableWorldRendering=true;
+                }
                 UE_LOG(LogTemp,Display,TEXT("VIGIL_MOVIE size=%dx%d seconds=%.2f audio=%d player=%s"),Picture->GetWidth(),Picture->GetHeight(),End,Projection->GetNumTracks(EMediaPlayerTrack::Audio),*Projection->GetPlayerName().ToString());
             }
             bHadFrame=true;BufferSeconds=0;Elapsed=Time;

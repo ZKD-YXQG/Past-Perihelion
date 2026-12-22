@@ -11,8 +11,9 @@
 
 namespace {
 FString SlotName(int32 Index){
-    const TCHAR* Prefix=TEXT("PerihelionVigil004");
+    const TCHAR* Prefix=TEXT("PerihelionColdStart");
 #if WITH_EDITOR
+    if(FParse::Param(FCommandLine::Get(),TEXT("BenchRecord")))Prefix=TEXT("PPColdQA");
     if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck")))Prefix=TEXT("VigilQA004");
     if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck")))Prefix=TEXT("VigilWalkQA");
     if(FParse::Param(FCommandLine::Get(),TEXT("VigilRecord")))Prefix=TEXT("VigilRecordQA");
@@ -29,18 +30,20 @@ UPPLogbook* ReadRecord(int32 Index){
         else
 #endif
         {
-            if(!Slot.StartsWith(TEXT("PerihelionVigil004")))return nullptr;
-            Slot=FString::Printf(TEXT("PerihelionRift003_%d"),Index);
+            if(!Slot.StartsWith(TEXT("PerihelionColdStart")))return nullptr;
+            Slot=FString::Printf(TEXT("PerihelionVigil004_%d"),Index);
+            if(!UGameplayStatics::DoesSaveGameExist(Slot,0))Slot=FString::Printf(TEXT("PerihelionRift003_%d"),Index);
         }
         if(!UGameplayStatics::DoesSaveGameExist(Slot,0))return nullptr;
     }
     auto* R=Cast<UPPLogbook>(UGameplayStatics::LoadGameFromSlot(Slot,0));
-    if(!R || (R->Schema!=4&&R->Schema!=5)||!R->Trail.Validate() || R->Hero<1||R->Hero>2||R->Stage<0||R->Stage>3||R->Crew<0||R->Crew>3||
+    if(!R || (R->Schema<4||R->Schema>6)||!R->Trail.Validate() || R->Hero<1||R->Hero>2||R->Stage<0||R->Stage>3||R->Crew<0||R->Crew>3||
         R->Progress<0||R->Progress>(R->Schema==4?7:19)||R->Allocation<0||R->Allocation>2||
         R->MedicalPins<0||R->MedicalPins>3||R->ReturnPath.Num()>4096||
         !FMath::IsFinite(R->FieldJob)||R->FieldJob<0||R->FieldJob>9||
         R->PartnerLocal.ContainsNaN()||R->PartnerLocal.Size2D()>38400||FMath::Abs(R->PartnerLocal.Z)>16500||bool(R->Progress)!=bool(R->Crew)||R->Position.ContainsNaN()||R->Aim.ContainsNaN()||
         R->Position.Size2D()>36600 || FMath::Abs(R->Position.Z)>14500)return nullptr;
+    if(R->Schema==6 && ((R->Stage>0)!=(R->Trail.Aux==3) || (R->Stage>=2 && R->Trail.Pressure!=PPCold::Target)))return nullptr;
     for(const FVector& Q:R->ReturnPath)if(Q.ContainsNaN()||Q.Size2D()>39000||FMath::Abs(Q.Z)>16500)return nullptr;
     return R;
 }
@@ -77,6 +80,7 @@ void APPPilot::BeginSession(){
     if(!Option.IsEmpty()){
         if(auto* R=ReadRecord(FCString::Atoi(*Option))){
             Wake=EWake(R->Hero);Intro=6;Camera->SetFieldOfView(86);Ship()->Restore(R);
+            SelectedLog=R->Trail.History?4:INDEX_NONE;
             SetActorLocation(Ship()->GetActorLocation()+R->Position,false,nullptr,ETeleportType::TeleportPhysics);
             GetCharacterMovement()->StopMovementImmediately();Controller->SetControlRotation(R->Aim);
             if(R->Progress==1)RadioDelay=.45f;
@@ -99,16 +103,17 @@ void APPPilot::Cursor(bool Show){
     }else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
 }
 void APPPilot::Menu(EPanel Next){
-    ReleaseUse();bSprint=false;Focus=0;Feedback.Reset();Buttons.Reset();
+    ReleaseUse();bSprint=false;Focus=0;Feedback.Reset();Buttons.Reset();Hardware.Reset();
     if(Next==EPanel::Confirm)Previous=Panel;
     Panel=Next;
     PauseFilm(HasMenu());
     if(Next==EPanel::Read||Next==EPanel::Write||Next==EPanel::Title)RefreshSlots();
-    UGameplayStatics::SetGamePaused(this,HasMenu() && Wake!=EWake::Waiting);
+    UGameplayStatics::SetGamePaused(this,HasMenu() && Next!=EPanel::Service && Wake!=EWake::Waiting);
     Cursor(HasMenu()||Selecting()||Wake==EWake::Waiting);
     for(int32& Finger:Fingers)Finger=0;
 }
 void APPPilot::Back(){
+    if(Panel==EPanel::Service){LeavingBench=true;return;}
     if(Panel==EPanel::Pulse||Panel==EPanel::Switchboard||Panel==EPanel::Tuner || Panel==EPanel::Grid || Panel==EPanel::Shelter || Panel==EPanel::Chart || Panel==EPanel::Coolant){Menu(EPanel::None);return;}
     if(Panel==EPanel::Title){Pending=5;Menu(EPanel::Confirm);}
     else if(Panel==EPanel::Confirm)Menu(Previous);
@@ -116,8 +121,8 @@ void APPPilot::Back(){
     else if(Panel==EPanel::None)Menu(Wake==EWake::Waiting?EPanel::Title:EPanel::Pause);
     else Menu(Wake==EWake::Waiting?EPanel::Title:EPanel::Pause);
 }
-void APPPilot::LeftKey(){if(Panel==EPanel::Coolant&&Buttons.Num())Focus=(Focus+Buttons.Num()-1)%Buttons.Num();}
-void APPPilot::RightKey(){if(Panel==EPanel::Coolant&&Buttons.Num())Focus=(Focus+1)%Buttons.Num();}
+void APPPilot::LeftKey(){if((Panel==EPanel::Coolant||Panel==EPanel::Service)&&Buttons.Num())Focus=(Focus+Buttons.Num()-1)%Buttons.Num();}
+void APPPilot::RightKey(){if((Panel==EPanel::Coolant||Panel==EPanel::Service)&&Buttons.Num())Focus=(Focus+1)%Buttons.Num();}
 void APPPilot::Up(){
     if(Panel==EPanel::Coolant&&Focus>=4){Focus=Focus>=12?9:Focus-4;return;}
     if(Buttons.Num())Focus=(Focus+Buttons.Num()-1)%Buttons.Num();
@@ -128,12 +133,11 @@ void APPPilot::Down(){
 }
 void APPPilot::Enter(){if(Buttons.IsValidIndex(Focus))Activate(Buttons[Focus].Id);}
 void APPPilot::PickButton(FVector2D At){
-    for(int i=0;i<Buttons.Num();i++)if(Buttons[i].Rect.IsInside(At)){
-        const int Id=Buttons[i].Id;Activate(Id);return;
-    }
+    for(const auto& B:Buttons)if(B.Rect.IsInside(At)){Activate(B.Id);return;}
+    if(CanAdjust())for(const auto& H:Hardware)if(H.Rect.IsInside(At)){Activate(H.Id);return;}
 }
 void APPPilot::Click(){
-#if !PLATFORM_ANDROID
+#if !PLATFORM_ANDROID && !(defined(PLATFORM_OHOS) && PLATFORM_OHOS)
     auto* PC=Cast<APlayerController>(Controller);float X,Y;
     if(PC && PC->bShowMouseCursor && PC->GetMousePosition(X,Y))PickButton(FVector2D(X,Y));
 #endif
@@ -143,6 +147,7 @@ void APPPilot::Tap(ETouchIndex::Type Finger,FVector Point){
     if(HasMenu() || Selecting() || Wake==EWake::Waiting)PickButton(FVector2D(Point.X,Point.Y));
 }
 void APPPilot::Activate(int32 Id){
+    if(Panel==EPanel::Service){if(Id==0)Back();else if(Id>=120&&Id<124)BenchKey(Id-119);return;}
     if(Id>=102 && Id<=108){WardButton(Id);return;}
     if(Id>=50 && Id<90){ExpeditionButton(Id);return;}
     if(Id==90||Id==91){Number(Id-89);return;}

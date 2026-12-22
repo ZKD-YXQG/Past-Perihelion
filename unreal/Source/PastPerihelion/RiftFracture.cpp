@@ -8,7 +8,7 @@
 
 void APPShip::ShardHit(UPrimitiveComponent* HitPart,AActor* Other,UPrimitiveComponent* OtherPart,FVector Impulse,const FHitResult& Contact){
     const float Time=GetWorld()->GetTimeSeconds();
-    if((!Seal.Fired&&!ValveIce.Fired) || Time<NextShard || !HitPart || !OtherPart || OtherPart->IsSimulatingPhysics())return;
+    if((!Seal.Fired&&!ValveIce.Fired&&!FrostLock.Fired) || Time<NextShard || !HitPart || !OtherPart || OtherPart->IsSimulatingPhysics())return;
     const float Speed=Impulse.Size()/FMath::Max(1.f,HitPart->GetMass());
     if(Speed<127.f)return;
     auto* PC=GetWorld()->GetFirstPlayerController();
@@ -125,10 +125,10 @@ void FRiftBreak::Solar(APPShip& Ship,const FTransform& Frame){
         M->SetCollisionResponseToChannel(ECC_Camera,ECR_Ignore);
         M->SetGenerateOverlapEvents(false);
         TArray<FVector> Prism;
-        for(double X:{-817.,817.})for(double Y:{-654.,654.})for(double Z:{-51.,51.})Prism.Add(FVector(X,Y,Z));
+        for(double X:{-817.,817.})for(double Y:{-654.,654.})for(double Z:{-76.,128.})Prism.Add(FVector(X+.4978*Y,Y,Z));
         M->AddCollisionConvexMesh(Prism);
         FCell& C=Cells.AddDefaulted_GetRef();
-        C.Mesh=M;C.Offset=FVector(1850*lane,-j*1355.9,0.);
+        C.Mesh=M;C.Offset=FVector(1850*lane-675*j,-j*1355.9,0.);
         C.Mass=1858.f+lane*107.f;C.Yield=.68f+j*.038f;
     }
     Move(Frame);

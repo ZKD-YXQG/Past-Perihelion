@@ -180,11 +180,9 @@ def refit(parent,F,live=True,sails=True):
     if sails:
         for i in range(3):
             for j in range(i+1,8):
-                x=-149.2+i*18.5;y=-42.6-j*13.2;z=22.7+j*3.10
-                lit.box((x,y,z),(16.7,13.25,1.08),F[11],(-.232,0,0))
-                for k in (-1,1):lit.box((x+k*8.27,y,z),(.74,14,1.73),F[1],(-.232,0,0))
-                for t in range(-2,3):lit.box((x,y-t*2.42,z+t*.57),(15.9,.12,1.53),F[8],(-.232,0,0))
-        lit.put('Radiator panels • port',parent,.028,2)
+                leaf=leaf_model(parent,F)
+                leaf.location=leaf_origin(i,j)
+                leaf.rotation_euler=(-.232,0,0)
     # Narrow dish feed on a double gimbal. Repeated runs are routed beneath it.
     tube=Parts()
     for k in range(13):
@@ -249,3 +247,11 @@ def planet(p,r,tilt=.18,power=1.):
     wire(glow.outputs[0],bs.inputs['Emission Strength'])
     o=sphere('Aegir',p,r,m,None,256);o.rotation_euler=(tilt,.21,1.28)
     return o
+
+def leaf_origin(lane,index):
+    return V((-149.2+lane*18.5-6.75*index,-42.6-index*13.2,22.7+index*3.10))
+def leaf_model(parent,F):
+    f=root/'Content/Geometry/SiteSail.meshbin'
+    data=np.fromfile(f,dtype=[('slot','<u4'),('xyz','<f4',(3,3))])
+    verts=np.ascontiguousarray(data['xyz'][:,::-1,:].reshape(-1,3)*.01)
+    return mesh('Duplex radiator',verts,np.arange(len(verts)).reshape(-1,3),F,data['slot'].copy().astype(np.int32),parent)

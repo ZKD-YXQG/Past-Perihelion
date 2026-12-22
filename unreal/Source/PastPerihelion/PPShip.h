@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "RepairLoop.h"
+#include "ColdCircuit.h"
 #include "GameFramework/SaveGame.h"
 #include "RiftFracture.h"
 #include "PPShip.generated.h"
@@ -11,6 +12,13 @@
 USTRUCT()
 struct FTraverse {
     GENERATED_BODY()
+    // 0 tripped, 1 isolated, 2 jumper kit in hand, 3 reserve latched.
+    UPROPERTY() int32 Aux=0;
+    UPROPERTY() int32 Links=0;
+    UPROPERTY() int32 Pressure=86;
+    UPROPERTY() int32 History=0;
+    // 0 untouched, 1/2 surveyed fracture faces, 3 lifted, 4 carrier recovered.
+    UPROPERTY() int32 Carrier=0;
     UPROPERTY() bool Suit=false;
     UPROPERTY() bool Uplink=false;
     UPROPERTY() bool Cell=false;
@@ -65,7 +73,7 @@ struct FTraverse {
         return Sum;
     }
     bool Validate()const{
-        return Drive>=0 && Drive<=5 && Pipes>=0 && Pipes<0x1000000 && Shunt>=0 && Shunt<=2 && Records>=0 && Records<16 && Grid>=0 && Grid<32 &&
+        return Carrier>=0 && Carrier<=4 && PPCold::Valid(Aux,Links,Pressure,History) && Drive>=0 && Drive<=5 && Pipes>=0 && Pipes<0x1000000 && Shunt>=0 && Shunt<=2 && Records>=0 && Records<16 && Grid>=0 && Grid<32 &&
             Phase.GetMin()>=0 && Phase.GetMax()<4 && FMath::IsFinite(Heat) && Heat>=0 && Heat<=100;
     }
 };
@@ -74,7 +82,7 @@ UCLASS()
 class UPPLogbook : public USaveGame {
     GENERATED_BODY()
 public:
-    UPROPERTY() int32 Schema=5;
+    UPROPERTY() int32 Schema=6;
     UPROPERTY() int32 Allocation=0;
     UPROPERTY() int32 MedicalPins=0;
     UPROPERTY() bool WaitHere=false;
@@ -172,6 +180,22 @@ public:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ThermalNodes;
     void BuildWard();
     void BuildRescue();
+    static FTransform TubeFrame();
+    static FVector AtTube(FVector Offset){return TubeFrame().TransformPosition(Offset);}
+    static FVector InTube(FVector Point){return TubeFrame().InverseTransformPosition(Point);}
+    void BuildSalvage();
+    void SetLift(float Value);
+    void RestoreSalvage();
+    void TickSalvage(float Dt);
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> SalvageLift;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> CarrierCase;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> LiftBlock;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> TubeMarker;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> SurveyPins;
+    UPROPERTY() TObjectPtr<UPointLightComponent> TubePower;
+    FRiftBreak FrostLock;
+    float LiftTravel=0;
+    float PickupTime=0;
     void WatchTick(float Delta);
     float WardLift=0;
     FVector Rendezvous()const;
@@ -186,6 +210,14 @@ public:
     void SetMission(int32 Value);
     void Restore(const UPPLogbook* Record);
     void BuildPassage();
+    void PassageDrive();
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> EastPort;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> EastStarboard;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Hoist;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fold;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> BreakerGlove;
+    void WorkHand(float Amount,float Handle);
+    void WheelHand(float Amount,float Reading);
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Gate;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Bulkhead;
     UPROPERTY() TObjectPtr<USceneComponent> Guest;
@@ -205,6 +237,33 @@ public:
     int32 Jam=0;
     FRiftBreak Seal,Armor,ShelfIce,ValveIce,ShearedWing;
     void BuildGallery();
+    void BuildColdStore();
+    void RestoreColdStore();
+    void DrawTray(float Fraction);
+    void MoveCell(float Fraction);
+    void PoseBreaker(float Fraction);
+    void Dial(float Reading);
+    void Wire(int32 Index,float Travel,float Grip=0.f);
+    void DressBus();
+    void DoorTrack(float Amount);
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Breaker;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Glove;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Tray;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Loom;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Needle;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wheel;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Primary;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> LeftLeaf;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> RightLeaf;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Jacks;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Leads;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> TestLights;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> SpareLight;
+    UPROPERTY() TObjectPtr<UPointLightComponent> BenchLamp;
+    UPROPERTY() TObjectPtr<UPointLightComponent> VentLamp;
+    float ValveTurn=0,TrayOpen=0;
+    void ValvePose(float T);
+    void UpdateColdStore(float Dt);
     void GalleryTick(float Delta);
     static bool InGallery(FVector P){
         return P.Z>-80&&P.Z<535&&((P.X>655&&P.X<941&&P.Y>315&&P.Y<1450)||
@@ -326,6 +385,9 @@ public:
     void FourthKey(){Number(4);}
     void FifthKey(){Number(5);}
     int32 RecordNear()const;
+    int32 SalvageAction()const;
+    void SalvageUse(int32 Id);
+    void SalvageGuide(FString& Task,FVector& Goal,FString& Detail)const;
     int32 SelectedLog=-1;
     bool bSprint=false;
     void Run(){if(!HasMenu())bSprint=true;}
@@ -340,24 +402,27 @@ public:
     UPROPERTY() TObjectPtr<class UMediaPlayer> Projection;
     UPROPERTY() TObjectPtr<class UMediaTexture> Picture;
     UPROPERTY() TObjectPtr<class UMediaSoundComponent> Soundtrack;
+    int NativeReel=0;
     bool StartFilm();
     void CloseFilm();
     void PauseFilm(bool HoldFrame);
     void StartSimulation();
     float BufferSeconds=0;
     bool bHadFrame=false;
+    TWeakObjectPtr<class UGameViewportClient> CinemaViewport;
     float Elapsed=0;
     void Cut(float Delta);
     void FinishCut();
     UPROPERTY() TArray<TObjectPtr<class UAudioComponent>> CutAudio;
     bool OnRadio()const{return RadioDelay<=0;}
-    enum class EPanel : uint8 { None,Title,Pause,Graphics,Write,Read,Confirm,Tuner,Grid,Shelter,Chart,Coolant,Pulse,Switchboard };
+    enum class EPanel : uint8 { None,Title,Pause,Graphics,Write,Read,Confirm,Tuner,Grid,Shelter,Chart,Coolant,Pulse,Switchboard,Service };
     EPanel Panel=EPanel::Title,Previous=EPanel::Title;
     int32 Focus=0,Pending=0;
     FString Feedback;
     FString Slots[4];
     struct FButton {FBox2D Rect;int32 Id;};
     TArray<FButton> Buttons;
+    TArray<FButton> Hardware;
     void Menu(EPanel Next);
     void Back();
     void Up();
@@ -387,6 +452,16 @@ public:
     void Touch();
     void PartnerOrder();
     void PartnerStep(FVector Where,bool Outside,float Speed);
+    // Service is a live close-up. Avoid game pause so the hardware can move.
+    int32 Workstation=0,ToolKey=0;
+    bool LeavingBench=false;
+    float Lean=0,ToolTime=0,ToolDuration=0,OldFov=86;
+    FTransform ReturnView;
+    void Inspect(int32 Which);
+    void BenchStep(float Delta);
+    void BenchKey(int32 Key);
+    void FinishWork();
+    bool CanAdjust()const{return Panel==EPanel::Service && Lean>=1.f && !ToolKey && !LeavingBench;}
     void WatchAction(int32 Id);
     int32 WatchPrompt() const;
     void WatchObjective(FString& Task,FVector& Goal,FString& Detail)const;

@@ -73,7 +73,7 @@ void APPShip::BuildWard(){
 }
 void APPShip::BuildRescue(){
     using namespace PPField;
-    for(int i=Kit;i<Count;++i){
+    for(int i=Kit;i<Salvage;++i){
         const auto P=Station(i);
         const bool Tube=i>=DriveHead;
         auto* Section=MountModel(this,Tube?TEXT("SiteBore"):i>=Mech?TEXT("SiteResearch"):TEXT("SiteManifold"));

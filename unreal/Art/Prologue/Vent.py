@@ -75,7 +75,7 @@ def bloom(name,center,radius,mat,start,span,drift,parent=None):
     o=sphere(name,center,1.,mat,parent,32)
     # Reserve a finite voxel extent at zero fuel flow to keep the BVH well-conditioned.
     for u in [0.,.19,.39,.68,1.]:
-        f=1+(start+span*u)*24
+        f=1+(start+span*u)*fps
         pos(o,V(center)+V(drift)*u,f)
         kv(o,'scale',V(radius)*max(.003,(1.-(1.-u)**4)*(1.-smooth((u-.33)/.67))**.51),f)
     return o
@@ -92,8 +92,8 @@ def bright_spray(center,velocity,at,parent=None,n=261,spread=1.):
         q=Parts();q.rod((0,0,0),v.normalized()*w*rng.uniform(1.,15.),w,o if i%3 else m,5)
         c=q.put('Interconnect spark',parent)
         for t,r in [(0,.00001),(.03,1.),(.6,.8),(1,.00001)]:
-            pos(c,p+v*t*dur,1+(birth+t*dur)*24)
-            kv(c,'scale',(r,)*3,1+(birth+t*dur)*24)
+            pos(c,p+v*t*dur,1+(birth+t*dur)*fps)
+            kv(c,'scale',(r,)*3,1+(birth+t*dur)*fps)
 def cellclip(poly,c,n):
     out=[]
     for u,v in zip(poly,poly[1:]+poly[:1]):
@@ -115,7 +115,7 @@ def splitpanel(parent,point,paint,secs):
         fs=[tuple(range(k)),tuple(reversed(range(k,2*k)))]+side
         c=mesh('Spall %03d'%i,pts,fs,[paint[0] if p.y<6.51 else paint[2],paint[8]],[0,0]+[1]*k,parent)
         # Shattered ceramic has sharp cut edges.
-        t=secs+.86*p.length/23.+rng.uniform(0.,.19)-.04;f=1+24*t
+        t=secs+.86*p.length/23.+rng.uniform(0.,.19)-.04;f=1+fps*t
         origin=V(point)+V((p.x,0,p.y))
         dt=sec-t
         v=V((p.x*.71+rng.gauss(0,5.7)-8.01,-rng.uniform(4.7,35.2),p.y*.65+rng.gauss(0,5.6)))
@@ -126,13 +126,8 @@ def splitpanel(parent,point,paint,secs):
 def spill_sails(parent,F,at):
     for i in range(3):
         for j in range(i+1,8):
-            x=-149.2+i*18.5;y=-42.6-j*13.2;z=22.7+j*3.10
-            b=Parts()
-            b.box((0,0,0),(16.7,13.25,1.08),F[11])
-            for k in (-1,1):b.box((k*8.27,0,0),(.74,14,1.73),F[1])
-            for h in range(-2,3):b.box((0,h*2.42,0),(15.9,.12,1.53),F[8])
-            c=b.put('Radiator fracture',parent,.046,2)
+            c=leaf_model(parent,F)
             t=at+(7-j)*.108+(2-i)*.241
-            a=V((x,y,z));v=V((rng.uniform(-19,-3.),rng.uniform(-21,-8.),rng.uniform(2.8,11.5)))
-            pos(c,a,1+24*t);pos(c,a+v*(sec-t),N)
-            kv(c,'rotation_euler',(-.232,0,0),1+24*t);kv(c,'rotation_euler',(rng.uniform(-2,2),rng.uniform(-1.8,1.8),rng.uniform(-3,3)),N)
+            a=leaf_origin(i,j);v=V((rng.uniform(-19,-3.),rng.uniform(-21,-8.),rng.uniform(2.8,11.5)))
+            pos(c,a,1+fps*t);pos(c,a+v*(sec-t),N)
+            kv(c,'rotation_euler',(-.232,0,0),1+fps*t);kv(c,'rotation_euler',(rng.uniform(-2,2),rng.uniform(-1.8,1.8),rng.uniform(-3,3)),N)

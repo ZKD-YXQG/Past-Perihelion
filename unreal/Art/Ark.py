@@ -149,28 +149,25 @@ for x in (-8020,-4380,3810,9970):
         for j in (-1,1):
             box((x+j*231,4210*cos(a),3835*sin(a)),(105,74,248),8,18,(a,0,0))
         if i%4==2:box((x,4210*cos(a),3835*sin(a)),(114,42,174),10)
-# Long radiator fins with interlaced framework; damaged left wing in the wreck.
+exec(compile((out/'Art/HeatExchange.py').read_bytes(),'HeatExchange','exec'))
 for side in (-1,1):
     for lane in range(3):
-        name='04 solar collectors'
         x=-14920+1850*lane
-        stage='flight' if side==-1 else 'common'
+        stage='flight' if side<0 else 'common'
         for j in range(8):
-            name="04 outboard" if side<0 and j>lane else "04 solar collectors"
-            y=side*(4260+j*1320);z=2270+j*310
-            box((x,y,z),(1670,1325,108),11,23,(side*.232,0,0))
-            for q in range(5):
-                box((x,y+side*(q-2)*242,z+(q-2)*57),(1590,10,153),8)
-            for k in (-1,1):box((x+k*827,y,z),(74,1400,173),1,32,(side*.232,0,0))
+            name='04 outboard' if side<0 and j>lane else '04 radiator cassettes'
+            exchanger((x-675*j,side*(4260+j*1320),2270+j*310),side)
         if side<0:
-            stage='wreck'
-            for j in range(1+lane):
-                y=-4160-j*1213;z=2190+j*248
-                box((x,y,z),(1650,1375,146),6,24,(-.23+.072*j,.06*lane,0))
-                for k in (-1,1):beam((x+k*770,y+640,z-220),(x+k*770,y-750,z+132),65,114,3)
-        stage='common'
-        name="04 collectors root"
-        beam((x,side*844,1122),(x,side*4010,2240),560,430,2,97)
+            stage='wreck';name='04 folded vanes'
+            for j in range(lane+1):
+                exchanger((x-675*j,-4210-j*1250,2190+j*252),side,.232-.056*j,.044*lane,True)
+        stage='common';name='04 heat pipe truss'
+        beam((x,side*844,1122),(x+306,side*3760,2167),395,323,2,73)
+        for k in (-1,1):
+            beam((x+610*k,side*1880,1120),(x+230,side*3660,2080),104,147,8,22)
+            pipe((x+k*133,side*1403,1520),(x+337+k*92,side*3610,2176),51,3 if k<0 else 1)
+        for n in range(6):
+            box((x+219,side*(2660+n*125),1900+n*45),(440,76,272),1 if n%3 else 3,23,(side*.34,0,0))
 # Service trunk, inboard reserve tanks and exposed plumbing.
 name='05 transfer piping'
 for s in (-1,1):

@@ -27,3 +27,5 @@ Generated/
 Signing/
 DevEcoProject/
 dist/
+__pycache__/
+*.pyc

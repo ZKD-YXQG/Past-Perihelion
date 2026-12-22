@@ -8,7 +8,7 @@
 void APPShip::BuildPods(){
     const FLinearColor Colors[]={{.27f,.38f,.46f},{3.4f,4.3f,4.9f},{.028f,.23f,.34f},{5.f,1.35f,.22f},{.17f,3.7f,4.1f}};
     struct FPanel { TArray<FVector> V,N; TArray<FVector2D> UV; TArray<int32> I; };
-    for(bool Terminal:{false,true}){
+    for(bool Terminal:{false}){
         TArray<uint8> Bytes;
         const FString Name=Terminal?TEXT("Terminal"):TEXT("Pod");
         const FString File=FPaths::ProjectContentDir()/TEXT("Geometry")/(Name+TEXT(".meshbin"));

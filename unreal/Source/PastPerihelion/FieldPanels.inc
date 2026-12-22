@@ -91,7 +91,7 @@
             Rect(U.X-D,U.Y-D,2*D,2*D,Done?Muted:C);
             if(i==Active)Ring(A+U.X*K,B+U.Y*K,12*K,1,Amber);
             const TCHAR* Sites[]={TEXT("中继"),TEXT("记录器"),TEXT("电芯"),TEXT("营地"),TEXT("14 号箱"),TEXT("断桅")};
-            const FString Name=Journal?FString::Printf(TEXT("%c"),TCHAR('A'+i-PPField::LogA)):i<0?FString(TEXT("破口")):i<6?FString(Sites[i]):i==PPField::Kit?FString(TEXT("后备箱")):i==PPField::Feed?FString(TEXT("上游阀")):i==PPField::Valve?FString(TEXT("下游阀")):i>=PPField::DriveHead?FString(TEXT("取芯")):FString(TEXT("协作"));
+            const FString Name=Journal?FString::Printf(TEXT("%c"),TCHAR('A'+i-PPField::LogA)):i<0?FString(TEXT("破口")):i<6?FString(Sites[i]):i==PPField::Salvage?FString(TEXT("07 断廊")):i==PPField::Kit?FString(TEXT("后备箱")):i==PPField::Feed?FString(TEXT("上游阀")):i==PPField::Valve?FString(TEXT("下游阀")):i>=PPField::DriveHead?FString(TEXT("取芯")):FString(TEXT("协作"));
             if(U.X<570)Label(U.X+8,U.Y-9,Name,Done?Muted:C,.77f);
         }
         if(Ship->Partner && Ship->Mission>=7){
@@ -113,7 +113,8 @@
         Label(663,167,Detail,Muted,.91f);
         if(!Ship->bOutside)Goal=Ship->Deck(Goal);
         Label(663,206,FString::Printf(TEXT("距离   %.0f m    /    储热   %.0f%%"),FVector::Dist2D(Goal,Local)*.01,T.Heat),Amber);
-        Label(663,250,T.Shunt==1?TEXT("保温层供能   /   热损耗减半"):T.Shunt==2?TEXT("中继增程   /   检修机 116 米"):TEXT("白色为当前位置，橙色为目标"),Muted,.87f);
+        if(T.Shunt==2)Label(663,250,FString::Printf(TEXT("中继增程   /   遥控范围 %.0f 米"),Pilot->Reach()*.01),Muted,.87f);
+        else Label(663,250,T.Shunt==1?TEXT("保温层供能   /   热损耗减半"):TEXT("白色为当前位置，橙色为目标"),Muted,.87f);
         Stroke(663,289,1028,289,Line);
         Label(663,308,FString::Printf(TEXT("存储匣   /   %d  已修复，共 4 份"),T.Count()),Cyan,.86f);
         for(int j=0;j<4;j++){
@@ -121,10 +122,11 @@
             else Label(688+93*j,354,FString::Printf(TEXT("%c  -"),TCHAR('A'+j)),Muted,.84f);
         }
         const int Record=Pilot->SelectedLog;
-        FString Content=Pilot->RecordLine(Record>=0&&(T.Records&(1<<Record))?Record:INDEX_NONE);
+        FString Content=Pilot->RecordLine((Record==4&&T.History)||(Record>=0&&Record<4&&(T.Records&(1<<Record)))?Record:INDEX_NONE);
         FString L,R;Content.Split(TEXT("\n"),&L,&R);
         Label(663,410,L,White,.89f);Label(663,442,R,White,.89f);
-        Label(663,481,TEXT("低温时在拱形避风舱内恢复储热"),Muted,.84f);
+        if(T.History)Button(89,663,473,364,42,TEXT("重读抢救的航行记录"),Record==4);
+        else Label(663,481,TEXT("低温时在拱形避风舱内恢复储热"),Muted,.84f);
         Button(0,663,529,364,49,TEXT("关闭地图    /    M"));
         return;
     }

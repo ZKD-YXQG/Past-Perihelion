@@ -1,6 +1,7 @@
 #include "PPShip.h"
 #include "VigilCrew.h"
 #include "Components/CapsuleComponent.h"
+#include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
@@ -37,41 +38,41 @@ void APPShip::BuildPassage(){
     for(int Side:{-1,1}){
         if(Side<0)B(1845,-129,126,1050,20,258,Metal,true);
         else{B(1654,129,126,668,20,258,Metal,true);B(2331,129,126,67,20,258,Metal,true);}
-        if(Side<0)
-        B(1845,Side*116,61,1020,5,7,Dark);
-        for(int j=0;j<8;j++){
-            const float X=1380+129*j;
-            if(Side>0&&X>1968&&X<2309)continue;
-            B(X,Side*115,120,12,10,246,Dark);
-            B(X,Side*108,164,5,5,80,j<4?Blue:Gold);
-            B(X,Side*69,2,110,3,2,j<4?Blue:Gold);
-            B(X,Side*56,241,89,21,5,Dark);
-            B(X,Side*56,238,75,6,3,Blue);
-            B(X,0,1,4,212,2,Dark);
-        }
     }
-    for(int X:{1440,1730,2130,2270})Lamp(FVector(X,0,211),FLinearColor(.58f,.82f,1),1420,326);
+    for(int X:{1440,1730,2130,2270})Lamp(FVector(X,0,193),FLinearColor(.58f,.82f,1),1920,336);
+    Lamp({1791,49,169},FLinearColor(1,.443f,.168f),1180,291);
+    auto Mount=[this](const TCHAR* Mesh,FVector At,FRotator Rotation=FRotator::ZeroRotator){
+        auto* M=MountModel(this,Mesh);
+        if(M){
+            M->AttachToComponent(DeckRoot,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+            M->SetRelativeLocationAndRotation(At,Rotation);
+        }
+        return M;
+    };
+    Mount(TEXT("RelayHall"),FVector::ZeroVector);
+    Hoist=Mount(TEXT("RelayDrum"),{1770,61,103});
+    Fold=Mount(TEXT("RelayCrush"),{1890,0,120});
+    EastPort=Mount(TEXT("RelayPort"),{1330,0,0},FRotator(0,90,0));
+    EastStarboard=Mount(TEXT("RelayStarboard"),{1330,0,0},FRotator(0,90,0));
+    for(auto* M:{EastPort.Get(),EastStarboard.Get()})if(M)M->SetRelativeScale3D({.904,.819,.942});
     Gate=B(1330,0,120,20,228,240,Metal,true);
     Bulkhead=B(1890,0,120,19,238,240,Dark,true);
-    for(int X:{1330,1890}){
-        auto* Parent=X==1330?Gate.Get():Bulkhead.Get();
-        for(int j=-3;j<=3;j++){
-            auto* Plate=B(X-12,j*30,118,5,28,212,Metal);
-            Plate->AttachToComponent(Parent,FAttachmentTransformRules::KeepWorldTransform);
-            auto* Bar=B(X-17,j*30,142,5,24,6,X==1330?Blue:Gold);
-            Bar->AttachToComponent(Parent,FAttachmentTransformRules::KeepWorldTransform);
-        }
-        for(int Side:{-1,1}){
-            auto* Brace=B(X-22,0,111,8,235,11,Dark);
-            Brace->SetRelativeRotation(FRotator(0,0,Side*36));
-            Brace->AttachToComponent(Parent,FAttachmentTransformRules::KeepWorldTransform);
-        }
-    }
-    B(1770,98,97,90,31,121,Metal,true);
-    B(1770,81,127,67,5,25,Gold);
-    for(int j=0;j<6;j++)B(1746+10*j,76,126,4,6,18,Dark);
+    auto* Winch=B(1770,98,97,90,31,121,Metal,true);
+    for(auto* M:{Gate.Get(),Bulkhead.Get(),Winch}){M->SetVisibility(false);M->SetCastShadow(false);}
     B(1230,172,104,78,34,131,Metal,true);B(1230,152,128,48,5,11,Blue);
     for(int Side:{-1,1})B(2344,Side*78,145,7,6,147,Blue);
+}
+void APPShip::PassageDrive(){
+    const double Open=121.*FMath::SmoothStep(.078f,.99f,GateLift);
+    if(EastPort)EastPort->SetRelativeLocation({1330,-Open,0});
+    if(EastStarboard)EastStarboard->SetRelativeLocation({1330,Open,0});
+    if(Gate)Gate->SetRelativeLocation({1330,0,GateLift>.82f?387.:120.});
+    const double P=FMath::SmoothStep(.073f,.971f,BraceLift);
+    if(Fold)Fold->SetRelativeLocationAndRotation(
+        {1890.+3.*FMath::Sin(BraceLift*16.)*FMath::Sin(BraceLift*PI),0,120.+268.*P},
+        FRotator(-3.1*(1-P),0,1.054*(1-P)));
+    if(Hoist)Hoist->SetRelativeRotation(FRotator(0,0,923.*P));
+    if(Bulkhead)Bulkhead->SetRelativeLocation({1890,0,120.+268.*P});
 }
 void APPShip::SetMission(int32 Value){
     Mission=Value;
@@ -90,7 +91,16 @@ void APPShip::SetMission(int32 Value){
 void APPShip::Restore(const UPPLogbook* Record){
     Loop.Stage=static_cast<ERepairStage>(Record->Stage);
     Trail=Record->Trail;
+    // Earlier expeditions already completed these repairs. Never require a return
+    // to the pod room or silently rewind the current objective.
+    if(Record->Schema<6){
+        if(Loop.Stage>=ERepairStage::Powered){Trail.Aux=3;Trail.Links=PPCold::Pump|PPCold::Door;}
+        if(Loop.Stage>=ERepairStage::HatchOpen)Trail.Pressure=PPCold::Target;
+    }
+    if(Trail.Cell||Trail.Shunt||Trail.Drive||Record->Crew>0)Trail.Carrier=4;
+    RestoreSalvage();
     Jam=(Record->Flags>>5)&3;
+    RestoreColdStore();
     Companion=Record->Crew;bAirlock=(Record->Flags&1)!=0;bOutside=(Record->Flags&2)!=0;
     bSurveyed=(Record->Flags&4)!=0;bMainPower=(Record->Flags&8)!=0;bDecoded=(Record->Flags&16)!=0;
     SetMission(Record->Progress);Effects();RestoreDrive();
@@ -103,14 +113,16 @@ void APPShip::Restore(const UPPLogbook* Record){
             Partner->PathTaken=Record->ReturnPath;Partner->Salute=0;
         }
     }
-    if(Loop.Stage>=ERepairStage::HatchOpen){DoorLift=1;Hatch->SetRelativeLocation(FVector(404,0,405));}
+    if(Loop.Stage>=ERepairStage::HatchOpen){DoorLift=1;DoorTrack(1.f);}
     if(bAirlock){Seal.Clear();OuterLift=1;OuterDoor->SetRelativeLocation(FVector(1221,-370,417));OuterDoor->SetVisibility(false,true);}
-    if(Mission>=5){GateLift=1;Gate->SetRelativeLocation(FVector(1330,0,387));}
-    if(Mission>=6){BraceLift=1;Bulkhead->SetRelativeLocation(FVector(1890,0,388));Guest->SetVisibility(true,true);}
+    if(Mission>=5)GateLift=1;
+    if(Mission>=6){BraceLift=1;if(Guest)Guest->SetVisibility(true,true);}
+    PassageDrive();
 }
 void APPPilot::Notify(const FString& Text){if(auto* S=Ship())S->Report(Text);}
 void APPPilot::Resolve(int32 Id){
     auto* S=Ship();const int32 Crew=S->Companion;
+    if(Id>=41&&Id<=45){SalvageUse(Id);return;}
     if(Id>=28){WatchAction(Id);return;}
     switch(Id){
     case 23:Menu(EPanel::Coolant);break;
@@ -173,7 +185,7 @@ void APPPilot::Resolve(int32 Id){
     case 10:
         S->SetMission(5);Cue(TEXT("Lock"));Notify(TEXT("隔离门已开启。沿蓝灯进入走廊，接通右侧的应急绞盘。"));break;
     case 11:
-        S->SetMission(6);Cue(TEXT("Seal"));Notify(TEXT("舱压已平衡。走廊净空恢复，前往另一端与同伴会合。"));break;
+        S->SetMission(6);Cue(TEXT("Seal"));Source(TEXT("BeamCreak"),S->Aboard(1840,56,128),.65f,.73f);Notify(TEXT("舱压已平衡。走廊净空恢复，前往另一端与同伴会合。"));break;
     case 12:
         S->SetMission(7);if(S->Partner)S->Partner->Salute=1.83f;Cue(TEXT("Accept"));
         Notify(Crew==3?TEXT("驾驶员   /   上一次见到你，舷窗外还是星星。下次起飞，我来掌舵。"):
@@ -186,6 +198,19 @@ void APPPilot::Guide(FString& Task,FVector& Goal,FString& Detail)const{
     const FVector Door(1221,-370,115),Desk(965,220,116);
     Goal=Door;
     if(M>=7){WatchObjective(Task,Goal,Detail);return;}
+    if(S->Stage()==ERepairStage::Dark){
+        if(S->Trail.Aux==1){
+            Goal={-526,264,124};Task=TEXT("取出 07 区的跨接线");
+            Detail=TEXT("休眠舱旁   /   拉开橙色维修抽屉");return;
+        }
+        Goal={-40,-230,145};
+        Task=S->Trail.Aux==2?TEXT("给循环泵和门控接线"):TEXT("检查 01 号备用配电台");
+        Detail=S->Trail.Aux==2?TEXT("备用母线最多承受 3 A"):TEXT("主线烧毁   /   先隔离故障段");return;
+    }
+    if(S->Stage()==ERepairStage::Powered){
+        Goal={345,193,135};Task=TEXT("调平 07 号舱门内外压差");
+        Detail=FString::Printf(TEXT("观测舱  %d kPa    /    休眠区  96 kPa"),S->Trail.Pressure);return;
+    }
     if(S->Stage()!=ERepairStage::Safe){
         Goal=S->Stage()==ERepairStage::Dark?FVector(-40,-255,124):S->Stage()==ERepairStage::Powered?FVector(352,193,128):FVector(840,0,125);
         Task=S->Objective();Detail=TEXT("舰载 AI  /  其余两舱仍在休眠");return;
@@ -225,7 +250,12 @@ void APPPilot::Guide(FString& Task,FVector& Goal,FString& Detail)const{
             Detail=S->bDecoded?TEXT("收回设备  /  长按 F 回收"):Wake==EWake::Male?
                 TEXT("靠近至 60 米内再按 Q 放出小车"):TEXT("Q 启用工具  /  靠近后长按 F");return;
         }
+        if(Next==PPField::Salvage){SalvageGuide(Task,Goal,Detail);return;}
         if(Next==PPField::Transformer){
+            const auto Exit=S->InTube(GetActorLocation()-S->GetActorLocation());
+            if(FMath::Abs(Exit.X)<295 && Exit.Y<1190 && Exit.Y>-1010 && Exit.Z<329){
+                Task=TEXT("带上保温箱，沿黄线离开断廊");Goal=S->AtTube({0,1297,83});Detail=TEXT("穿过已升起的隔板");return;
+            }
             Task=TEXT("从变流器拆下主电芯");Detail=TEXT("三联储能罐   /   均衡两路负载");return;
         }
         if(Next==PPField::Refuge){
@@ -246,7 +276,7 @@ void APPPilot::Guide(FString& Task,FVector& Goal,FString& Detail)const{
         const auto V=S->ToDeck(ViewPosition()-S->GetActorLocation());
         switch(T.Drive){
         case 0:
-            Task=TEXT("在观测台装入主电芯");Goal=Desk;Detail=TEXT("接入密钥并运行自检");break;
+            Task=TEXT("在观测台装入主电芯");Goal=Desk;Detail=TEXT("接入记录器   /   抢救一段缓存");break;
         case 1:
             Goal=V.Y<335?FVector(798,365,125):FVector(785,2176,136);
             Task=V.Y<335?TEXT("进入 05 号检修舱"):TEXT("接通动力舱的冷却旁路");

@@ -95,6 +95,14 @@ double APPShip::Height(double X,double Y){
         const double Ward=FMath::Max(FMath::Abs(X-2855)-1660,FMath::Abs(Y-1310)-1690);
         if(Ward<409.)Z=FMath::Lerp(FMath::Min(-97.,Z),Z,FMath::SmoothStep(0.,409.,Ward));
     }
+    // A wind-packed plane under the detached gallery, feathered outwards.
+    const FVector2D Offset=FVector2D(X,Y)-PPField::XY[PPField::Salvage];
+    const double Edge=FMath::Max(FMath::Abs(Offset.X)-367.,FMath::Abs(Offset.Y)-1120.);
+    if(Edge<490.){
+        const FVector Up=PPField::TubeRotation().GetUpVector();
+        const double Plane=Shelf(PPField::XY[PPField::Salvage].X,PPField::XY[PPField::Salvage].Y)-(Up.X*Offset.X+Up.Y*Offset.Y)/Up.Z;
+        Z=FMath::Lerp(Plane,Z,FMath::SmoothStep(0.,490.,Edge));
+    }
     return Z;
 }
 bool APPShip::Inside(FVector L)const{

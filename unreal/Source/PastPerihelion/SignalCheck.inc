@@ -33,6 +33,36 @@ if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))){
         if(!Okay){UE_LOG(LogTemp,Error,TEXT("SIGNAL_FAIL step=%d route=%d mission=%d"),TestStep,Route,S->Mission);FPlatformMisc::RequestExitWithStatus(false,8);}
     };
     auto Room=[&](FVector P,float Yaw=0){Place(S->Deck(P),Yaw);};
+    if(Panel==EPanel::Service){
+        static int Index=0;
+        if(CanAdjust()){
+            auto& T=S->Trail;
+            Require(!UGameplayStatics::IsGamePaused(this)&&!S->Companion&&!S->bMainPower);
+            if(Workstation==1 && T.Aux==0){
+                Index=0;Shot(TEXT("Isolate"));Number(1);
+            }else if(Workstation==1){
+                if(Index==2){Require(T.Links==2&&T.Aux==2&&S->Stage()==ERepairStage::Dark);Shot(TEXT("Trip"));}
+                if(Index==4){Require(T.Links==1);Shot(TEXT("Cable"));Require(SaveSlot(2));}
+                if(Index==5){Require(T.Links==5);Shot(TEXT("Bus"));}
+                const int Keys[]={2,4,2,1,3,4};
+                if(Index>=UE_ARRAY_COUNT(Keys)){Require(false);return;}
+                Number(Keys[Index++]);
+            }else if(Workstation==2){
+                if(Index==6){Shot(TEXT("Pressure"));Number(3);}
+                else if(Index==7){Require(S->Stage()==ERepairStage::Powered && T.Pressure==86);Number(1);}
+                else if(Index==8){Require(T.Pressure==93);Number(1);}
+                else if(Index==9){Require(T.Pressure==100);Number(2);}
+                else{Require(T.Pressure==96);Shot(TEXT("Equal"));Number(3);}
+                ++Index;
+            }else if(Workstation==3){
+                Require(T.Shunt>0 && T.Cell);Shot(TEXT("Archive"));Number(Route);
+            }
+        }
+        if(Workstation==1&&ToolKey==1&&S->Trail.Aux==0&&ToolTime<=.44f&&ToolTime+Delta>.44f)Shot(TEXT("Breaker"));
+        if(Workstation==2&&ToolKey==1&&ToolTime<=.36f&&ToolTime+Delta>.36f)Shot(TEXT("Valve"));
+        if(Workstation==1&&ToolKey==1&&S->Trail.Aux==2&&ToolTime<=.54f&&ToolTime+Delta>.54f)Shot(TEXT("Hand"));
+        BenchStep(Delta);return;
+    }
     if(TestStep==3 && bCut){
         if(Route==3&&!FParse::Param(FCommandLine::Get(),TEXT("SkipIntro"))){
             static int Capture=0;
@@ -78,7 +108,23 @@ if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))){
         if(Frames==450)Shot(TEXT("Chart"));
         if(Frames==455){
             Back();At(PPField::Recorder);Require(!Action());Tool();Use(7);StopTool();Use(4);
-            Require(S->bSurveyed&&!S->bMainPower);At(PPField::Transformer);Use(18);Activate(60);
+            Require(S->bSurveyed&&!S->bMainPower);
+            At(PPField::Transformer);Require(!Action());
+            Place(S->AtTube({0,724,94}),-90);Tool();
+            if(Route==1){
+                Place(S->AtTube({-105,265,94}),-90);Use(42);
+                Place(S->AtTube({105,265,94}),-90);Use(43);Use(44);Require(Trail.Carrier==2);
+                Place(S->AtTube({-105,265,94}),-90);Use(44);
+            }else{
+                Require(Rover&&!bDrone);
+                if(Rover)Rover->SetActorLocation(S->GetActorLocation()+S->AtTube({-46,-178,62}));
+                Use(41);StopTool();
+            }
+            Require(Trail.Carrier==3);Shot(TEXT("Breakaway"));
+        }
+        if(Frames==457){
+            Place(S->AtTube({0,-659,94}),-90);Use(45);Require(Trail.Carrier==4);
+            At(PPField::Transformer);Use(18);Activate(60);
             Require(!Trail.Cell&&Panel==EPanel::Grid);
         }
         if(Frames==460){Number(1);Number(4);Number(5);Activate(60);Require(!Trail.Cell&&HasMenu());Number(4);Number(2);Number(5);Shot(TEXT("Grid"));}
@@ -92,8 +138,8 @@ if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))){
         if(Frames==512)Shot(TEXT("Shunt"));
         if(Frames==519){Number(Route==2?1:2);Require(Trail.Shunt>0&&Trail.Heat>98&&!HasMenu()&&!S->Companion);}
         if(Frames==528)Shot(TEXT("Snow"));
-        if(Frames==536){Room(FVector(934,50,90),90);Use(5);Require(S->Trail.Drive==1&&!S->bMainPower&&!S->Companion);}
-        if(Frames==548){Room(FVector(791,2009,90),90);Use(23);Require(Panel==EPanel::Coolant);Activate(87);Require(!Trail.Cooled());}
+        if(Frames==536){Room(FVector(934,50,90),90);Use(5);Require(Panel==EPanel::Service&&S->Trail.Drive==0&&!S->bMainPower&&!S->Companion);}
+        if(Frames==548){Require(S->Trail.History==Route&&S->Trail.Drive==1);Room(FVector(791,2009,90),90);Use(23);Require(Panel==EPanel::Coolant);Activate(87);Require(!Trail.Cooled());}
         if(Frames==555)Shot(TEXT("Coolant"));
         if(Frames==563){for(int i:{4,5,5,5,1,2,2,6,6,6,7})Activate(75+i);Require(Trail.Cooled());}
         if(Frames==568)Shot(TEXT("Circuit"));
@@ -128,8 +174,17 @@ if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))){
         case 0: Require(Panel==EPanel::Title);Shot(TEXT("Title"));break;
         case 1: Activate(1);Shot(TEXT("Select"));break;
         case 2: Number(Route==1?2:1);break;
-        case 3: Controller->SetControlRotation((S->Aboard(-40,-255,124)-Camera->GetComponentLocation()).Rotation());Use(1);
-            Room(FVector(230,193,89));break;
+        case 3:
+            if(S->Trail.Aux==3){Require(S->Stage()==ERepairStage::Powered);Room(FVector(230,193,89));break;}
+            TestStep=3;
+            if(S->Trail.Aux==1){
+                Room(FVector(-526,121,89),90);Use(40);Require(S->Trail.Aux==2);
+                Room(FVector(-40,-125,89),-90);
+            }else{
+                Controller->SetControlRotation((S->Aboard(-40,-255,124)-Camera->GetComponentLocation()).Rotation());
+                Use(1);Require(Panel==EPanel::Service);
+            }
+            break;
         case 4: Controller->SetControlRotation((S->Aboard(352,193,128)-Camera->GetComponentLocation()).Rotation());Use(2);break;
         case 5:
             Room(FVector(1210,-183,95),-90);S->CheckCrossing(GetActorLocation());Require(!Action());
@@ -165,7 +220,11 @@ if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))){
         case 19: Require(S->ToDeck(GetActorLocation()-S->GetActorLocation()).X>=2010);Use(12);break;
         case 20: Require(S->Mission==7);Shot(TEXT("Meet"));break;
         case 21: Menu(EPanel::Pause);Shot(TEXT("Pause"));break;
-        case 22: Require(UGameplayStatics::IsGamePaused(this));Down();Down();Down();Enter();Require(Panel==EPanel::Graphics);Shot(TEXT("Graphics"));break;
+        case 22:
+            Require(UGameplayStatics::IsGamePaused(this));
+            if(FParse::Param(FCommandLine::Get(),TEXT("nullrhi")))Activate(4);
+            else {Down();Down();Down();Enter();}
+            Require(Panel==EPanel::Graphics);Shot(TEXT("Graphics"));break;
         case 23: Back();Activate(3);Shot(TEXT("Slots"));break;
         case 24: Back();Back();Require(!UGameplayStatics::IsGamePaused(this));break;
         case 25:

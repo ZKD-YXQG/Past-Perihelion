@@ -1,4 +1,8 @@
-# HarmonyOS · 0.0.4
+# HarmonyOS · 0.0.5 冷启动
+
+[从 UE 5.8 构建鸿蒙 ARM64 HAP](Port.md) · [本地验收记录](Build.md) · [中国大陆上架准备](store/)
+
+移植基于 **[panedioic 的 OHUnrealEngine](https://github.com/panedioic/OHUnrealEngine)**，感谢原作者提供 OHOS 平台、部署模板与原生桥接支持。查看上游仓库需具有 Unreal Engine 源码访问权限。
 
 移植目标是在 ARM64 设备上运行同一套 C++ 关卡、同伴、存档和美术，保留横屏触控。用于中国大陆提审准备和本地测试。开发状态与正式发行分开记录。本目录不含 Epic 源码、开发者证书或 SDK。
 
@@ -11,4 +15,6 @@
 
 ## 运行状态
 
-0.0.4 的首批发行资产包括 Windows、Android 和开场影片。鸿蒙构建进度及后续测试请查阅 [移植记录](Build.md)，只将核验过的包列入下载。
+[0.0.5 Release](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.5) 提供实验性 ARM64 HAP。文件名包含 unsigned，安装前请阅读[签名与真机说明](Port.md#签名与真机)。调试证书和已登记设备的安装包仅留在本地。尚未提交应用市场。
+
+如果准备把项目适配到另一款 UE 游戏，建议从 [PPAudioOHOS](Native/PPAudioOHOS/)、[原生播放器](Native/ColdCinema.ets) 和[资源装载](Native/StageFiles.hpp) 开始。模型名称、包名、目录和机型画质档位需要针对各自工程调整。

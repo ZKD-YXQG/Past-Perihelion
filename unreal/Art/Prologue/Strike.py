@@ -24,11 +24,11 @@ elif shot=='puncture':
     b=stone('Iron bolster',regolith(),556,5)
     b.scale=(6.6,5.2,4.93)
     for t in [0.,impact-.28,impact,impact+.15,sec]:
-        kv(b,'location',p+V((31,-27,9.1))*(impact-t),1+t*24)
-        kv(b,'rotation_euler',(t*.71,t*.91,-.41*t),1+t*24)
-        kv(b,'scale',(6.6,5.2,4.93) if t<=impact else (.0001,)*3,1+t*24)
+        kv(b,'location',p+V((31,-27,9.1))*(impact-t),1+t*fps)
+        kv(b,'rotation_euler',(t*.71,t*.91,-.41*t),1+t*fps)
+        kv(b,'scale',(6.6,5.2,4.93) if t<=impact else (.0001,)*3,1+t*fps)
     recoil=light('Ion flash',p+V((0,-6.7,0)),p,(1.,.341,.082),0,4.6,'POINT')
-    for t,e in [(0,0),(3.371,0),(3.463,3774841),(3.62,849051),(3.88,281036),(4.35,201941),(4.92,42796),(5.83,77117),(6.67,42649),(10,8907)]:kv(recoil.data,'energy',e,1+t*24)
+    for t,e in [(0,0),(3.371,0),(3.463,3774841),(3.62,849051),(3.88,281036),(4.35,201941),(4.92,42796),(5.83,77117),(6.67,42649),(10,8907)]:kv(recoil.data,'energy',e,1+t*fps)
     inner=field('Fuel mist',(.174,.05,.026),.162,2.48,17.5,5.56)
     blaze=field('Arc',(.84,.54,.23),.14,11.1,19.41,3.64)
     bloom('Overpressure',p,(46,41,36),blaze,impact-.07,1.877,(-16,-27,7))
@@ -39,7 +39,7 @@ elif shot=='puncture':
                       (-82.-33.*smooth(t*2.)+1.01*sin(t*81)*exp(-((t-.38)/.07)**2),-33.,6.5+4*t),28+7*t,7.-11*t+1.84*sin(t*57)*exp(-((t-.395)/.081)**2)),104)
     for b in bpy.data.materials:
         if b.name.startswith('Magnetic'):
-            for t,u in [(0.,7.8),(4.,7.8),(4.47,1.614),(4.56,4.33),(5.34,.12),(5.68,1.22),(6.08,.008)]:kv(emiss(b),'default_value',u,1+t*24)
+            for t,u in [(0.,7.8),(4.,7.8),(4.47,1.614),(4.56,4.33),(5.34,.12),(5.68,1.22),(6.08,.008)]:kv(emiss(b),'default_value',u,1+t*fps)
 elif shot=='orbit':
     planet((8480,9510,-9390),8510,.45,1.4)
     s.view_settings.exposure=-.024
@@ -51,9 +51,8 @@ elif shot=='orbit':
     light('Hot keel',p+V((0,-8.,0)),p,(1.,.196,.036),114681.,8.,'POINT',parent=vessel)
     for j in range(19):
         x=rng.uniform(-190,-107);y=rng.uniform(-165,-78);z=rng.uniform(-16,47)
-        q=Parts();q.box((0,0,0),(15.743,11.93,.547),F[11])
-        for side in [-1,1]:q.box((.742*side,5.762*side,0.),(14.88,.341,.655),F[8])
-        o=q.put('Ejected spar')
+        o=leaf_model(None,F)
+        o.name='Detached cold spine'
         pos(o,(x,y,z),1);pos(o,(x-179+rng.gauss(0,101),y-69+rng.gauss(0,42),z-26+rng.gauss(0,85)),N)
         kv(o,'rotation_euler',(rng.random(),.36,1.),1);kv(o,'rotation_euler',(rng.random()*5,rng.random()*3,rng.random()*4),N)
     camera(lambda t:((-490+383*t,-336-84*t,129.+111*t),(-9+16*t,-40+16*t,-28-51*t),32+5*t,-18.+36*t),47)

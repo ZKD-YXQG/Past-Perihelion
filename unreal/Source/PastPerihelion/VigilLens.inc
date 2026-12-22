@@ -11,6 +11,10 @@ if(FParse::Param(FCommandLine::Get(),TEXT("FilmCheck"))){
         return;
     }
     if(!bCut && Ready()){
+        if(CinemaViewport.IsValid()){
+            UE_LOG(LogTemp,Error,TEXT("FILM_FAIL world rendering still disabled"));
+            FPlatformMisc::RequestExitWithStatus(false,9);return;
+        }
         UE_LOG(LogTemp,Display,TEXT("FILM_CHECK_END frames=%d resumed=%d awake=%d"),Shot,int(Resumed),int(Ready()));
         FPlatformMisc::RequestExit(false);return;
     }
@@ -20,7 +24,7 @@ if(FParse::Param(FCommandLine::Get(),TEXT("FilmCheck"))){
         Back();Resumed=true;
         UE_LOG(LogTemp,Display,TEXT("FILM_RESUME second=%.2f"),SavedSecond);
     }
-    static const float When[]={7.1f,26.f,37.f,49.28f,59.1f,73.5f,85.f,95.f,105.6f,113.f,123.6f,137.f,144.5f,155.f,167.2f,176.4f};
+    static const float When[]={7.1f,26.f,37.f,49.28f,59.1f,73.5f,85.f,92.8f,95.f,99.24f,101.73f,105.6f,113.f,123.6f,137.f,144.5f,155.f,167.2f,176.4f};
     if(Shot<UE_ARRAY_COUNT(When)&&Elapsed>When[Shot]&&bHadFrame){
         auto Filename=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Screenshots")/FString::Printf(TEXT("Cinema-%02d.png"),Shot));
         FScreenshotRequest::RequestScreenshot(Filename,false,false,false,FIntRect(),true);

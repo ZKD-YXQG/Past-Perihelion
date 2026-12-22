@@ -4,9 +4,15 @@
 
 本工程由 ZKD-YXQG 主导，OpenAI GPT（Codex）辅助开发。自有代码 MIT，原创美术、音乐和脱敏对话 CC BY 4.0。[授权边界](../LICENSES/) · [对话](../docs/dialogue/) · [鸿蒙构建](../harmony/)
 
-## 0.0.4 · 余温
+## 0.0.5 · 冷启动
 
-[下载 Windows、Android 和开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.4) · [操作与任务提示](试玩说明.txt) · [剧情](STORY.md) · [配乐与气态巨星](Orbit.md)
+[拍摄脚本与重建步骤](Art/Prologue/README.md) · [新舰翼模型](Art/HeatExchange.py) · [鸿蒙移植与构建指南](../harmony/Port.md)
+
+先借三安应急电流把两座休眠舱留在低温，再调平舱压。配电台每根跨接线、门旁的压力表和冰原上的测量结果都随进度保存。第一次出舱还要进入断廊，带回保温箱。观测台抢救的记录会改变设备能力，也可能让同伴认出自己的留言。
+
+三分钟片头使用低分辨率渲染和光流补帧。仓库中的 `Content/Movies/Vigil.mp4` 为紧凑编码，运行包内含相同剪辑的高码率 1920 × 804 版。独立影片是上下留黑的 1920 × 1080 版，给播放器添加了 17 个章节标记。两种画幅均为 60 fps。请勿把带黑边版直接放到电影纹理上。
+
+[下载 Windows、Android、鸿蒙未签名 HAP 和开场影片](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.5) · [操作与任务提示](试玩说明.txt) · [剧情](STORY.md) · [配乐与气态巨星](Orbit.md)
 
 ![半埋在冰原下的 07 号移民星舰](Icefield.png)
 
@@ -20,7 +26,7 @@
 | --- | --- |
 | ![破口外的断板、冰塞和泄漏的蒸汽](Breach.png) | ![舱内飞轮和联轴器](Gallery.png) |
 
-会合后按 T 让同伴留守或归队。回到维生区，指派同伴守住一侧稳压阀，按脉冲接通另一侧。再一起出舱修理热井，选择供暖苗床或点亮信标。M 查看地形与四段留言，Esc 管理画质与存档。空槽可回读 0.0.3 进度，写回使用新槽。角色对话采用字幕。
+会合后按 T 让同伴留守或归队。回到维生区，指派同伴守住一侧稳压阀，按脉冲接通另一侧。再一起出舱修理热井，选择供暖苗床或点亮信标。M 查看地形、四段留言与抢救的记录，Esc 管理画质与存档。空槽可回读 0.0.4 或 0.0.3 进度，写回使用新槽。角色对话采用字幕。
 
 ![抬手示意的驾驶员](Greeting.png)
 
@@ -36,11 +42,11 @@ $ue = 'H:/Unreal/UE_5.8'
 ./Package.ps1 Android -Engine $ue
 ```
 
-平台产物位于 `ReleaseBuild/0.0.4`。Windows 便携包生成在工程根目录。默认 Android 配置为 ARM64、ASTC、横屏和内置数据，开发环境会用本机测试密钥签名。请保留 `Content/Geometry` 的 UFS 配置及 `/Game/Acoustics` 的打包设置。构建游戏用不到 Blender、FL Studio 或生图服务。
+平台产物位于 `ReleaseBuild/0.0.5`。Windows 便携包生成在工程根目录。默认 Android 配置为 ARM64、ASTC、横屏和内置数据，开发环境会用本机测试密钥签名。请保留 `Content/Geometry` 的 UFS 配置及 `/Game/Acoustics` 的打包设置。构建游戏用不到 Blender、FL Studio 或生图服务。
 
 ## 复现与检查
 
-- `./Traverse.ps1 -Engine $ue` 使用连续移动、实际碰撞和按键时长跑三条路线。脚本有预设解谜操作，运行时间不代表初次游玩时长。
+- `./Traverse.ps1 -Engine $ue` 使用连续移动、实际碰撞和按键时长跑四种主角与同伴组合。脚本有预设解谜操作，运行时间不代表初次游玩时长。
 - `./CheckSignal.ps1 -Engine $ue` 检查开场、破碎、交互前置条件、读档、三位同伴和会合顺序。截图写入 `Saved/Screenshots`。两个脚本使用与玩家区分的存档名。
 - `./Survey.ps1 -Engine $ue` 从预设机位拍摄冰原、破口和动力舱。场景与主角视角下的游戏环境共用几何和材质。
 - `./Acoustics.ps1 -Engine $ue` 在立体声输出设备上检查方向与舱门遮挡。只记录 UE 内部混音。分析使用 Windows Python 启动器和 NumPy。

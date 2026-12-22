@@ -11,6 +11,7 @@ int32 APPShip::Landmark()const{
     if(Mission>=7)return FieldSite();
     if(!Trail.Uplink)return PPField::Uplink;
     if(!bSurveyed)return PPField::Recorder;
+    if(Trail.Carrier<4)return PPField::Salvage;
     if(!Trail.Cell)return PPField::Transformer;
     if(!Trail.Shunt)return PPField::Refuge;
     if(Mission==1 || Mission==2)return PPField::WestPump+2*(Companion-1)+Mission-1;

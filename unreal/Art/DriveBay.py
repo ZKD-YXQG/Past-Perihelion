@@ -160,14 +160,7 @@ for j in range(19):
     def P(rad,da=0):return (21,rad*cos(a+da),rad*sin(a+da))
     beam(P(38),P(153,.22),18,11,8 if j%2 else 2,3)
     pipe(P(166),V(P(166))+V((18,0,0)),5,7 if j%3==1 else 1,7)
-# A single rigid panel, instanced at each severable solar hinge.
+# Flight and debris use the very same rigid cold spine.
 kit('Sail')
-box((0,0,0),(1662,1318,95),11,19)
-for s in (-1,1):
-    box((811*s,0,0),(54,1346,173),8,17)
-    box((0,637*s,0),(1621,41,137),1,7)
-    for j in range(5):box((0,236*(j-2),s*50),(1590,15,21),8)
-    box((0,0,55*s),(29,1314,25),1)
-    for x in (-613,-205,206,618):box((x,0,50*s),(9,1298,14),2)
-    pipe((-814,626*s,0),(-686,626*s,0),51,3,8)
-    pipe((696,626*s,0),(814,626*s,0),51,3,8)
+exec(compile((art/'HeatExchange.py').read_bytes(),'HeatExchange','exec'))
+exchanger((0,0,0),-1,0)

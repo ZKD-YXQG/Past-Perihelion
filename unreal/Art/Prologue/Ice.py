@@ -55,7 +55,7 @@ elif shot=='plough':
         p=V((41.+(at-2.29)*36.,15.+rng.uniform(-6.,14.),4.+rng.uniform(-4.,8.)))
         for k in range(12):
             t=k*.565
-            f=1+(at+t)*24
+            f=1+(at+t)*fps
             z=p+v*t+V((0.,0.,-5.08*t*t))
             z.z=max(z.z,-2.23)
             pos(q,z,f)

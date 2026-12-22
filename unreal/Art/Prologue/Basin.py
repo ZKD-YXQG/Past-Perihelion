@@ -45,6 +45,8 @@ def surface():
     drift=n('Bump',{'Normal':rough.outputs[0],'Height':sastrugi,'Strength':.53,'Distance':.62})
     wire(n('Bump',{'Normal':drift.outputs[0],'Height':crystal,'Strength':.566,'Distance':.12}).outputs[0],bs.inputs['Normal'])
     count=935 if shot!='fall' else 1181
+    if selection.startswith('draft='):
+        count=535 if shot!='fall' else 673
     t=np.linspace(-1,1,count,dtype=np.float32)
     u=t*(158+843*t**2+1500*t**6) if shot!='fall' else t*(1134+1367*t**4)
     x,y=np.meshgrid(u,u)

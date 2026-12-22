@@ -1,6 +1,6 @@
 # 中国大陆 · 游戏提审准备
 
-**近日点之后**　单机科幻冒险 · 简体中文 · 横屏 · 0.0.4
+**近日点之后**　单机科幻冒险 · 简体中文 · 横屏 · 0.0.5
 
 ### 一句话介绍
 
@@ -22,10 +22,10 @@
 | --- | --- | --- |
 | 主体与游戏资料 | 名称、故事介绍及本地测试说明已起草 | 开发者主体、发行区域、正式分类、适龄、客服与隐私网址 |
 | 游戏权属与资质 | [项目许可](../../LICENSES/)与[来源清单](../../unreal/ART.md) | 核对主体及作品权属、软著或授权链、适用的版号资料和 APP 核准或备案，保留原件。开发仓库的开源许可不替代发行资质 |
-| 应用身份 | 测试候选包名 `com.pastperihelion.firstlight`，版本 0.0.4，版本号 4 | 在开发者中心确认包名、应用 ID 与版本号可用。按正式证书、指纹与发布 Profile 重新核对 |
+| 应用身份 | 测试候选包名 `com.pastperihelion.firstlight`，版本 0.0.5，版本号 5 | 在开发者中心确认包名、应用 ID 与版本号可用。按正式证书、指纹与发布 Profile 重新核对 |
 | 平台服务 | [隐私与接入检查](Privacy.md) | 完成单机游戏登录与合规校验，联测实名、防沉迷、拒绝、超时和退出 |
 | 素材 | [原创图标 SVG](Perihelion.svg) 与 [1024 PNG](Perihelion.png)、拍摄清单 | 至少三幅鸿蒙真机横屏实拍。按实际体验提交，PC 预览图仅用于内部选景 |
-| 发布包 | 仅做本地构建与检查 | [按机型验收](Test.md)，生成发布签名 APP 并通过上架检测。调试 HAP 不能直接提审 |
+| 发布包 | GitHub 提供未签名 HAP，调试签名仅供本地测试 | [按机型验收](Test.md)，生成发布签名 APP 并通过上架检测。调试 HAP 不能直接提审 |
 
 资料依据为华为官方的[游戏上架准备](https://developer.huawei.com/consumer/cn/doc/app/agc-help-release-game-prepare-0000002406557837/)、[应用资质](https://developer.huawei.com/consumer/cn/doc/App/80301/)、[单机游戏接入](https://developer.huawei.com/consumer/cn/doc/harmonyOS-guides/gameservice-single-access/)及[视觉素材规范](https://developer.huawei.com/consumer/cn/doc/agc-help-app-visual-asset-spec-0000002277607976)。具体要求以提审当日的控制台和游戏实际业务为准。
 

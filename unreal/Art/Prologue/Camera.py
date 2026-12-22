@@ -12,13 +12,15 @@ warnings.filterwarnings('ignore',category=DeprecationWarning)
 arts=Path(__file__).resolve().parent
 root=arts.parents[1]
 cache=root/'Saved/Reel'
-frames=root/'Saved/Frames'
 cache.mkdir(exist_ok=True,parents=True)
 def load(n):exec(compile((arts/(n+'.py')).read_bytes(),str(arts/(n+'.py')),'exec'),globals())
-load('Edit')
+load('Edit');load('Rail')
 shot,width,samples,selection=sys.argv[sys.argv.index('--')+1:][:4]
 width,samples=int(width),int(samples)
-sec=length[shot];fps=24
+sec=length[shot];fps=int(os.getenv('PP_RATE','60'))
+assert fps in (24,30,48,60)
+frames=Path(os.environ.get('PP_FRAME_ROOT',root/'Saved'/'HFR')).resolve()/f'{width}_{fps}'
+
 N=fps*sec
 preview=selection!='all' and not selection.startswith('take')
 rng=random.Random(31117)
@@ -46,9 +48,9 @@ def scene():
     s.world=bpy.data.worlds.new('Umbra')
     s.render.engine='CYCLES';s.render.resolution_x=width;s.render.resolution_y=round(width*804/1920/2)*2
     s.render.resolution_percentage=100;s.render.fps=fps;s.render.use_persistent_data=True
-    s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=98
+    s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=99
     s.render.use_file_extension=True
-    s.render.use_motion_blur=True;s.render.motion_blur_shutter=.41
+    s.render.use_motion_blur=True;s.render.motion_blur_shutter=.49
     s.cycles.samples=samples;s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_min_samples=min(4,samples)
     s.cycles.adaptive_threshold=.09 if samples<8 else .055
     s.cycles.use_denoising=True;s.cycles.max_bounces=5
@@ -84,9 +86,15 @@ def axis(label,p=(0,0,0),parent=None):
     o=ob(label,None,parent);o.location=p;return o
 def camera(fn,steps=18,aperture=0.):
     prev=None
+    if shot in ('puncture','plough','fall','flash','nova','crossing'):
+        clock=lambda t:t
+    else:
+        clock,spread=pacing(fn)
+        print('RAIL',shot,'raw deviation',round(spread,4),flush=True)
+    steps=N-1
     for i in range(steps+1):
-        t=i/steps;f=1+t*(N-1)
-        eye,focus,mm,roll=fn(t)
+        t=i/steps;f=1+i
+        eye,focus,mm,roll=fn(clock(t))
         q=orient(eye,focus,roll)
         if prev and q.dot(prev)<0:q.negate()
         prev=q.copy()
@@ -174,7 +182,7 @@ def save():
     global s
     if os.getenv('VIGIL_SAVE')=='1':
         bpy.context.preferences.filepaths.save_version=0
-        bpy.ops.wm.save_as_mainfile(filepath=str(cache/(shot+'.blend')))
+        bpy.ops.wm.save_as_mainfile(filepath=str(cache/(shot+'_hfr.blend')))
     sub=frames/shot;sub.mkdir(parents=True,exist_ok=True)
     if preview:
         targets=[int(i) for i in selection.split(',')]
@@ -192,9 +200,10 @@ def save():
         bpy.ops.render.render(write_still=True)
         os.replace(s.render.filepath,dest)
         print('VIGIL_FRAME',shot,i,round(time.monotonic()-ts,3),flush=True)
-        if (cache/('stop_'+shot)).is_file():break
+        if (cache/('stop_'+shot)).is_file() or (frames/'PAUSE').is_file():break
     print('VIGIL_DONE',shot,flush=True)
 scene()
 load('Machinery')
 load(module[shot])
-save()
+if selection.startswith('draft='):load('DraftPass')
+else:save()

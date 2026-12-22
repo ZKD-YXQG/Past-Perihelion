@@ -195,13 +195,13 @@ void APPShip::BeginPlay() {
     Box(400,0,292,34,264,64,Steel,true);
     Box(378,-133,129,20,12,258,Steel,true);Box(378,133,129,20,12,258,Steel,true);
     Hatch=Box(404,0,130,25,260,260,Steel,true);
+    Hatch->SetVisibility(false);Hatch->SetCastShadow(false);
     Box(366,193,126,18,80,96,Hull,true);
     HatchTarget=Box(352,193,128,12,58,56,Standby,true);
     HatchTarget->SetVisibility(false);
     Box(965,220,40,110,96,80,Hull,true);Box(965,220,84,118,101,8,Steel,true);
-    Box(965,238,119,104,24,64,Hull,true);
-    for(int i=0;i<7;i++)Box(926+13*i,224,120,8,5,20+i*3,Supply);
-    Box(965,222,95,86,4,4,Standby);
+    Box(965,238,119,104,24,64,Hull,true)->SetVisibility(false);
+    BuildColdStore();
     Lamp(FVector(965,155,153),Supply,950,330);
     FaultLight=Lamp(FVector(1171,-525,197),Standby,660,395);
     Box(545,-345,121,92,17,98,Steel);
@@ -221,7 +221,7 @@ void APPShip::BeginPlay() {
     BuildGallery();BuildWard();
     DeckRoot->SetRelativeTransform(DeckFrame());
     Fitting=false;
-    BuildMarkers();BuildRescue();
+    BuildMarkers();BuildRescue();BuildSalvage();
     const FQuat ShieldQ=DeckFrame().GetRotation()*FRotator(0,0,-90).Quaternion();
     const FQuat RailQ=DeckFrame().GetRotation()*FRotator(0,90,90).Quaternion();
     ValveIce.Form(*this,TEXT("Coupler"),FTransform(RailQ,Aboard(-826,1825,58)),FVector2D(184,57),24,18,971,true,true);
@@ -241,21 +241,21 @@ void APPShip::Tick(float Delta) {
     Super::Tick(Delta);
     if(Mission>=5 && GateLift<1.f){
         GateLift=FMath::Min(1.f,GateLift+Delta*.73f);
-        Gate->SetRelativeLocation(FVector(1330,0,120+267*FMath::SmoothStep(0.f,1.f,GateLift)));
+        PassageDrive();
     }
     if(Mission>=6 && BraceLift<1.f){
         BraceLift=FMath::Min(1.f,BraceLift+Delta*.54f);
-        Bulkhead->SetRelativeLocation(FVector(1890,0,120+268*FMath::SmoothStep(0.f,1.f,BraceLift)));
+        PassageDrive();
         if(BraceLift>.83f && Guest)Guest->SetVisibility(true,true);
     }
     UpdateMarkers(Delta);WatchTick(Delta);
-    GalleryTick(Delta);
+    GalleryTick(Delta);UpdateColdStore(Delta);TickSalvage(Delta);
     if(Seal.Fired){
         Seal.Advance(Delta);
         if(Seal.Age>12.f)Seal.Clear();
     }
     if(FaultLight)FaultLight->SetIntensity(bAirlock?395.f:Jam==1?1350.f+880.f*FMath::Sin(GetWorld()->GetTimeSeconds()*9):780.f);
-    if(Bleed)Bleed->SetRelativeRotation(FRotator(Jam>=2?38:-44,0,0));
+    if(Bleed && Jam==2)ValvePose(1.f);
     if(Jam && !bAirlock){
         OuterLift=FMath::Min(.18f,OuterLift+Delta*.51f);
         OuterDoor->SetRelativeLocation(FVector(1221,-370,115+OuterLift*187));
@@ -268,7 +268,7 @@ void APPShip::Tick(float Delta) {
     }
     if(Hatch && (Loop.Stage==ERepairStage::HatchOpen||Loop.Stage==ERepairStage::Safe) && DoorLift<1) {
         DoorLift=FMath::Min(1.f, DoorLift+Delta*.68f);
-        Hatch->SetRelativeLocation(FVector(404,0,130+275*FMath::SmoothStep(0.f,1.f,DoorLift)));
+        DoorTrack(DoorLift);
     }
 }
 
@@ -288,14 +288,14 @@ int32 APPShip::Target(const FVector& Eye,const FVector& Aim) const {
 }
 const TCHAR* APPShip::Objective() const {
     switch(Loop.Stage){
-    case ERepairStage::Dark:return TEXT("恢复供电：找到左侧 01 号配电台");
-    case ERepairStage::Powered:return TEXT("应急电源已接通 · 校准右侧门控");
+    case ERepairStage::Dark:return TEXT("检查 01 号配电台");
+    case ERepairStage::Powered:return TEXT("平衡 07 号门两侧舱压");
     case ERepairStage::HatchOpen:return TEXT("穿过舱门，进入前方观测舱");
     default:return TEXT("三人存活 · 通往对方的走廊已塌陷");
     }
 }
 const TCHAR* APPShip::Hint(int32 Id) const {
-    if(Id==1)return Loop.Stage==ERepairStage::Dark?TEXT("接通应急回路"):TEXT("配电台：电压稳定");
+    if(Id==1)return Loop.Stage==ERepairStage::Dark?TEXT("检查备用母线"):TEXT("配电台：电压稳定");
 
     if(Id==2)return Loop.Stage==ERepairStage::Dark?TEXT("舱门无电：先接通配电台"):(Loop.Stage==ERepairStage::Powered?TEXT("校准舱门"):TEXT("通路已打开"));
     return TEXT("");
@@ -308,11 +308,14 @@ void APPShip::BeginUse(int32 Id){
     if((Id==1&&Loop.Stage==ERepairStage::Dark)||(Id==2&&Loop.Stage==ERepairStage::Powered))Working=Id;
 }
 void APPShip::UpdateUse(int32 Id,float Delta){
-    if(!Working)return;if(Working!=Id){StopUse();return;}
+    if(!Working)return;
+    if(Working!=Id || (Id==1 && (Trail.Aux!=2 || !PPCold::Live(Trail.Links))) ||
+        (Id==2 && (Trail.Aux!=3 || Trail.Pressure!=PPCold::Target))){StopUse();return;}
     Work=FMath::Min(1.f,Work+Delta/(Working==1?1.15f:1.65f));if(Work<1)return;
     const int32 Device=Working;StopUse();
     if(Loop.Apply(Device==1?ERepairAction::Generator:ERepairAction::Hatch)==ERepairResult::Changed){
-        Effects();Announce(Device==1?TEXT("舰载 AI   /   应急回路已接通。其余两舱维持低温。"):TEXT("气压已平衡。前方通路已打开。"));
+        if(Device==1)Trail.Aux=3;
+        Effects();DressBus();Announce(Device==1?TEXT("舰载 AI   /   应急回路已接通。其余两舱维持低温。"):TEXT("气压已平衡。前方通路已打开。"));
     }
 }
 void APPShip::CheckCrossing(const FVector& P){

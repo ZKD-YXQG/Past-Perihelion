@@ -12,6 +12,7 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
         FApp::SetVolumeMultiplier(0);
         FParse::Value(FCommandLine::Get(),TEXT("WalkRoute="),Route);
     }
+    const bool FromLab=Route==1 || (Route==3 && FParse::Param(FCommandLine::Get(),TEXT("FemalePilot")));
     const auto P=GetActorLocation()-S->GetActorLocation();
     const auto V=ViewPosition()-S->GetActorLocation();
     const auto Local=S->ToDeck(P);
@@ -58,12 +59,22 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
     };
     const auto& T=S->Trail;
     switch(Step){
-    case 0: if(Frame==5){Activate(1);Number(Route==1?2:1);Ascend();Next();}break;
+    case 0: if(Frame==5){Activate(1);Number(FromLab?2:1);Ascend();Next();}break;
     case 1: if(Ready())Next();break;
     case 2: Room(-41,-121);break;
-    case 3: Aim(1,{-40,-255,124},S->Stage()!=ERepairStage::Dark);break;
+    case 3:
+        if(Panel==EPanel::Service){
+            if(CanAdjust())Number(T.Aux==0?1:!(T.Links&1)?1:!(T.Links&4)?3:4);
+        }else if(T.Aux==1)ToUse(40,D(-526,142));
+        else if(T.Aux==2 && !Towards(D(-41,-121),32))break;
+        else Aim(1,{-40,-255,124},S->Stage()!=ERepairStage::Dark);
+        break;
     case 4: Room(219,157);break;
-    case 5: Aim(2,{352,193,128},S->Stage()>=ERepairStage::HatchOpen);break;
+    case 5:
+        if(Panel==EPanel::Service){
+            if(CanAdjust())Number(T.Pressure==96?3:T.Pressure>96?2:1);
+        }else Aim(2,{352,193,128},S->Stage()>=ERepairStage::HatchOpen);
+        break;
     case 6: Room(256,-11);break;
     case 7: Room(726,7);break;
     case 8: Act(16,D(622,196),T.Suit);break;
@@ -76,14 +87,45 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
     case 15: if(Panel==EPanel::Tuner){Number(1);Number(1);Number(2);Number(3);Number(3);Activate(53);}
         else Act(17,S->Station(PPField::Uplink),T.Uplink);
         break;
-    case 16: Head(S->Station(PPField::Recorder),Route==1?495.:2204.);break;
+    case 16: Head(S->Station(PPField::Recorder),FromLab?495.:2204.);break;
     case 17: Tool();Next();break;
     case 18: Act(7,S->Station(PPField::Recorder),S->bDecoded);break;
     case 19: StopTool();Next();break;
     case 20: Act(4,S->Station(PPField::Recorder),S->bSurveyed);break;
-    case 21: if(Panel==EPanel::Grid){Number(1);Number(2);Number(5);Activate(60);}
+    case 21:{
+        static int Bay=0;
+        auto Tube=[&](double x,double y){return S->AtTube({x,y,90});};
+        auto WalkTo=[&](double x,double y,double R=24.){if(Towards(Tube(x,y),R))++Bay;};
+        if(Bay==0){WalkTo(0,1260,49);break;}
+        if(Bay==1){WalkTo(0,733);break;}
+        if(Bay==2){Tool();++Bay;break;}
+        if(Bay<6 && FromLab){
+            if(T.Carrier==0)ToUse(42,Tube(-114,267));
+            else if(T.Carrier==1)ToUse(43,Tube(109,253));
+            else if(T.Carrier==2){
+                if(V.X<S->AtTube({-52,216,0}).X)ToUse(44,Tube(-112,262));
+                else Towards(Tube(-112,262),23);
+            }else Bay=6;
+            break;
+        }
+        if(Bay==3){WalkTo(0,-137);break;}
+        if(Bay==4){if(T.Carrier>=3)++Bay;else ToUse(41,Tube(-43,-251));break;}
+        if(Bay==5){StopTool();++Bay;break;}
+        if(Bay==6){
+            if(S->LiftTravel>.88f){
+                if(!S->FrostLock.Freed||S->FrostLock.UnderPhysics!=S->FrostLock.Cells.Num()){
+                    UE_LOG(LogTemp,Error,TEXT("TRAVERSE_FAIL 07 freeze interlock"));FPlatformMisc::RequestExitWithStatus(false,8);return;
+                }
+                WalkTo(0,-198);
+            }
+            break;
+        }
+        if(Bay==7){if(T.Carrier>=4){++Bay;UE_LOG(LogTemp,Display,TEXT("SALVAGE_PASS route=%d ice=%d"),Route,S->FrostLock.Freed);}
+            else ToUse(45,Tube(0,-634));break;}
+        if(Bay==8){WalkTo(0,1320,48);break;}
+        if(Panel==EPanel::Grid){Number(1);Number(2);Number(5);Activate(60);}
         else Act(18,S->Station(PPField::Transformer),T.Cell);
-        break;
+        break;}
     case 22: Head(S->Station(PPField::Refuge)+FVector(0,-576,0));break;
     case 23: if(Panel==EPanel::Shelter)Number(Route==2?1:2);
         else Act(19,S->Station(PPField::Refuge),T.Shunt!=0);
@@ -98,7 +140,10 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
     case 25: Head({1211,-2062,0},47);break;
     case 26: Head({1220,-1224,0},42);break;
     case 27: Room(1214,-142,28);break;
-    case 28: Act(5,D(982,128),T.Drive>=1);break;
+    case 28:
+        if(Panel==EPanel::Service){if(CanAdjust())Number(Route);}
+        else Act(5,D(982,128),T.Drive>=1);
+        break;
     case 29: Room(795,175);break;
     case 30: Room(797,1638);break;
     case 31:
@@ -193,7 +238,7 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
     case 102:
         if(!S->Partner || S->Partner->Travelled<33000 || !S->Partner->Treads || !S->Allocation || !SaveSlot(3)){UE_LOG(LogTemp,Error,TEXT("TRAVERSE_FAIL missing partner"));FPlatformMisc::RequestExitWithStatus(false,9);return;}
         UE_LOG(LogTemp,Display,TEXT("WATCH_PASS route=%d walked=%.1f steps=%d pins=%d job=%.1f outcome=%d"),Route,S->Partner->Travelled*.01,S->Partner->Treads,S->MedicalPins,S->FieldJob,S->Allocation);
-        UE_LOG(LogTemp,Display,TEXT("TRAVERSE_PASS route=%d distance=%.1fm remote=%.1fm heat=%.1f seconds=%.1f"),Route,Travelled*.01,Remote*.01,T.Heat,Frame/30.);
+        UE_LOG(LogTemp,Display,TEXT("TRAVERSE_PASS route=%d lab=%d distance=%.1fm remote=%.1fm heat=%.1f seconds=%.1f"),Route,int(FromLab),Travelled*.01,Remote*.01,T.Heat,Frame/30.);
         Step++;FPlatformMisc::RequestExit(false);return;
     }
 }

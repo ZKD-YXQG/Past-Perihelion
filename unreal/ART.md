@@ -27,10 +27,22 @@
 
 气态巨星使用 `Art/Orbit/weather.py` 生成的 4096 × 2048 云层数据和 `Giant.ush` 实时着色器。已导入的材质与数据位于 `Content/FirstLight`。
 
-## 0.0.4 · 余温
+## 0.0.5 · 冷启动
+
+[镜头、渲染和音画合成说明](Art/Prologue/README.md)
+
+- 摄影机按画面投影速度重新布置关键帧，发行版以 1280 × 536 的低采样画面和已完成的高分辨率片段为基础，保留 160∶67 的构图。2,428 个实渲画面在各自镜头内经双向光流补至 10,800 帧，以 60 fps 输出。超新星外景、休眠区紧急切电和飞行台信号劣化分别在独立镜头中演出。
+- 舰体两侧的三排主翼采用后掠式热交换结构，冷却脊连接独立端板和两列石墨散热片，窄幅集光槽埋入承力件。飞行态主体 164,982 个三角面，坠毁态 193,142 个，左舷另外 18 个可脱离组件各有 1,624 个三角面。刚体碰撞体沿翼段后掠。Blender 脱落镜头与游戏内实时破碎读取同一份 SiteSail.meshbin。
+- 模型编辑源为 Art/Asteria.blend 与 Art/Expedition.blend。若选择脚本重建，请先另存手工修改，依次执行 Art/Ark.py 与 Art/Expedition.py，再生成电影镜头。主体和脱落件都使用 Art/HeatExchange.py。脚本尺寸单位为厘米，电影场景使用米。
+- 仪表由 Art/Prologue/Telemetry.py 生成每帧数据，贴在有金属包边和玻璃反射的实体控制台上。Audio/InstrumentPass.py 合成新的雷达尾音、拍频、继电器和低频余响。没有使用外部影片、图像生成服务或第三方音效。
+
+- 维修装置、跨接线插头、手套、门锁和绞盘的可编辑模型见 Art/ColdStart.blend。生成入口为 Art/ColdStart.py，配合 Art/Muster.py 和 Art/BrokenGallery.py。电缆弯曲和手部动作由运行时根据插接进度控制。
+- 开场使用低分辨率渲染与光流补帧。提示已写进画面。时间轴、音效和字幕以 Art/Prologue/Edit.py 为准。4K 原生采样流程保留用于制作。
+- 鸿蒙移植参考 panedioic 的 OHUnrealEngine。感谢原作者提供 OHOS 平台、工具链与应用模板。
+
+## 0.0.4 · 余温（历史版本）
 
 - `Art/WatchSuit.blend` 保留 15 个关节和动作示例。编辑后在该文件中运行 `Art/ExportWatch.py` 导出 Watch.rig。运行时按职业着色，以脚下地面、走速和工作状态驱动姿态。维生区设备、苗床与热井见 `Art/Infirmary.blend`。若要从头运行 Infirmary.py，请先用 Photograph.ps1 的 `-Shots vault` 生成供它引用的休眠舱场景。
 - `Art/Bedrock.py` 生成 2049 × 2049 高程数据。冰原远景和开场的山脊读取同一份 Vigil.topo。近处有风蚀、岩脊、裂隙和滑坠沟槽。重建材质使用 Materials.ps1。
-- 片头由项目自制。剪辑表在 `Art/Prologue/Edit.py`，16 个镜头共 4320 帧。使用 Blender 5.1 和 Cycles，从工程目录运行 `./Photograph.ps1 -Blender <Blender路径> -Samples 24`。正式渲染按镜头调整采样数，预留数十 GB 空间。无需任何电影素材。
-- 用装有 NumPy、SciPy、Pillow、OpenCV 的 Python 依次执行 Audio/impact.py、Audio/Rift.py、Audio/Afterglow.py，使用 FFmpeg 和 `python Art/Prologue/Finish.py --stage all` 完成剪辑与合成。发布版提供独立高码率影片和游戏内版本。渲染缓存、个人设置及第三方插件不随仓库分发。
+- 0.0.4 原片头包含 16 个镜头，共 4,320 帧。旧版剪辑和构建脚本在 v0.0.4 标签下保留。
 - 作品的许可范围见 [授权说明](../LICENSES/)。技术实现与镜头制作有 OpenAI GPT（Codex）辅助。

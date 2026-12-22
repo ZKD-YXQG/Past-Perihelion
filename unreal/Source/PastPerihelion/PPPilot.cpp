@@ -89,6 +89,7 @@ int32 APPPilot::Candidate(int32 Choice)const{
     return Choice==2?3:Wake==EWake::Female?1:2;
 }
 void APPPilot::Number(int32 Choice){
+    if(Panel==EPanel::Service){BenchKey(Choice);return;}
     if(Panel==EPanel::Switchboard&&Choice<=2){WardButton(104+Choice);return;}
     if(Panel==EPanel::Pulse&&Choice==1){WardButton(102);return;}
     if(Panel==EPanel::Tuner&&Choice<=3){Activate(49+Choice);return;}
@@ -122,7 +123,10 @@ int32 APPPilot::Action()const{
         const auto& Trail=S->Trail;
         const bool Person=!Rover;
         if(Person && !Trail.Uplink && PPField::Distance(PPField::Uplink,Local)<331)return 17;
-        if(Person && Trail.Uplink && S->bSurveyed && !Trail.Cell && PPField::Distance(PPField::Transformer,Local)<316)return 18;
+        if(S->bSurveyed && Trail.Carrier<4){
+            if(const int Id=SalvageAction())return Id;
+        }
+        if(Person && Trail.Uplink && S->bSurveyed && Trail.Carrier==4 && !Trail.Cell && PPField::Distance(PPField::Transformer,Local)<316)return 18;
         if(Person && Trail.Cell && !Trail.Shunt && PPField::Distance(PPField::Refuge,Local)<277)return 19;
         if(S->Mission==3 && !Trail.Mast && Stable() && SurveyLock>=1.4f)return 20;
         if(Person && S->Mission==3 && Trail.Mast && !Trail.Cache && PPField::Distance(PPField::Cache,Local)<313)return 21;
@@ -157,7 +161,12 @@ int32 APPPilot::Action()const{
     if(S->Mission==6 && Local.X>1980 && Local.X<2340 && FMath::Abs(Local.Y)<120)return 12;
 
     if(Selecting())return Pick?6:0;
-    if(S->Stage()==ERepairStage::Dark)return AimTarget()==1?1:0;
+    if(S->Stage()==ERepairStage::Dark){
+        if(S->Trail.Aux==1){
+            return Local.Y>38 && Local.Y<293 && Local.X<-389 && FVector::Dist2D(Local,{-526,264,120})<206?40:0;
+        }
+        return AimTarget()==1?1:0;
+    }
     if(S->Stage()==ERepairStage::Powered)return AimTarget()==2?2:0;
     if(S->Stage()!=ERepairStage::Safe)return 0;
     if(!S->Trail.Suit)return FVector::Dist2D(Local,FVector(621,277,70))<211?16:0;
@@ -170,26 +179,38 @@ int32 APPPilot::Action()const{
     return 0;
 }
 void APPPilot::PressUse(){
+    if(Panel==EPanel::Service){Enter();return;}
     if(Panel==EPanel::Pulse){WardButton(102);return;}
     if(HasMenu()||bHeld)return;
     HeldAction=Action();Hold=0;bHeld=HeldAction!=0;if(bHeld)Cue(TEXT("Tap"),.55f);
 }
-void APPPilot::ReleaseUse(){bHeld=false;HeldAction=0;Hold=0;}
+void APPPilot::ReleaseUse(){
+    if(auto* S=Ship()){
+        if(HeldAction==40 && S->Trail.Aux==1)S->DrawTray(0.f);
+        if(HeldAction==14 && S->Jam==1)S->ValvePose(0.f);
+        if(HeldAction==45 && S->Trail.Carrier<4)S->PickupTime=0;
+    }
+    bHeld=false;HeldAction=0;Hold=0;
+}
 void APPPilot::Answer(){
     auto* S=Ship();if(!S||!HeldAction||HeldAction!=Action())return;
-    static const FName Effects[]={NAME_None,TEXT("Accept"),TEXT("Seal"),TEXT("Jammed"),TEXT("Accept"),TEXT("Reactor"),TEXT("Revive")};
+    if(HeldAction==1||HeldAction==2||HeldAction==5){Inspect(HeldAction==5?3:HeldAction);return;}
+    if(HeldAction==40){
+        S->Trail.Aux=2;S->DrawTray(1.f);S->DressBus();
+        for(int i=0;i<3;i++)S->Wire(i,0.f);
+        Source(TEXT("Lock"),S->Aboard(-526,267,119),.74f,.88f);
+        Notify(Wake==EWake::Male?TEXT("线还完好。泵和门控共用 3 A，给加热器通电就会跳闸。"):
+            TEXT("两只休眠舱还靠冷却液保命。先接循环泵，余下的电只够开门。"));
+        AutoSave();return;
+    }
+    static const FName Effects[]={NAME_None,NAME_None,NAME_None,TEXT("Jammed"),TEXT("Accept"),NAME_None,TEXT("Revive")};
     if(HeldAction>0 && HeldAction<UE_ARRAY_COUNT(Effects))Cue(Effects[HeldAction],HeldAction==6?.51f:1.f);
     if(HeldAction>6){Resolve(HeldAction);}
-    else if(HeldAction<=2){
-        S->BeginUse(HeldAction);S->UpdateUse(HeldAction,2.f);S->StopUse();
-    }else if(HeldAction==3){S->Jam=1;S->Report(TEXT("外门卡死。门框已变形，到观测窗左侧打开液压旁通阀。"));}
+    else if(HeldAction==3){S->Jam=1;S->Report(TEXT("外门卡死。门框已变形，到观测窗左侧打开液压旁通阀。"));}
     else if(HeldAction==4){
         S->bSurveyed=true;
-        S->Message=Wake==EWake::Female?TEXT("记录器   /   冰下有一段微弱的电流。风要起来了，得赶在积雪封住变流器前过去。"):TEXT("记录器   /   撞击前最后一道指令是手动压低舰艏。密钥还在，主电池却只剩空壳。");
+        S->Message=Wake==EWake::Female?TEXT("冰层下还有电流。电芯一露天就会冻裂，先去断廊找保温箱。"):TEXT("记录器里有密钥。电芯不能裸露在外，07 号断廊里有只保温箱。");
         S->MessageUntil=GetWorld()->GetTimeSeconds()+6;
-    }else if(HeldAction==5){
-        S->Trail.Drive=1;
-        Notify(TEXT("电芯自检中断，冷却管路冻结。05 号检修舱已解锁，去机房手动接通旁路。"));
     }
     else if(HeldAction==6){
         S->Companion=Candidate(Pick);RadioDelay=5.85f;S->SetMission(1);Cursor(false);
@@ -209,10 +230,12 @@ void APPPilot::Tick(float Delta){
 #include "AcousticCheck.inc"
 #include "VigilLens.inc"
 #include "VigilRecord.inc"
+#include "ColdRecord.inc"
 #include "SurveyArt.inc"
 #include "SignalCheck.inc"
 #include "TraverseCheck.inc"
 #endif
+    if(Panel==EPanel::Service){BenchStep(Delta);return;}
     if(HasMenu())return;
     if(bCut){Cut(Delta);return;}
     Touch();
@@ -248,7 +271,11 @@ void APPPilot::Tick(float Delta){
     if(!S->bOutside)bScanning=false;
     if(S->Mission==1 && RadioDelay<0 && RadioDelay>-1.f){
         RadioDelay=-1.f;
-        Notify(S->Companion==3?TEXT("驾驶员   /   我最后看见的是一道白光。把无人机交给我，我们得找出还能承重的龙骨。"):
+        if(S->Trail.History && S->Trail.History==S->Companion){
+            Notify(S->Companion==3?TEXT("驾驶员   /   你把我的姿态表找回来了？好，放无人机出去，我来找断掉的龙骨。"):
+                S->Companion==2?TEXT("地质学家   /   温室的记录还在！先别把支架打进蓝冰，给我一点时间测盐度。"):
+                                TEXT("机械师   /   那是我写的中继表。小车现在应该能跑得更远了，接入东侧泵组试试。"));
+        }else Notify(S->Companion==3?TEXT("驾驶员   /   我最后看见的是一道白光。把无人机交给我，我们得找出还能承重的龙骨。"):
             S->Companion==2?TEXT("地质学家   /   我听得见。等一下，别把支架打进蓝冰里。先让我测一测。"):
                              TEXT("机械师   /   天花板压着我的门。能把小车借我一下吗？我们得让绞盘转起来。"));
     }
@@ -262,6 +289,9 @@ void APPPilot::Tick(float Delta){
         if(HeldAction!=Action()){ReleaseUse();return;}
         const float Period=HeldAction==33?3.1f:HeldAction==37?2.5f:HeldAction==26?3.2f:HeldAction==20?2.f:HeldAction==5?2.4f:HeldAction==6?1.8f:1.25f;
         Hold=FMath::Min(1.f,Hold+Delta/Period);
+        if(HeldAction==40)S->DrawTray(Hold);
+        if(HeldAction==14)S->ValvePose(Hold);
+        if(HeldAction==45)S->PickupTime=Hold;
         if(Hold>=1.f){Answer();ReleaseUse();}
     }
 }

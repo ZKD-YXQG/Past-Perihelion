@@ -1,7 +1,8 @@
 """The upper dormitory. One instanced cassette with per-unit status wiring."""
 dormant=shot=='pulse'
 alarm=shot=='flash'
-over=shot in ['vault','flash']
+transit=shot=='crossing'
+over=shot in ['vault','flash','crossing']
 s.cycles.max_bounces=5
 s.view_settings.exposure=-.461 if not dormant else -.02
 G=Parts();D=Parts();Q=Parts();Rails=Parts()
@@ -133,7 +134,7 @@ for j,q in enumerate(all_racks):
     label((-.068,0,2.634),'C O L D    S T O R A G E',.026,thin,q)
 # The single service aisle passes through acoustic baffles every two bays.
 g=Parts();e=Parts();d=Parts()
-for i in range(-3,12):
+for i in range(-2,12):
     x=i*2.642
     g.box((x,0,-.107),(2.641,16.67,.178),black)
     g.box((x,0,3.652),(2.641,16.67,.41),graphite)
@@ -172,18 +173,20 @@ for i in range(-3,12):
         for j in [-1,1]:
             rb=light('Return strip',(x-1.,1.3*j,.321),(x,3.2*j,1.82),aqua,18 if not dormant else .192,1.7,'AREA',.162)
             if alarm:lightswitch(rb.data,[(0,15),(3.67,15),(4.387,1.2),(4.61,.31)])
-g.box((29.822,0,1.59),(1.12,17.131,4.68),graphite);doorway(28.942)
-g.box((-6.8,0,1.59),(1.,17.131,4.68),black)
+g.box((29.822,0,1.59),(1.12,17.131,4.68),graphite)
+if over:hatch(28.942,'08')
+if not transit:g.box((-6.8,0,1.59),(1.,17.131,4.68),black)
 g.put('Rack gallery',None,.012)
 e.put('Floor strips')
-if over:
+if transit:pass
+elif over:
     if alarm:
         flash=light('Solar pulse',(12.433,.172,2.804),(.14,0,1.),(.603,.792,1.),0,3.12,'AREA',2.492)
         lightswitch(flash.data,[(0,2), (1.27,12),(2.5,913),(3.54,75017),(3.93,156020),(4.063,298242),(4.33,72),(4.597,0)])
         for k in range(4):
             emergency=light('Auxiliary',(4.82+k*4,.1,2.86),(7.+4*k,0,.531),(1.,.137,.032),0,.93,'AREA',2.41)
             lightswitch(emergency.data,[(0,0),(4.63,0),(5.12,83),(5.76,21),(6.834,29),(7.14,102),(8.2,16),(8.68,33)])
-        camera(lambda t:((2.09+5.62*t,.43-.697*t,1.46+.07*cos(t*3)),(12+3.36*t,0,1.43-.2*t),31-6.7*t,12*t-1+sin(87*t)*exp(-((t-.469)/.061)**2)*1.39),89)
+        camera(lambda t:((4.16+1.37*t,.15-.19*t,1.424-.043*t),(14+1.6*t,0,1.371-.046*t),28.,2.55+1.88*t+.38*sin(24*t)*exp(-((t-.36)/.16)**2)),82)
     else:
         camera(lambda t:((-3.372+19.463*t,-.263+.582*t,2.694-1.571*t),(3.22+19.61*t,1.65-3.03*t,1.382+.177*t),21.07+3.41*t,3.3-5.24*t),27,4)
 else:
@@ -195,7 +198,7 @@ else:
     if dormant:
         a=light('Emergency breath',w((-1.17,-.078,1.064)),w((-.568,0,1.086)),aqua,.489,.533,'AREA',.212)
         lightswitch(a.data,[(0,.071),(1.67,.071),(2.8,1.216),(3.5,1.62),(4.5,2.98),(6.1,2.44),(7.,3.21)])
-        for t,gain in [(0,.054),(1.7,.091),(2.82,1.12),(3.51,1.98),(5.17,1.13),(6.32,2.14),(7.612,1.231)]:kv(emiss(keylit),'default_value',gain,1+24*t)
+        for t,gain in [(0,.054),(1.7,.091),(2.82,1.12),(3.51,1.98),(5.17,1.13),(6.32,2.14),(7.612,1.231)]:kv(emiss(keylit),'default_value',gain,1+fps*t)
         camera(lambda t:(w((-1.977+.474*t,.25-.335*t,1.365-.278*t)),w((-.658,.033,1.234-.056*t)),34.14-4*t,-17+6*t),24,4.7)
     else:
         camera(lambda t:(w((-1.947+.328*t,-.641+.872*t,2.132-.921*t)),w((-.477,.06,1.95-.704*t)),34.8+1.03*t,6.2-11*t),28,3.6)

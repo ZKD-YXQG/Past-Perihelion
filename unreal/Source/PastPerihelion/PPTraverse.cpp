@@ -3,12 +3,20 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
 
-float APPPilot::Reach()const{return Ship()->Allocation==2?16000.f:Ship()->Trail.Shunt==2?11600.f:6800.f;}
+float APPPilot::Reach()const{
+    const auto* S=Ship();
+    if(S->Allocation==2)return 16000.f;
+    return (S->Trail.Shunt==2?11600.f:6800.f)+(S->Trail.History==1?2500.f:0.f);
+}
 
 bool APPPilot::Warm()const{
     const auto* S=Ship();
     if(!S || !S->bOutside)return true;
     FVector Here=GetActorLocation()-S->GetActorLocation();
+    if(PPField::InTubeFootprint(Here.X,Here.Y)){
+        const FVector Enclosed=S->InTube(Here);
+        if(Enclosed.Z>0&&Enclosed.Z<300&&FMath::Abs(Enclosed.X)<200&&FMath::Abs(Enclosed.Y)<942)return true;
+    }
     if(S->Mission>=7){
         if(S->Mission>=16&&S->Allocation==1&&PPField::Distance(PPField::Refuge,Here)<1300)return true;
         for(int i=PPField::Kit;i<=PPField::Air;i++)if(PPField::Distance(i,Here)<573)return true;
@@ -27,7 +35,7 @@ bool APPPilot::Stable()const{
     const double Range=PPField::Distance(PPField::Mast,V);
     if(S->Companion==3){
         double Above=V.Z-S->Height(V.X,V.Y);
-        return bDrone && Range<670 && Above>=1435 && Above<=2010 && Rover && Rover->GetVelocity().Size2D()<135;
+        return bDrone && Range<670 && Above>=1435 && Above<=2010 && Rover && Rover->GetVelocity().Size2D()<(S->Trail.History==3?204:135);
     }
     if(S->Companion==2)return bScanning&&Range<357&&GetVelocity().Size2D()<48;
     return Rover&&!bDrone&&Range<355&&Rover->GetVelocity().Size2D()<72;
@@ -35,11 +43,11 @@ bool APPPilot::Stable()const{
 void APPPilot::WalkIce(float Delta){
     auto* S=Ship();
     FTraverse& T=S->Trail;
-    SurveyLock=Stable()?FMath::Min(SurveyLock+Delta,1.6f):0;
+    SurveyLock=Stable()?FMath::Min(SurveyLock+Delta*(T.History==3?1.75f:1.f),1.6f):0;
     const bool Shelter=Warm();
     const bool RunFast=bSprint && !Rover && !bScanning && T.Heat>18;
     const float Old=T.Heat;
-    const float Drain=(S->Allocation==1?.62f:1.f)*(.28f+.64f*S->WindStrength()+(RunFast?.19f:0))*(T.Shunt==1?.5f:1.f);
+    const float Drain=(T.History==2?.81f:1.f)*(S->Allocation==1?.62f:1.f)*(.28f+.64f*S->WindStrength()+(RunFast?.19f:0))*(T.Shunt==1?.5f:1.f);
     T.Heat=FMath::Clamp(Old+Delta*(Shelter?7.8f:-Drain),0.f,100.f);
     if(Old>28 && T.Heat<=28){
         Cue(TEXT("Caution"),.34f);
@@ -59,6 +67,12 @@ int32 APPPilot::RecordNear()const{
 }
 const TCHAR* APPPilot::RecordLine(int32 Index)const{
     switch(Index){
+    case 4:{
+        const auto* S=Ship();
+        return S&&S->Trail.History==1?TEXT("检修机回不来，就让它把线路表传回来。\n机械师的中继表   /   远程范围增加 25 米"):
+               S&&S->Trail.History==2?TEXT("把种子挪到回水管旁边。那里还能撑一夜。\n温室的保温曲线   /   热损耗降低 19%"):
+                                      TEXT("抬高休眠舱。剩下的推力都给我。\n驾驶员的姿态表   /   断桅锁定加快");
+    }
     case 0:return TEXT("值班员把雷达的最后一幅图存了下来。\n屏上没有杂波，连我们自己的信标也消失了。");
     case 1:return TEXT("驾驶员按下了手动接管键。\n他知道避不开，只来得及把休眠舱那侧抬高。");
     case 2:return TEXT("样本盒里的温度计还在走。\n冰下的卤水没有冻实，种子也许还能发芽。");
@@ -86,6 +100,7 @@ void APPPilot::ExpeditionButton(int32 Id){
     }
     if(Id==70){Chart();return;}
     if(Panel==EPanel::Chart){
+        if(Id==89 && T.History)SelectedLog=4;
         if(Id>=71 && Id<=74 && (T.Records&(1<<(Id-71))))SelectedLog=Id-71;
         return;
     }

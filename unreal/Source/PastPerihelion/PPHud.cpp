@@ -45,7 +45,7 @@ void APPHud::DrawHUD(){
         for(float D:{-1.f,1.f})DrawLine(CX+D*(Radius+3*K),CY,CX+D*(Radius+7*K),CY,Cyan,Hair);
         Txt(TEXT("F"),CX-4*K,CY-10*K,White,.92f);
     };
-    Pilot->Buttons.Reset();
+    Pilot->Buttons.Reset();Pilot->Hardware.Reset();
     using Panel=APPPilot::EPanel;
     const FLinearColor Ink(.004f,.012f,.025f,.88f),Muted(.52f,.68f,.76f),Line(.48f,.76f,.84f,.26f);
     float MX=-1,MY=-1;
@@ -55,6 +55,10 @@ void APPHud::DrawHUD(){
         Pilot->Buttons.Add({R,Id});
         return R.IsInside(FVector2D(MX,MY));
     };
+    if(Pilot->Panel==Panel::Service){
+#include "ColdPanel.inc"
+        return;
+    }
     if(Pilot->Panel==Panel::Pulse||Pilot->Panel==Panel::Switchboard){
 #include "VigilPanel.inc"
         return;
@@ -75,7 +79,7 @@ void APPHud::DrawHUD(){
         const float Top=Y-300*K;
         Ring(A+15*K,Top+15*K,12*K,.82f,Cyan);
         DrawLine(A-3*K,Top+23*K,A+33*K,Top+7*K,Amber,2*K);
-        Txt(TEXT("P A S T   P E R I H E L I O N     /     004"),A+48*K,Top+3*K,Cyan,.82f);
+        Txt(TEXT("P A S T   P E R I H E L I O N     /     0 7"),A+48*K,Top+3*K,Cyan,.82f);
         const TCHAR* Heading=Title?TEXT("近日点之后"):Page==Panel::Pause?TEXT("暂停航行"):Page==Panel::Graphics?TEXT("画质设置"):Page==Panel::Write?TEXT("保存进度"):Page==Panel::Read?TEXT("读取存档"):TEXT("确认操作");
         Txt(Heading,A-3*K,Top+44*K,White,Title?2.64f:2.14f);
         const TCHAR* Lead=Title?TEXT("冰封卫星   /   三个生命信号，一次唤醒机会"):Page==Panel::Pause?TEXT("任务已暂停   ·   ESC 返回"):Page==Panel::Graphics?TEXT("选择后立即生效"):Page==Panel::Write?TEXT("手动记录独立保存，自动存档不受影响"):Page==Panel::Read?TEXT("读取后远程设备将自动收回"):
@@ -121,7 +125,12 @@ void APPHud::DrawHUD(){
         }
         Txt(Pilot->Feedback.IsEmpty()?TEXT("↑  ↓   选择      ENTER   确认      ESC   返回"):Pilot->Feedback,A,Top+566*K,Amber,.85f);
         DrawRect(Line,W-272*K,H-79*K,224*K,K);
-        Txt(TEXT("余温    /    v0.0.4"),W-257*K,H-65*K,White,.96f);
+        Txt(TEXT("冷启动    /    v0.0.5"),W-257*K,H-65*K,White,.96f);
+        return;
+    }
+    if(Pilot->bCut&&Pilot->NativeReel){
+        DrawRect(FLinearColor::Black,0,0,W,H);
+        if(!Pilot->bHadFrame)Txt(TEXT("07    /    正在读取航行记录"),Pad,H-72*K,Muted,.93f);
         return;
     }
     if(Pilot->bCut&&Pilot->Picture){
@@ -286,6 +295,10 @@ void APPHud::DrawHUD(){
         if(Pilot->bDrone)Status=FString::Printf(TEXT("航高 %.1f m    /    空格升   C 降   E 返航"),(Here.Z-Ship->Height(Here.X,Here.Y))/100.);
         else if(Pilot->Rover)Status=FString::Printf(TEXT("R-01   /   %.1f / %.0f m     %s 收回"),FVector::Dist2D(Pilot->ViewPosition(),Pilot->GetActorLocation())/100.,Pilot->Reach()/100.f,C==1?TEXT("E"):TEXT("Q"));
         else if(Pilot->bScanning)Status=M==1&&C==2?TEXT("探针   /   定位盐冰剖面"):M==2&&C==2?TEXT("探针   /   寻找致密岩层"):Ship->Rift(Here.X,Here.Y)<160?TEXT("探针   /   冰裂沟边缘松动"):TEXT("探针   /   扫描金属与水冰");
+        if(Pilot->bScanning && Ship->bSurveyed && Ship->Trail.Carrier<3 && !C){
+            Status=Ship->Trail.Carrier==0?TEXT("探针  /  靠近左侧冰楔测量回波"):
+                Ship->Trail.Carrier==1?TEXT("左  3.2 cm  /  继续测右侧冰楔"):TEXT("左  3.2 cm     右  8.7 cm    /    选择薄层");
+        }
         if(Pilot->bScanning && C==2 && (M==1||M==2)){
             const double Signal=FMath::Clamp(1.-Dir.Size2D()/3600.,0.,1.);
             Status=Dir.Size2D()<276 ? (M==1?TEXT("盐冰   /   高孔隙率   ·   禁止锚固"):TEXT("玄武岩   /   低孔隙率   ·   可锚固")):
@@ -301,9 +314,9 @@ void APPHud::DrawHUD(){
         Txt(Pilot->Rover?TEXT("Q    断开检修机     /     返回本人"):TEXT("Q    连接 05 号舱内检修机"),W-Pad-293*K,H-59*K,White,.93f);
     }
     if(Action){
-        static const TCHAR* Labels[]={TEXT(""),TEXT("接通应急回路"),TEXT("校准舱门"),TEXT("试开隔离板"),TEXT("取回记录器"),TEXT("恢复主供电"),TEXT("确认苏醒"),TEXT("解析记录器"),TEXT("完成勘察"),TEXT("提交方案"),TEXT("修复联锁"),TEXT("启动绞盘"),TEXT("与同伴交谈"),TEXT(""),TEXT("打开旁通阀"),TEXT("释放破冰栓"),TEXT("穿戴背包"),TEXT("校准天线"),TEXT("隔离电芯"),TEXT("分配供能"),TEXT("锁定支点"),TEXT("回收零件"),TEXT("读取留言"),TEXT("连接旁路"),TEXT("启动热喷嘴"),TEXT("复位联轴器"),TEXT("启动飞轮"),TEXT("接通主供电"),
+        static const TCHAR* Labels[]={TEXT(""),TEXT("检查配电台"),TEXT("操作调压阀"),TEXT("试开隔离板"),TEXT("取回记录器"),TEXT("装入主电芯"),TEXT("确认苏醒"),TEXT("解析记录器"),TEXT("完成勘察"),TEXT("提交方案"),TEXT("修复联锁"),TEXT("启动绞盘"),TEXT("与同伴交谈"),TEXT(""),TEXT("打开旁通阀"),TEXT("释放破冰栓"),TEXT("穿戴背包"),TEXT("校准天线"),TEXT("隔离电芯"),TEXT("分配供能"),TEXT("锁定支点"),TEXT("回收零件"),TEXT("读取留言"),TEXT("连接旁路"),TEXT("启动热喷嘴"),TEXT("复位联轴器"),TEXT("启动飞轮"),TEXT("接通主供电"),
         TEXT("诊断休眠舱"),TEXT("交接稳压阀"),TEXT("同步脉冲"),TEXT("取伴热管"),TEXT("交接上游阀"),TEXT("开启下游阀"),
-        TEXT("开始协作"),TEXT("解锁钻头"),TEXT("提起换热芯"),TEXT("安装换热芯"),TEXT("分配余热"),TEXT("交谈")};
+        TEXT("开始协作"),TEXT("解锁钻头"),TEXT("提起换热芯"),TEXT("安装换热芯"),TEXT("分配余热"),TEXT("交谈"),TEXT("拉开维修抽屉"),TEXT("驱动应急绞盘"),TEXT("测左侧冰楔"),TEXT("测右侧冰楔"),TEXT("施加短脉冲"),TEXT("取下保温箱")};
         const TCHAR* Verb=Action==8?(C==3?TEXT("拍摄断面"):C==2?TEXT("提取样本"):TEXT("抢修节点")):Action<UE_ARRAY_COUNT(Labels)?Labels[Action]:TEXT("交互");
         DrawRect(Dark,X-81*K,Y+25*K,162*K,39*K);
         HoldButton(X-58*K,Y+44*K);
