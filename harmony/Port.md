@@ -1,6 +1,6 @@
 # 从 UE 5.8 到鸿蒙 ARM64
 
-《近日点之后》0.0.5 的移植笔记和构建步骤。游戏仍使用 Unreal 的 C++ 关卡、碰撞、角色和存档。ArkTS 负责窗口、生命周期以及片头播放。
+《近日点之后》0.0.7 的移植笔记和构建步骤。游戏仍使用 Unreal 的 C++ 关卡、碰撞、角色和存档。ArkTS 负责窗口、生命周期以及片头播放。
 
 ## 上游项目与授权
 
@@ -91,7 +91,9 @@ $runtime = "$game/Binaries/OHOS/libPastPerihelion-OHOS-Shipping.so"
 - [IntegrateShell.py](IntegrateShell.py) 将项目的原生接口接到上游导出模板。脚本仅针对文首指明的模板版本。遇到模板不匹配时，请比较模板与接口位置再适配。
 - [PackCabin.py](PackCabin.py) 将 Stage 清单、Pak 解出的数据、目标 Cook 和项目模型合成资源文件。Cook 的头文件、导出和批量数据应取自同一平台。直接把编辑器字体覆盖进设备包会造成启动失败。检查 ICU 数据、DroidSansFallback.ttf、Global 与项目着色器库、Vigil.topo、Watch.rig 和音频资源。
 - [StageFiles.hpp](Native/StageFiles.hpp) 按清单把运行数据解入应用私有目录。内容标识变化时逐文件替换，全部成功后才写入就绪标记。存档与设置单独保留。启动使用松散资源模式，避免重复挂载 Pak。
-- 三分钟片头单独存放。ArkUI [播放器](Native/ColdCinema.ets) 从 rawfile 读取影片，UE 与 ArkTS 通过 [消息接口](Native/CinemaBinding.inc) 共享播放状态。播放中停绘三维场景，结束或跳过后恢复到紧急复苏。声音分别由视频播放器与 OHAudio 处理。
+- 主控视角的六段影片分开存放。ArkUI [播放器](Native/ColdCinema.ets) 从 rawfile 读取影片，UE 与 ArkTS 通过 [消息接口](Native/CinemaBinding.inc) 共享播放状态。播放中停绘三维场景，结束或跳过后回到本段对应的接管点。视频播放器处理随片声音，OHAudio 处理游戏声音。旧版三分钟影片仍供头盔记录使用。
+- 组装前确认工程副本的 `Content/Movies` 包含 `Vigil.mp4` 和 `Yard`、`Berth`、`Approach`、`Front`、`Strike`、`Land` 六个带 `_HD.mp4` 后缀的文件。`-Film` 指向旧版片源，同一目录下的六个文件会由 `PackCabin.py` 自动加入。`PrismFilm.ets` 和 C++ 字幕采用同一个 [时间表](../unreal/Art/Prologue/PrismReel.py)。
+- 播放请求的最低一位表示语言，接着三位标记片号，之后十位记录以 0.1 秒为单位的续播位置，高位区分多次请求。播放器回报实际进度，暂停或切到后台时不依赖游戏帧计时。打包脚本不复制 Windows 播放模块、开发者设置或签名材料。
 - 产物位于 `entry/build/default/outputs/default/entry-default-unsigned.hap`。[AuditTablet.py](AuditTablet.py) 校验包名、版本、权限、ARM64、音视频接口、资源清单摘要和包内影片。也可用 `python harmony/AuditTablet.py 文件名-unsigned.hap --public --film 实际打包的影片路径` 检查。仓库自带的影片是同剪辑的紧凑编码，需以实际送入打包的那份影片为准。
 
 ## 签名与真机

@@ -1,7 +1,13 @@
 """Flight deck. Negative X is aft. Timed faults are local to the second pass."""
 damaged=shot=='failure'
 s.view_settings.exposure=-.35
-planet((20800,-4100,-5620),7380,.49,.79)
+load('Transfer')
+if shot=='post':
+    load('Terra')
+    earth((1.,.227,.106),(-.352,-.791,.57),-.242,.198)
+else:
+    belt(planet((20800,-4100,-5620),7380,.49,.79))
+    destination((14500,3900,1470),2300)
 sun((.672,-.351,.137),(.688,.808,1.),.635,.61)
 G=Parts();D=Parts();Q=Parts();L=Parts()
 G.box((1.,0,-.182),(22.,16,.314),graphite)
@@ -115,14 +121,18 @@ for j in range(8):
     D.box((1.17,.413-j*.116,1.148),(.049,.102,.039),black)
     Q.box((1.144,.413-j*.116,1.146),(.004,.061,.002),thin if j%3 else dim)
 for j in range(3):
-    relay=material('Switch '+str(j),(1.,.192,.02),.21,.3,.01)
+    relay=material('Switch '+str(j),(.025,.016,.014) if shot in ('post','interrupt') else (1.,.192,.02),.21,.3,.01)
+    if shot in ('post','interrupt'):
+        relay.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(1.,.181,.011,1.)
+        for tm,v7 in ([(0,0),(.18,2.8),(.49+.14*j,1.7),(.58+.14*j,0)] if shot=='post' else [(0,0),(.31+j*.12,0),(.45+j*.12,2.1),(7+j,1.88),(7.15+j,.04)]):
+            kv(emiss(relay),'default_value',v7,1+tm*fps)
     Q.box((1.177,-.201-.091*j,1.71),(.012,.069,.019),relay)
     if damaged:fade(emiss(relay),lambda v:3.5*smooth((v*sec-[1.27,3.71,6.27][j])/.22)+.01,'default_value',128)
 # An animated texture in the scene: the camera, glass, aperture and light all
 # act on the actual display before compositing. Local playback starts at frame 1.
 instrument=material('Nav glass',(.002,.009,.014),.29,.151,2.34,.23)
 nodes,link=graph(instrument)
-source_file=cache/f'hud{fps}'/shot/'0001.jpg'
+source_file=cache/f'altimeter{fps}'/shot/'0001.jpg'
 if not source_file.exists():raise FileNotFoundError('Run Art/Prologue/Telemetry.py first')
 movie=loadtex(source_file)
 movie.source='SEQUENCE'
@@ -134,14 +144,7 @@ link(plate.outputs['Color'],instrument.node_tree.nodes.get('Principled BSDF').in
 glass=mesh('Forward avionics and telemeter',[(1.188,.529,1.612),(1.188,.529,1.188),(1.188,-.529,1.188),(1.188,-.529,1.612)],[(0,1,2,3)],[instrument])
 uv=glass.data.uv_layers.new(name='Display')
 for idx,pair in enumerate([(0,1),(0,0),(1,0),(1,1)]):uv.data[idx].uv=pair
-# Hollow manual orbit plot with luminous dotted designators.
-if not damaged:
-    carrier=axis('Trajectory',(2.382,0,2.172))
-    kcurve(carrier,'rotation_euler',lambda t:(.21,.27,-.27+t*.62))
-    for i in range(3):
-        points=[(.354*cos(j*.036*tau),(.709+i*.19)*sin(j*.036*tau),(.222+i*.071)*cos(j*.036*tau+.67*i)) for j in range(29)]
-        polyline('Burn',points,.0037,mint if i==1 else thin,carrier,True)
-    sphere('Predicted position',(.232,.711,.029),.028,keylit,carrier,24)
+if shot not in ('post','interrupt'):load('Projection')
 for j in range(3):light('Upper wash',(-2.89+3.6*j,0,3.771),(0,0,0),ice,72.,3.,'AREA',1.67)
 fault=light('Caution gang',(1.071,0,1.793),(-1.5,0,.81),heat,.013,1.51,'AREA',.391)
 if damaged:
@@ -149,7 +152,8 @@ if damaged:
     for t,g in [(0,4.6),(.63,4.5),(1.7,.7),(5.62,.67),(6.27,.19),(6.31,5.),(6.592,.1)]:
         kv(emiss(cold),'default_value',g,1+fps*t)
 G.put('Station',None,.019);D.put('Trim',None,.00094);Q.put('Indicators',None,.00033)
-if damaged:
+if shot in ('post','interrupt'):pass
+elif damaged:
     camera(lambda t:((-.199+.245*t,.363-.627*t,1.524-.136*t),(1.188,.108-.176*t,1.399),36.3-2.3*t,2.27-3.92*t),30,5.)
     s.view_settings.exposure=-.17
 else:

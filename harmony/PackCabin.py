@@ -10,11 +10,37 @@ from pathlib import Path, PurePosixPath
 
 GAME="PastPerihelion"
 MOVIE=GAME+"/Content/Movies/Vigil.mp4"
+REELS=tuple(GAME+"/Content/Movies/"+s+"_HD.mp4" for s in ("Yard","Berth","Approach","Front","Strike","Land"))
+# The bridge and runtime must agree on the exact geometry, including the
+# separate moving pieces in the power room and the three expedition kits.
+def prism_files():
+    root=GAME+'/Content/'
+    for name in ('PrismDeck.ttf','PrismDeckStrong.ttf','PrismDisplay.ttf','OFL.txt'):
+        yield root+'Typography/'+name
+    for part in ('Dais','Diadem','Emissary','Gateheart','Keeper','Path','Portal','Pylon','Throne'):
+        yield root+'Geometry/Prism'+part+'.pmesh'
+    for part in ('ArkFlight','ArkGround'):
+        yield root+'Geometry/'+part+'.meshbin'
+    for part in ('Switchboard','Isolator','RailGate','Contactor','TerminalWall','Sledge',
+                 'Dock','Arm','Lock','Bot00','Bot01','Bot02','WindRotor','Trim','Expansion','Surveyor','Impeller'):
+        yield root+'Geometry/Site'+part+'.meshbin'
+    for i in range(1,17):
+        yield root+'Geometry/SiteQuarter%02d.meshbin'%i
+    for i in range(1,4):
+        yield root+'Geometry/Kit%d.rig'%i
+    for part in 'Aurora BlueMarble Facet Vacuum SurveyIce SurveyFar'.split():
+        yield root+'Prism/M_'+part+'.uasset'
+    for part in 'clouds daymap nightmap Home Engineer Flight Geology Stars'.split():
+        yield root+'Prism/T_P7_'+part+'.uasset'
+    for part in ('Alert Awake Click Cut Deny Drive Link Load Lock Mind MusicCold MusicFail MusicGlass MusicHome '
+                 'MusicNavigation MusicOrbit MusicSnow Outside Pulse Scan Storm Thrust Tick Turn Way').split():
+        yield root+'Acoustics/P7_'+part+'.uasset'
+
 HEADER=b'PPCAB01\n'
 NO=re.compile(rb'(?im)^[ \t]*(?:SecurityToken|KeyStorePassword|KeyPassword|StorePassword|KeyAlias|KeyStore)\s*=.*(?:\r?\n|$)')
 SAFE_EXT={'.res','.brk','.icu','.nrm','.dict','.cfu','.cnv','.spp','.dat','.ini','.uproject','.uplugin','.upluginmanifest','.json',
           '.uasset','.uexp','.umap','.ufont','.ubulk','.uptnl','.locmeta','.locres','.ushaderbytecode','.bin','.map',
-          '.png','.tga','.ttf','.otf','.png','.svg','.jpg','.jpeg','.ico','.bmp','.cur','.wav','.meshbin','.topo','.rig','.txt','.udic'}
+          '.png','.tga','.ttf','.otf','.png','.svg','.jpg','.jpeg','.ico','.bmp','.cur','.wav','.meshbin','.topo','.rig','.pmesh','.txt','.udic'}
 def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def check_path(rel):
@@ -45,7 +71,7 @@ def collect(opt):
     # The launch shell can outlive the cook. Pull the version and title from
     # the current project while retaining the OpenHarmony cook format.
     settings=opt.geometry.resolve().parents[1]/'Config'/'DefaultGame.ini'
-    if not settings.is_file() or b'ProjectVersion=0.0.5' not in settings.read_bytes():raise ValueError('Prepare a 0.0.5 project copy')
+    if not settings.is_file() or b'ProjectVersion=0.0.7' not in settings.read_bytes():raise ValueError('Prepare a 0.0.7 project copy')
     files[GAME+'/Config/DefaultGame.ini']=settings
     current=settings.parents[1]
     # Never ship the name/version or obsolete module list of a previous staged build.
@@ -55,13 +81,25 @@ def collect(opt):
         files[GAME+'/'+rel]=src
     files={k:v for k,v in files.items() if not k.startswith(GAME+'/Content/Geometry/')}
     for p in opt.geometry.resolve().iterdir():
-        if p.is_file() and p.suffix.lower() in ('.meshbin','.topo','.rig'):files[GAME+'/Content/Geometry/'+p.name]=p
+        if p.is_file() and p.suffix.lower() in ('.meshbin','.topo','.rig','.pmesh'):files[GAME+'/Content/Geometry/'+p.name]=p
+    for name in ('PrismDeck.ttf','PrismDeckStrong.ttf','PrismDisplay.ttf','OFL.txt'):
+        path=current/'Content/Typography'/name
+        if not path.is_file() or not path.resolve().is_relative_to(current):raise ValueError(name)
+        files[GAME+'/Content/Typography/'+name]=path
     font="Engine/Content/EngineFonts/RobotoDistanceField.uasset"
-    for name in (font,GAME+"/PastPerihelion.uproject",GAME+"/Config/DefaultEngine.ini",GAME+"/AssetRegistry.bin",GAME+"/Content/Geometry/RelayBench.meshbin",
+    for key in ('RollingTub','WheelL','WheelR','SiteColdHead','SiteDropSection','SiteDownlink','SiteFallenMast','SiteProbeCase','SiteColdStack','SiteShearedValve'):
+        if GAME+'/Content/Geometry/'+key+'.meshbin' not in files:raise ValueError(key)
+    for name in (font,'Engine/Content/Slate/Fonts/Roboto-Regular.ttf',GAME+"/PastPerihelion.uproject",GAME+"/Config/DefaultEngine.ini",GAME+"/AssetRegistry.bin",GAME+"/Content/Geometry/RelayBench.meshbin",
                  GAME+"/Content/Geometry/RelayHall.meshbin",GAME+"/Content/Geometry/RelayGrip.meshbin",GAME+"/Content/Geometry/SiteSevered.meshbin",GAME+"/Content/Geometry/Watch.rig",GAME+"/Content/FirstLight/M_Watch.uasset",
                  "Engine/Content/Slate/Fonts/DroidSansFallback.ttf","Engine/Config/Unix/UnixEngine.ini","Engine/Config/VulkanPC/DataDrivenPlatformInfo.ini",
                  "Engine/Content/Internationalization/icudt78l/root.res"):
         if name not in files:raise ValueError('Missing '+name)
+    for required in prism_files():
+        if required not in files or not files[required].stat().st_size:raise ValueError(required)
+    if 'Engine/Content/Slate/Fonts/DroidSansMono.ttf' not in files:
+        fixed=opt.pak_files/'Engine/Content/Slate/Fonts/DroidSansMono.ttf'
+        if not fixed.exists():raise ValueError('Missing monospace font')
+        files['Engine/Content/Slate/Fonts/DroidSansMono.ttf']=fixed
     for key in ("Global",GAME):
         if GAME+"/Content/ShaderArchive-"+key+"-SF_VULKAN_SM5-VULKAN_SM5.ushaderbytecode" not in files:raise ValueError('Missing '+key)
     for name in files:
@@ -88,8 +126,8 @@ def write(opt):
                 if name==GAME+"/Config/DefaultGame.ini":
                     data=data.replace(b'bUseIoStore=True',b'bUseIoStore=False')
                 if name==GAME+"/Config/DefaultEngine.ini":
-                    data=re.sub(rb'(?m)^VersionDisplayName=.+$',b'VersionDisplayName=0.0.5',data)
-                    data=re.sub(rb'(?m)^StoreVersion=.+$',b'StoreVersion=5',data)
+                    data=re.sub(rb'(?m)^VersionDisplayName=.+$',b'VersionDisplayName=0.0.7',data)
+                    data=re.sub(rb'(?m)^StoreVersion=.+$',b'StoreVersion=7',data)
                 if name=="Engine/Config/Unix/UnixEngine.ini":
                     data=data.replace(b'AudioMixerModuleName=AudioMixerSDL',b'AudioMixerModuleName=PPAudioOHOS')
                     if b'AudioMixerModuleName=PPAudioOHOS' not in data:raise ValueError('Audio profile')
@@ -108,7 +146,12 @@ def write(opt):
     movie=opt.film or opt.stage/MOVIE
     if movie.resolve()!=tmp:shutil.copyfile(movie,tmp)
     if digest(tmp)!=digest(movie):raise ValueError('Film mismatch')
-    print('CABIN_OK',len(files),path.stat().st_size,'bytes, movie',tmp.stat().st_size,'bytes')
+    for name in REELS:
+        src=opt.geometry.parent/'Movies'/Path(name).name
+        if not src.is_file() or not src.resolve().is_relative_to(opt.geometry.resolve().parent):raise ValueError(name)
+        shutil.copyfile(src,out/name)
+        if digest(src)!=digest(out/name):raise ValueError('Prism cut mismatch: '+name)
+    print('CABIN_OK' ,len(files),path.stat().st_size,'bytes, movie',tmp.stat().st_size,'bytes')
     print("ICU",sum('/Internationalization/' in n for n in files),'Sound',sum('/Acoustics/' in n and n.endswith('.uasset') for n in files))
     return manifest
 

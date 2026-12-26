@@ -66,13 +66,24 @@ double Shelf(double X,double Y){
     return Z;
 }
 }
-double APPShip::Rift(double X,double Y){
+double APPShip::Rift(double X,double Y,FVector2D* Profile){
     const double Zig=123*FMath::Sin(X*.0047)+39*FMath::Sin(X*.019)+14*FMath::Sin(X*.071);
     const double North=FMath::Max(FMath::Abs(Y+4130+.23*X+Zig),FMath::Abs(X-2820)-5220.);
     const double West=FMath::Max(FMath::Abs(Y+12220+.29*X-Zig),FMath::Abs(X+9270)-7700.);
     const double East=FMath::Max(FMath::Abs(Y+18940-.53*X+Zig),FMath::Abs(X-12550)-7200.);
     const double South=FMath::Abs(Y+26040+.23*X+Zig*2.);
-    return FMath::Min(FMath::Min(North,West),FMath::Min(East,South));
+    const double distance=FMath::Min(FMath::Min(North,West),FMath::Min(East,South));
+    if(Profile){
+        // A distance with a sign interpolates through zero on the coarse
+        // map mesh. The second component fades both ends and distant ice.
+        const double signedY=distance==North?Y+4130+.23*X+Zig:distance==West?Y+12220+.29*X-Zig:
+            distance==East?Y+18940-.53*X+Zig:Y+26040+.23*X+Zig*2.;
+        const double dx=distance==North?FMath::Abs(X-2820)-5220.:distance==West?FMath::Abs(X+9270)-7700.:
+            distance==East?FMath::Abs(X-12550)-7200.:FMath::Abs(X)-35500.;
+        const double fade=(1.-FMath::SmoothStep(-1160.,0.,dx))*(1.-FMath::SmoothStep(800.,1690.,distance));
+        *Profile={FMath::Clamp(signedY*.01,-20.,20.),fade};
+    }
+    return distance;
 }
 double APPShip::Height(double X,double Y){
     double Z=Shelf(X,Y);
@@ -204,7 +215,21 @@ void APPShip::BuildSurface(){
     Haze->SetFogInscatteringColor(FLinearColor(.32f,.446f,.60f));Haze->SetFogMaxOpacity(.89f);
     Haze->SetDirectionalInscatteringColor(FLinearColor(.62f,.31f,.132f));
     Haze->SetDirectionalInscatteringExponent(12.f);Haze->SetDirectionalInscatteringStartDistance(1590);
-    Haze->SetStartDistance(1050);Haze->SetFogCutoffDistance(312000);Haze->RegisterComponent();
+    Haze->SetStartDistance(526);Haze->SetFogCutoffDistance(312000);
+    Haze->SetSecondFogHeightOffset(-475.f);
+    Haze->SetSecondFogHeightFalloff(1.25f);
+#if PLATFORM_WINDOWS
+    Haze->SetVolumetricFog(true);
+    Haze->SetVolumetricFogDistance(27300.f);
+    Haze->SetVolumetricFogStartDistance(189.f);
+    Haze->SetVolumetricFogNearFadeInDistance(348.f);
+    Haze->SetVolumetricFogScatteringDistribution(.427f);
+    Haze->SetVolumetricFogExtinctionScale(.63f);
+    Haze->SetVolumetricFogAlbedo(FColor(204,224,242));
+    KeyLight->SetVolumetricScatteringIntensity(1.37f);
+    RimLight->SetVolumetricScatteringIntensity(.4f);
+#endif
+    Haze->RegisterComponent();
     SetAir(0.f,.2f);
     UE_LOG(LogTemp,Display,TEXT("FROST_SURFACE triangles=%d"),Tri.Num()/3);
 }
@@ -216,5 +241,7 @@ void APPShip::SetAir(float Altitude,float Wind){
     KeyLight->SetIntensity((5.04f-3.43f*Wind)*(1.f+Altitude*.18f));
     KeyLight->SetLightColor(FMath::Lerp(FLinearColor(1.f,.784f,.585f),FLinearColor(.84f,.91f,1.f),Altitude));
     RimLight->SetIntensity(1.13f+Wind*1.04f-.76f*Altitude);
-    Haze->SetFogDensity((.00333f+.0341f*Wind*Wind)*(1.f-Altitude));
+    const float Opacity=(1.f-Altitude)*(bOutside?1.f:.54f);
+    Haze->SetFogDensity((.0052f+.0321f*Wind*Wind)*Opacity);
+    Haze->SetSecondFogDensity((.0032f+.0231f*Wind)*Opacity);
 }

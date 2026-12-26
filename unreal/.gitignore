@@ -18,6 +18,7 @@ ReleaseBuild/
 
 Audio/Prints/
 Audio/Rift/
+Audio/Snow/
 Audio/*.wav
 *.mp4
 SHA256SUMS-*.txt
@@ -25,5 +26,6 @@ LocalEnv.ps1
 /Audio/Vigil-Master.wav
 
 !Content/Movies/Vigil.mp4
+!Content/Movies/*_HD.mp4
 __pycache__/
 *.pyc

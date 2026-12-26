@@ -38,6 +38,13 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
     auto Towards=[&](FVector Goal,double Radius){
         const FVector D=Goal-V;
         if(D.Size2D()<=Radius)return true;
+        if(Rover&&!bDrone){
+            const double Angle=FRotator::NormalizeAxis(D.Rotation().Yaw-Rover->GetActorRotation().Yaw);
+            const float TurnAxis=FMath::Clamp(float(Angle)/19.f,-1.f,1.f);
+            Strafe(TurnAxis);
+            if(FMath::Abs(Angle)<25.)Forward(FMath::Clamp(float(D.Size2D()-Radius)/123.f,.125f,1.f));
+            return false;
+        }
         auto* Walker=Rover?Rover.Get():static_cast<ACharacter*>(this);
         Controller->SetControlRotation(FRotator(0,D.Rotation().Yaw,0));
         Walker->AddMovementInput(D.GetSafeNormal2D(),FMath::Clamp((D.Size2D()-Radius)/60.,.23,1.),Rover!=nullptr);
@@ -131,11 +138,11 @@ if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))){
         else Act(19,S->Station(PPField::Refuge),T.Shunt!=0);
         break;
     case 24:{
-        const auto Offset=V-S->Station(PPField::Refuge);
-        if(Offset.Y<-74 && Offset.X<168)Towards(S->Station(PPField::Refuge)+FVector(179,-99,0),9);
-        else if(Offset.Y<82)Towards(S->Station(PPField::Refuge)+FVector(181,104,0),17);
-        else if(Offset.Y<154&&Offset.X>35)Towards(S->Station(PPField::Refuge)+FVector(12,143,0),11);
-        else Head(S->Station(PPField::Refuge)+FVector(0,522,0));
+        static int ExitLeg=0;
+        const FVector Origin=S->Station(PPField::Refuge);
+        if(ExitLeg==0){if(Towards(Origin+FVector(2,-357,0),32))++ExitLeg;}
+        else if(ExitLeg==1){if(Towards(Origin+FVector(528,-351,0),44))++ExitLeg;}
+        else Head(Origin+FVector(541,548,0));
         break;}
     case 25: Head({1211,-2062,0},47);break;
     case 26: Head({1220,-1224,0},42);break;

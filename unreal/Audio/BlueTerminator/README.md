@@ -17,3 +17,25 @@
 每个音符按「起点 tick、长度 tick、MIDI 音高、力度」排列，`pan` 从左至右为 −1 至 1，`gm` 为从 0 起算的试听音色。运行 `python export.py` 即可从 JSON 重新生成 MIDI。声部参数可独立编辑。
 
 游戏播放的是已渲染的音频及动态分段。编辑谱保留原始写作内容，试听音色、混响和动态处理需自行配置。FL Studio 个人工程使用的第三方采样、预置和插件未随仓库发布。乐谱 [CC BY 4.0](../../../LICENSES/)，导出脚本 MIT。
+
+## English
+
+[Editable 21-track score](BlueTerminator.mid) · [Arrangement data](BlueTerminator.json) · [In-game cues](../../Orbit.md)
+
+The score preserves 668 notes across 21 parts from the FL Studio master, with velocities, durations, panning, section markers and instrument roles. Import the Type 1 MIDI as separate tracks in FL Studio or another DAW, preserving tempo and meter. It uses 60 BPM, 4/4 and 96 PPQ. Track 16 begins a second MIDI port. If your software merges ports, assign instruments separately by track name.
+
+| Bars | Theme | Arrangement in the original score |
+| --- | --- | --- |
+| 1–4 | Cryostasis | Leave room for piano and sparse high notes to decay |
+| 5 | Pressure drop | Pull back the bass and leave the end of the bar for a reverse cymbal |
+| 6–8 | EVA | Bring up low brass and strings first, followed by harp and choir |
+| 9–12 | Gas giant | Widen the two violin sections across the stereo field |
+| 13–16 | Ice rivers | Let occasional ice textures pass through the sustained parts |
+| 17–20 | Across the rim | Leave headroom for timpani and low instruments |
+| 21–24 | Afterglow | Return to the piano motif and leave space for the final reverb tail |
+
+Each note lists start tick, duration in ticks, MIDI pitch and velocity. The pan range is −1 at the left to 1 at the right. The preview instrument number in `gm` starts at zero. Edit the parts in JSON and run `python export.py` to regenerate MIDI.
+
+The game plays rendered audio in dynamic sections. The editable score preserves the writing. Set your own instruments, reverb and dynamics for previewing it. Third-party samples, presets and plug-ins from the personal FLP are kept outside this repository. The score uses [CC BY 4.0](../../../LICENSES/). The export script uses MIT.
+
+[0.0.6 实录管弦改编与素材 / 0.0.6 sampled re-orchestration and credits](../README.md)

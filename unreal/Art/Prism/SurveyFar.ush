@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MIT
+// Wide field pass. Retain crevasses, windward slopes and hull shadow, omit
+// normal/specular work below the display's footprint on the snow.
+float3 n=normalize(float3(NormalWS));
+float3 sun=normalize(float3(KeyVector));
+float2 p=float2(GridUV)*float2(2.18,-2.18);
+float dune=saturate(.67*Bank.r+.31*Powder.g);
+float rock=saturate((Climate.r+.39*(.43-Bank.b)-.077)*1.47);
+// A signed transverse offset avoids isolated dots as the view zooms out.
+// Give the lip a cold rim on the windward side and a few thinner seams.
+float mask=saturate(Fissure.y);
+float ridge=Fissure.x+(.4-Powder.b)*.761+(.43-Bank.g)*.54;
+float depth=abs(ridge);
+float width=.37+1.12*Bank.r+.49*Powder.g;
+float bevel=saturate(1.-abs(ridge-width-.406)*1.46)*mask;
+float fracture=(1.-smoothstep(width*.21,width+.58,depth))*mask;
+float secondary=saturate(1.-abs(ridge+1.15+2.2*dune)*2.15)*mask*smoothstep(.24,.68,Bank.b);
+float3 frost=lerp(float3(.397,.501,.612),float3(.761,.837,.901),dune);
+frost*=.94+.141*Powder.r;
+float3 surface=lerp(frost,float3(.065,.088,.134)+.203*Bank.rgb,rock);
+surface*=1.+bevel*.431-secondary*.37;
+surface=lerp(surface,float3(.011,.052,.078)+dune*float3(.049,.115,.181),fracture);
+surface+=float3(.014,.094,.186)*fracture*saturate(depth-.28);
+float3 ambient=lerp(float3(.149,.202,.287),float3(.546,.618,.74),Daylight);
+float3 direct=lerp(float3(.19,.284,.46),float3(1.39,1.07,.923),Daylight);
+float facing=saturate(dot(n,sun)+.089*(Powder.r-.5));
+float2 separation=float2(max(0.,abs(p.x+18.)-177.),p.y-40.5);
+float leeward=1.-smoothstep(13.,59.,length(separation));
+float3 lit=surface*(ambient*(.763+.316*n.z)+direct*facing*(1.-Storm*.74))*(1.-.48*leeward);
+float3 haze=lerp(float3(.043,.079,.138),float3(.408,.516,.672),Daylight);
+return lerp(lit,haze,saturate(Climate.g*1.32+Storm*.17));

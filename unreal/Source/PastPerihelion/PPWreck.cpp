@@ -1,4 +1,5 @@
 #include "PPShip.h"
+#include "PPIndexedSurface.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -48,6 +49,7 @@ void APPShip::BuildWreck(){
                 Pose=FTransform(FRotator(Random.FRandRange(-23,13),-20+Instance*27,17-Instance*4),FVector(X,Y,Height(X,Y)-47));
             }
             if(Kind==2 && Instance==0)Pose=FTransform(FRotator(8,28,13),Beacon());
+            FPPIndexedSurface cache(Data.Num()/40);
             for(int Offset=0;Offset<Data.Num();Offset+=40){
                 uint32 Slot;float Coord[9];
                 FMemory::Memcpy(&Slot,Data.GetData()+Offset,4);
@@ -59,7 +61,7 @@ void APPShip::BuildWreck(){
                 const FVector Normal=FVector::CrossProduct(P[2]-P[0],P[1]-P[0]).GetSafeNormal();
                 if(Normal.IsNearlyZero())continue;
                 for(const FVector& Point:P){
-                    Section.Id.Add(Section.V.Add(Point));Section.N.Add(Normal);
+                    if(!cache.Emit(int32(Slot),Point,Normal,Section.V,Section.N,Section.Id))continue;
                     // Vertex channels carry abrasion, deposited snow and heat damage.
                     // Screen-space or moving textures would crawl during the descent.
                     const FVector HullPoint=ToDeck(Point)+FVector(0,-4540,190);
@@ -73,6 +75,7 @@ void APPShip::BuildWreck(){
                     Section.UV.Add((A.Z>.7?FVector2D(Point.X,Point.Y):FVector2D(A.X>A.Y?Point.Y:Point.X,-Point.Z))/387.);
                 }
             }
+            cache.Report(*Name);
         }
         UE_LOG(LogTemp,Display,TEXT("EXTERIOR %s faces=%d"),*Name,Data.Num()/40);
     }
@@ -92,6 +95,11 @@ void APPShip::BuildWreck(){
         Model->SetMaterial(i,Mat);
     }
     Model->RegisterComponent();
+    // The battered outer service layer uses its own centimetre basis. Decorative
+    // hardware must not create snagging collision on the torn airlock.
+#if !PLATFORM_ANDROID && !(defined(PLATFORM_OHOS) && PLATFORM_OHOS)
+    MountModel(this,TEXT("SiteScars"));
+#endif
     Shape(Cube,Beacon()+FVector(0,0,104),FVector(9,9,149),FLinearColor(.07f,.08f,.09f));
     auto* Signal=Shape(Cube,Beacon()+FVector(0,0,180),FVector(25,25,48),FLinearColor::White);
     auto* Light=UMaterialInstanceDynamic::Create(Glow,this);
@@ -114,6 +122,7 @@ UProceduralMeshComponent* APPShip::MountModel(AActor* Vehicle,FString Name,int32
         }
         {
             FTransform Pose=FTransform::Identity;
+            FPPIndexedSurface cache(Data.Num()/40);
             for(int Offset=0;Offset<Data.Num();Offset+=40){
                 uint32 Slot;float Coord[9];
                 FMemory::Memcpy(&Slot,Data.GetData()+Offset,4);
@@ -125,11 +134,12 @@ UProceduralMeshComponent* APPShip::MountModel(AActor* Vehicle,FString Name,int32
                 const FVector Normal=FVector::CrossProduct(P[2]-P[0],P[1]-P[0]).GetSafeNormal();
                 if(Normal.IsNearlyZero())continue;
                 for(const FVector& Point:P){
-                    Section.Id.Add(Section.V.Add(Point));Section.N.Add(Normal);
+                    if(!cache.Emit(int32(Slot),Point,Normal,Section.V,Section.N,Section.Id))continue;
                     const FVector A=Normal.GetAbs();
                     Section.UV.Add((A.Z>.7?FVector2D(Point.X,Point.Y):FVector2D(A.X>A.Y?Point.Y:Point.X,-Point.Z))/(IsArk?387.:92.));
                 }
             }
+            cache.Report(*Name);
         }
         UE_LOG(LogTemp,Display,TEXT("EXTERIOR %s faces=%d"),*Name,Data.Num()/40);
     }

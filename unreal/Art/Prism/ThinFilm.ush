@@ -1,0 +1,9 @@
+// Iridescent coatings with a very fine crystalline grain. No screen-space noise.
+float3 n=normalize(Norm);
+float3 v=normalize(Eye);
+float f=1.-saturate(abs(dot(n,v)));
+float k=dot(n,float3(.319,.185,.497));
+float3 oil=.51+.49*cos(6.283185*(.183+f*.891+k*.371+float3(.399,.072,.829)+.017*sin(Clock*.57)));
+float caustic=pow(saturate(dot(reflect(-v,n),normalize(float3(.33,.414,.918)))),18.);
+float3 spec=pigment*(.136+.46*caustic+f*.34);
+return LightLevel*((lerp(spec,.879*oil,Shift)+f*f*oil*(.11+.54*Shift)+caustic*.22)+pigment*Radiance);

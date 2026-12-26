@@ -1,0 +1,506 @@
+// SPDX-License-Identifier: MIT
+#include "PrismPawn.h"
+#include "PrismSurvey.h"
+#include "RiftParticles.h"
+#include "CollisionQueryParams.h"
+#include "PrismClearance.h"
+#include "PPShip.h"
+#include "VigilCrew.h"
+#include "ProceduralMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/World.h"
+
+void APrismPawn::BuildTown(){
+    namespace P=PP7;
+    SiteArt=Group({});
+    if(Ship->Puff)CampAir=Triangles(SiteArt,Ship->Puff);
+    Ship->bOutside=true;
+    if(Handheld){
+        if(Materials.Contains(TEXT("SurveyIce")))SurveyIce=Mat7(TEXT("SurveyIce"));
+        if(SurveyIce&&Ship->GroundCover){
+            Ship->GroundCover->SetMaterial(0,SurveyIce);
+            Ship->GroundCover->SetCastShadow(false);
+            if(Materials.Contains(TEXT("SurveyFar")))BuildSurveyLOD();
+            if(Ship->DriftRocks){
+                Ship->DriftRocks->SetMaterial(1,SurveyIce);
+                Ship->DriftRocks->SetCastShadow(false);
+            }
+        }
+        if(Ship->KeyLight)Ship->KeyLight->SetCastShadows(false);
+    }
+    Routes7();
+    Metal=Mat7(TEXT("Facet"),{.178f,.204f,.236f});Metal->SetScalarParameterValue(TEXT("Shift"),.01f);
+    Pore=Mat7(TEXT("Facet"),{.743f,.232f,.062f});Pore->SetScalarParameterValue(TEXT("Shift"),.0f);
+    IceBlue=Mat7(TEXT("Facet"),{.34f,.819f,1.f});IceBlue->SetScalarParameterValue(TEXT("Radiance"),1.75f);
+    for(int32 i=0;i<P::Sites;++i){
+        const auto base=PanelPosition(i);
+        AActor* block=Group(base,SiteArt);Buildings.Add(block);
+        auto* expansion=i>0?Ship->MountModel(block,TEXT("SiteExpansion")):nullptr;
+        Extensions.Add(expansion);
+        if(i>0)Ship->MountModel(block,FString::Printf(TEXT("SiteQuarter%02d"),i));
+        if(i==P::Wind){
+            auto* part=Ship->MountModel(block,TEXT("SiteWindRotor"));
+            part->SetRelativeLocation({0,-169,1326});Tools7.Add(part);
+        }
+        if(i==P::Hangar){
+            auto* skiff=Ship->MountModel(block,TEXT("Skiff"));
+            skiff->SetRelativeLocation({0,0,384});skiff->SetRelativeScale3D(FVector(2.61));
+            Tools7.Add(skiff);
+        }
+        auto* marker=Lamp7(block,{31,-394,461},{1,.419f,.071f},26140,1891);
+        Beacons.Add(marker);
+        auto* signal=Mat7(TEXT("Aurora"),FLinearColor(.149f,.797f,.938f));
+        signal->SetScalarParameterValue(TEXT("Ribbon"),1.f);Pipes.Add(signal);
+        auto* strand=Triangles(SiteArt,signal);Cables.Add(strand);
+        if(i>0){
+            TArray<FVector> pts;
+            const auto src=PanelPosition(P::Map[i].Before);
+            const int32 steps=FMath::Max(6,int32(FVector::Dist(src,base)/173.));
+            double dx=FMath::Clamp((base.X-src.X)*.17,-1544.,1544.);
+            double dy=FMath::Clamp((base.Y-src.Y)*.132,-1334.,1334.);
+            for(int32 j=0;j<=steps;++j){
+                double t=double(j)/steps;
+                auto v=FMath::Lerp(src,base,t)+FVector(dy,-dx,0)*FMath::Sin(t*UE_DOUBLE_PI*.5);
+                v.Z=Ship->GetActorLocation().Z+APPShip::Height(v.X,v.Y)+62.;
+                pts.Add(v);
+            }
+            Filament(strand,pts,{},67.f,false);
+            auto* pipes=Group({},SiteArt);Paths.Add(pipes);
+            const int step=FMath::Max(1,steps/12);
+            for(int32 k=0;k<steps;k+=step){
+                auto a=pts[k],b=pts[FMath::Min(k+step,steps)];
+                auto d=b-a;Solid(pipes,(a+b)*.5-FVector(0,0,33),FVector(d.Size()+12.,38.,36.),Metal,false,d.Rotation());
+                Solid(pipes,a-FVector(0,0,49),FVector(64.,81.,96.),Pore,false,d.Rotation());
+                Solid(pipes,a+FVector(0,0,3),FVector(22.,61.,6.),IceBlue,false,d.Rotation());
+            }
+        }
+    }
+    for(int32 i=0;i<P::Units;++i){
+        if(i<P::Rook){
+            FActorSpawnParameters params;params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* human=GetWorld()->SpawnActor<AVigilCrew>(AVigilCrew::StaticClass(),AgentPosition(i)+FVector(0.,0.,88.),FRotator::ZeroRotator,params);
+            human->SetActorEnableCollision(false);human->GetCharacterMovement()->DisableMovement();
+            human->GetCharacterMovement()->SetComponentTickEnabled(false);human->SetActorTickEnabled(false);
+            human->Fit(Ship,i+1,true);human->Tags.Add(TEXT("P7Landing"));StageObjects.Add(human);Members.Add(human);
+        }else{
+            AActor* rig=Group(AgentPosition(i)+FVector(0,0,37),SiteArt);
+            Ship->MountModel(rig,TEXT("RollingTub"));Members.Add(rig);
+            rig->SetActorScale3D(FVector(i==P::Kite?1.413:i==P::Wren?1.06:1.17));
+            Park.Add(Ship->MountModel(rig,FString::Printf(TEXT("SiteBot%02d"),i-P::Rook)));
+            for(int32 j=0;j<6;++j){
+                int side=j<3?-1:1;
+                auto* wheel=Ship->MountModel(rig,side<0?TEXT("WheelL"):TEXT("WheelR"));
+                wheel->SetRelativeLocation({27.*(j%3-1),side*29.,-23.5});
+                Rolling.Add(wheel);
+            }
+            Lamp7(rig,{69,0,61},{.51f,.843f,1},584.,317.);
+        }
+        auto* glow=Mat7(TEXT("Aurora"),i<P::Rook?FLinearColor(1,.556f,.165f):FLinearColor(.116f,.79f,1.));
+        glow->SetScalarParameterValue(TEXT("Gain"),2.61f);glow->SetScalarParameterValue(TEXT("Ribbon"),1.f);
+        if(Handheld){
+            // At map distance a work light represents the unit. Preserve the
+            // actual actor, pose, terrain position and all audio attachments.
+            AActor* agent=Members[i].Get();
+            TInlineComponentArray<UProceduralMeshComponent*> pieces;
+            agent->GetComponents(pieces);
+            for(auto* piece:pieces)piece->SetCullDistance(8890.f);
+            auto* dot=Solid(agent,FVector(0,0,i<3?43.:37.),FVector(77,77,57),glow,true);
+            dot->SetCastShadow(false);dot->SetVisibility(false);DistantCrew.Add(dot);
+        }
+        AgentRims.Add(Group({},SiteArt));
+        WorkLights.Add(Group({},SiteArt));
+        auto* effect=WorkLights.Last().Get();
+        Lamp7(effect,{0,0,105},{1,.44f,.093f},1172.f,338);
+        for(int32 v=0;v<8;++v){
+            const FVector vector(21.*FMath::Cos(v*.931),23.*FMath::Sin(v*.931),21.+v*2.);
+            Filament(Triangles(effect,glow),{FVector(0.,0.,77.),FVector(0.,0.,77.)+vector},FVector::RightVector,1.16f,false);
+        }
+    }
+    Surveyor=Group({},SiteArt);
+    Ship->MountModel(Surveyor,TEXT("SiteSurveyor"));Surveyor->SetActorScale3D(FVector(2.7));
+    for(int fore:{-1,1})for(int side:{-1,1}){
+        auto* fan=Ship->MountModel(Surveyor,TEXT("SiteImpeller"));
+        check(fan);
+        fan->SetRelativeLocation({27.*fore,34.*side,3.});
+        if(fore!=side)fan->SetRelativeScale3D(FVector(1.,-1.,1.));
+        fan->SetCastShadow(false);
+        Impellers.Add(fan);
+    }
+    Lamp7(Surveyor,{33,0,-57},{.83f,.941f,1},8750,1779);
+    LastClock=-1;
+}
+void APrismPawn::TownTick(float dt){
+    if(!SiteArt||!Ship||Members.Num()!=PP7::Units)return;
+    namespace P=PP7;
+    auto& state=J.S;
+    if(Connector)Connector->SetActorHiddenInGame(Remote<0);
+    const bool meeting=Page==PrismUI::Editorial&&Slide>0;
+    if(FinaleRoot)FinaleRoot->SetActorHiddenInGame(!Coda());
+    const int32 clock=state.Clock;
+    const auto flow=state.Flow();
+    const bool cold=flow.Storm>.42f;
+    const double seconds=PhaseAge;
+    const bool localFocus=meeting||FlightCamera||Remote>=0||P::ValidUnit(Follow)||CamZoom<.29f;
+    if(clock!=LastClock){
+        for(int i=0;i<P::Sites;++i){
+            const auto& d=state.D[i];
+            const bool work=d.Job==P::Build;
+            const double ratio=work&&d.Need>0?FMath::Clamp(d.Work/d.Need,0.f,1.f):1.;
+            bool present=d.Tier||work;
+            Buildings[i]->SetActorHiddenInGame(!present);
+            if(Extensions[i])Extensions[i]->SetVisibility(d.Tier>=2);
+            if(work)Buildings[i]->SetActorLocation(PanelPosition(i)-FVector(0,0,(1.-ratio)*(i==P::Wind?1427.:i==P::Relay?1291.:527.)));
+            else if(present)Buildings[i]->SetActorLocation(PanelPosition(i));
+            if(i>0)Paths[i-1]->SetActorHiddenInGame(!present);
+            Cables[i]->SetVisibility(present&&Ribbon);
+            const bool live=state.On(i);
+            const FLinearColor tone=live?FLinearColor(.076f,.711f,1):work?FLinearColor(1,.49f,.072f):FLinearColor(1,.078f,.01f);
+            Pipes[i]->SetVectorParameterValue(TEXT("Tint"),tone);
+            Beacons[i]->SetIntensity(live?132100.f:work?37413.f:4331.f);
+            Beacons[i]->SetLightColor(live?FLinearColor(1,.44f,.173f):tone);
+        }
+        for(int i=0;i<P::Units;++i){
+            auto* line=AgentRims[i]->FindComponentByClass<UProceduralMeshComponent>();
+            const auto& unit=state.A[i];
+            if(unit.Duty==P::Idle){AgentRims[i]->SetActorHiddenInGame(true);continue;}
+            AgentRims[i]->SetActorHiddenInGame(false);
+            if(!line){
+                auto* m=Mat7(TEXT("Aurora"),i<3?FLinearColor(1,.583f,.116f):FLinearColor(.145f,.969f,.873f));
+                m->SetScalarParameterValue(TEXT("Ribbon"),1.f);m->SetScalarParameterValue(TEXT("Gain"),3.34f);
+                line=Triangles(AgentRims[i],m);
+            }
+            TArray<FVector> pts=Routes[unit.Target];
+            for(auto& pt:pts)pt.Z+=114.;
+            Filament(line,pts,{},MapZoom>1?91.f:41.f,false);
+        }
+        LastClock=clock;
+    }
+    if(Tools7.Num()==2){
+        if(state.On(P::Wind)&&flow.Storm<.946f&&!Page)Tools7[0]->AddLocalRotation(FRotator(dt*(74.f+202.f*flow.Storm),0.,0.));
+        Tools7[1]->SetVisibility(state.AirTime==0);
+    }
+    for(int32 i=0;i<P::Sites;++i){
+        bool visible=state.D[i].Tier||state.D[i].Job==P::Build;
+        Cables[i]->SetVisibility(visible&&Tactical!=1&&!localFocus);
+        if(i>0)Paths[i-1]->SetActorHiddenInGame(!visible||localFocus);
+        Pipes[i]->SetScalarParameterValue(TEXT("Gain"),Tactical==2?3.54f:1.46f);
+    }
+    for(int i=0;i<P::Units&&!Coda();++i){
+        const auto& unit=state.A[i];auto* actor=Members[i].Get();
+        AgentRims[i]->SetActorHiddenInGame(localFocus||unit.Duty==P::Idle||Tactical==1);
+        const bool inside=i<3&&i!=state.First&&!state.Intact(P::Passage);
+        const bool hide=!state.Running(i)||inside||!state.Started;
+        actor->SetActorHiddenInGame(hide);
+        const bool working=unit.Duty>P::Idle&&unit.Duty<P::Return&&unit.Out==0;
+        WorkLights[i]->SetActorHiddenInGame(hide||!working||!Pace||Page);
+        if(hide)continue;
+        auto p=Remote==i?RigPoint:AgentPosition(i);
+        if(meeting&&i<3){
+            const double left=1.-FMath::SmoothStep(.09,2.44,double(PageAge));
+            p=PanelPosition(P::Berths)+FVector((i-1)*(153.+left*286.),i==1?-331.:-458.+left*119.,0.);
+            p.Z=APPShip::Height(p.X,p.Y)+Ship->GetActorLocation().Z;
+        }
+        const double x=p.X,y=p.Y;
+        const FVector normal=FVector(APPShip::Height(x-42,y)-APPShip::Height(x+42,y),
+                                    APPShip::Height(x,y-42)-APPShip::Height(x,y+42),84.).GetSafeNormal();
+        p.Z+=i<3?88:37.*actor->GetActorScale3D().Z;
+        const FVector previous=actor->GetActorLocation();
+        auto delta=p-previous;float moved=float(delta.Size2D());
+        const bool going=(unit.Out>0||unit.Duty==P::Return)&&!meeting;
+        FVector dir=going&&moved>.01?delta:unit.Duty&&P::ValidSite(unit.Target)?PanelPosition(unit.Target)-p:
+            FVector((1-i%3)*.91,meeting?-.42:-1.,0.);
+        if(meeting&&i<3)dir=i==1?FVector(-.41,-1.,0.):FVector(1.-i,-.102,0.);
+        if(going&&moved<=.01)dir=actor->GetActorForwardVector();
+        FRotator face=FRotationMatrix::MakeFromXZ(dir.GetSafeNormal2D(),normal).Rotator();
+        if(i<3){face.Roll=0;face.Pitch=0;}
+        if(moved<690.f&&dt>0)face=FMath::RInterpTo(actor->GetActorRotation(),face,dt,19.4f);
+        if(i==Remote)face=FRotationMatrix::MakeFromXZ(FRotator(0,RigYaw,0).Vector(),normal).Rotator();
+        actor->SetActorLocationAndRotation(p,face,false,nullptr,ETeleportType::TeleportPhysics);
+        if(i<3){
+            if(auto* person=Cast<AVigilCrew>(actor)){
+                if(meeting&&i==state.First&&PageAge>=2.3f&&PageAge<2.3f+dt)person->Salute=1.83f;
+                person->Salute=FMath::Max(0.f,person->Salute-dt);
+                person->Expedition(*this,dt,going||meeting?FMath::Min(moved,17.f):0.f,working&&!meeting);
+            }
+        }else{
+            const int r=i-3;
+            if(Remote==i)Roll7[r]=FMath::UnwindDegrees(Roll7[r]-RigSpeed*dt*4.041f/float(actor->GetActorScale3D().Z));
+            else if(going&&moved<617.)Roll7[r]=FMath::UnwindDegrees(Roll7[r]-moved*4.041f/float(actor->GetActorScale3D().Z));
+            for(int j=0;j<6;++j)Rolling[r*6+j]->SetRelativeRotation(FRotator(Roll7[r]+(i==Remote?(j<3?-1.f:1.f)*RigYaw*2.13f:0.f),0.,0.));
+            if(i==Remote)Park[r]->SetRelativeRotation(FRotator(-4.f*Coupling,-51.*Coupling,0.f));
+            else Park[r]->SetRelativeRotation(FRotator(working?FMath::Sin(seconds*5.)*4.:0.,working?24.*FMath::Sin(seconds*1.77):5.1*FMath::Cos(.38*seconds),0.));
+        }
+        if(working)WorkLights[i]->SetActorLocationAndRotation(p+face.Vector()*66.-FVector(0,0,24),FRotator(0.,seconds*218.,0.));
+    }
+    Surveyor->SetActorHiddenInGame(!state.AirTime);
+    if(state.AirTime&&P::ValidSite(state.FlyTo)){
+        const auto arc=P::SurveyPath(state,SimRemainder);
+        const FVector home=PanelPosition(arc.Pad)+FVector(0,-313.,411.);
+        const FVector end=PanelPosition(state.FlyTo)+FVector(0.,-306.,674.);
+        const FVector course=(end-home).GetSafeNormal2D();
+        const double side=FMath::Sin(arc.Phase*2.*UE_DOUBLE_PI);
+        auto pos=FMath::Lerp(home,end,arc.Along)+(FVector::UpVector^course)*(416.*side);
+        pos.Z+=3810.*arc.Clearance+11.*FMath::Sin(2.2*seconds);
+        pos.Z=FMath::Max(pos.Z,Ship->Position(pos.X,pos.Y,APPShip::Height(pos.X,pos.Y)+283.).Z);
+        const double bank=12.*FMath::Sin(arc.Turn*UE_DOUBLE_PI);
+        Surveyor->SetActorLocationAndRotation(pos,FRotator(-7.*FMath::Abs(side),course.Rotation().Yaw+180.*arc.Turn,bank+1.8*side));
+    }
+    const FVector base=Ship->GetActorLocation();
+    CameraCenter=FMath::Vector2DInterpTo(CameraCenter,Center,dt,7.51f);
+    CamAngle=FMath::FInterpTo(CamAngle,MapAngle,dt,5.21f);
+    CamZoom=FMath::FInterpTo(CamZoom,MapZoom,dt,6.74f);
+    FVector aim=base+FVector(CameraCenter.X,CameraCenter.Y,341.+APPShip::Height(CameraCenter.X,CameraCenter.Y));
+    FVector eye;
+    if(!state.AirTime)FlightCamera=false;
+    if(Remote>=P::Rook){
+        ShowCoupling(dt);
+        const FVector forward=FRotator(0,RigYaw,0).Vector();
+        const FVector side(-forward.Y,forward.X,0.);
+        // Slide to a three-quarter side view once within tool range.
+        const double macro=1.-FMath::SmoothStep(161.,311.,double(RigGap()));
+        eye=RigPoint-forward*(317.-198.*macro)+side*(227.*macro)+FVector(0,0,208.-74.*macro);
+        aim=RigPoint+forward*(123.-49.*macro)+FVector(0,0,69.);
+        auto blocked=[&](FVector candidate){
+            return P::InApron(candidate.X,candidate.Y,98.)||
+                GetWorld()->LineTraceTestByChannel(aim,candidate,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(CouplerView),false,this));
+        };
+        if(macro>.2&&blocked(eye))eye-=side*(454.*macro);
+        eye.Z=FMath::Max(eye.Z,base.Z+APPShip::Height(eye.X,eye.Y)+108.);
+        // Steepen the boom before the lens can enter a building behind us.
+        if(blocked(eye)){
+            eye=RigPoint-forward*93.+FVector(0,0,409.);
+        }
+        Look(eye,aim,72.f);
+    }else if(FlightCamera){
+        aim=Surveyor->GetActorLocation();
+        eye=aim+FVector(-706,-753,426.);
+        Look(eye,aim+FVector(0,0,-107),64.f);
+    }else if(J.PhaseId==P::SelfCheck){
+        double a=FMath::Clamp(seconds*.083,0.,1.);
+        eye=base+FVector(-34910.-2670*a,-36200.+2270*a,14570.+2730*a);
+        aim=base+FVector(2171.,216.,1448.);
+        Look(eye,aim,58.4f,-1.41f);
+    }else if(meeting){
+        aim=PanelPosition(P::Berths)+FVector(0,-375,122);
+        eye=aim+FVector(-189.+141.*FMath::Clamp(double(PageAge)*.124,0.,1.),-534.-393.*(1.-FMath::SmoothStep(0.,3.4,double(PageAge))),84.);
+        Look(eye,aim,67.f);
+    }else if(P::ValidUnit(Follow)&&!Members[Follow]->IsHidden()){
+        auto* actor=Members[Follow].Get();
+        aim=actor->GetActorLocation()+FVector(0,0,Follow<3?39.:35.);
+        double d=FMath::Max(.51,double(CamZoom)*3.49);
+        eye=aim+FRotator(0,CamAngle,0).RotateVector({-313*d,-421*d,177*d});
+        eye.Z=FMath::Max(eye.Z,APPShip::Height(eye.X,eye.Y)+base.Z+137.);
+        for(int turn=0;turn<5&&P::InApron(eye.X,eye.Y,81.);++turn){
+            eye=aim+FRotator(0,turn?62.*turn:0.,0).RotateVector({-239*d,-357*d,199*d});
+        }
+        Look(eye,aim,61.f);
+    }else{
+        const double pitch=FMath::Lerp(33.,61.,FMath::SmoothStep(.12,.72,double(CamZoom)));
+        FRotator angle(-pitch,90+CamAngle,0);
+        eye=aim-angle.Vector()*(44210.*double(CamZoom));
+        Look(eye,aim,67.4f);
+    }
+    if(Coda())EndScene(eye,dt);
+    if(!Surveyor->IsHidden()){
+        for(int32 i=0;i<Impellers.Num();++i){
+            const double sign=(i==0||i==3)?1.:-1.;
+            const double angle=(1967.+i*13.9)*Uptime+26.*i;
+            Impellers[i]->SetRelativeRotation(FRotator(0.,sign*FMath::Fmod(angle,360.),0.));
+        }
+    }
+    for(int i=0;i<DistantCrew.Num();++i){
+        const double dist=FVector::DistSquared(eye,Members[i]->GetActorLocation());
+        DistantCrew[i]->SetVisibility(dist>8770.*8770.);
+    }
+    Ship->Tempest=flow.Storm*.53f;
+    Ship->Weather(eye-base,dt,Handheld&&eye.Z-base.Z>5520.);
+    const float gust=FMath::Clamp(.129f+.813f*flow.Storm+.047f*FMath::Sin(float(seconds*.326)),.04f,.993f);
+    Ship->SetAir(0, gust);
+    const double hour=state.Hour()+5.+SimRemainder*P::Step;
+    const float light=P::SunHeight(float(hour));
+    if(CampAir)Drift(gust,light);
+    if(Ship->KeyLight){
+        Ship->KeyLight->SetIntensity((2.31f+4.72f*light)*(1.f-.741f*gust));
+        Ship->KeyLight->SetLightColor(FMath::Lerp(FLinearColor(.46f,.63f,1),FLinearColor(1,.812f,.604f),light));
+        Ship->KeyLight->SetWorldRotation(FRotator(-14.-29.*light,-44.+.742*hour,0.));
+        if(SurveyIce)SurveyView(eye,base,light,gust);
+    }
+    if(Ship->RimLight)Ship->RimLight->SetIntensity(1.48f+gust*.51f);
+    if(Ship->Haze){
+        Ship->Haze->SetStartDistance(271.+4010.*CamZoom);
+        Ship->Haze->SetFogDensity(.0031f+gust*gust*.0131f);
+        Ship->Haze->SetSecondFogDensity(.0021f+gust*.006f);
+        Ship->Haze->SetFogMaxOpacity(cold?.701f:.39f);
+        Ship->Haze->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.076f,.12f,.22f),FLinearColor(.38f,.512f,.717f),light));
+    }
+}
+
+
+// The close camera already has individual snowflakes. Above it, advect
+// larger gusts across the ground in world space so rotating the map cannot
+// rotate the wind. Heat plumes use the same locations as Aprons.py.
+void APrismPawn::Drift(float gust,float sunlight){
+    namespace P=PP7;
+    FPPBillboards air;
+    const FVector right=Lens->GetRightVector(), up=Lens->GetUpVector(), front=Lens->GetForwardVector();
+    const FVector eye=Lens->GetComponentLocation();
+    const double t=Uptime;
+    const FVector wind=FVector(1,-.338+.092*FMath::Sin(t*.22),0).GetSafeNormal();
+    const FVector base=Ship->GetActorLocation();
+    const double altitude=FMath::Max(0.,eye.Z-base.Z);
+    const double wide=FMath::SmoothStep(1104.,6364.,altitude);
+    auto byte=[](double a){return uint8(FMath::Clamp(a,0.,255.));};
+    auto cycle=[](double a){return a-FMath::FloorToDouble(a);};
+    if(wide>0.){
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
+        constexpr int banks=51,streaks=133;
+#else
+        constexpr int banks=99,streaks=255;
+#endif
+        const auto hue=FColor(byte(116+91*sunlight),byte(140+92*sunlight),byte(167+88*sunlight));
+        const FVector spread=(wind-front*(wind|front)).GetSafeNormal();
+        const FVector vertical=(front^spread).GetSafeNormal();
+        for(int i=0;i<banks;++i){
+            const double lane=cycle(.35817*i+t*(.00385+.00053*(i%7)));
+            const double x=(lane-.5)*89200;
+            const double y=64390*(cycle(i*.62621)-.5)-11800-x*.307+913.*FMath::Sin(t*.1+i*.519);
+            const double opacity=FMath::SmoothStep(0.,.118,lane)*(1.-FMath::SmoothStep(.87,1.,lane));
+            const FVector p=base+FVector(x,y,APPShip::Height(x,y)+273+138*(i%6)+163.*FMath::Sin(i+t*.328));
+            const double extent=2277.+552*(i%7)+1511*gust;
+            FColor tint=hue;tint.A=byte((27.+84*gust)*wide*opacity);
+            air.Quad(p,spread*extent,vertical*(extent*(.117+.0437*(i%6))),tint,0,i*.31);
+        }
+        const FVector trail=wind*1.37-FVector(0,0,.47);
+        for(int i=0;i<streaks;++i){
+            const double depth=784.+105.*(i%51);
+            const double sweep=cycle(.362181*i+t*(.111+.018*(i%5)));
+            const double level=cycle(.519217*i-t*.17321);
+            const FVector p=eye+depth*(front+right*(1.76*(sweep-.5))+up*(level-.5));
+            const double fade=FMath::Clamp(8.*FMath::Min(sweep,1.-sweep),0.,1.)*FMath::Clamp(9.*FMath::Min(level,1.-level),0.,1.);
+            const double f=FMath::Clamp((gust-(i%9)*.088)*2.31,0.,1.);
+            air.Quad(p,(front^trail).GetSafeNormal()*(depth*.00077),trail*(depth*(.00142+.00263*gust)),
+                FColor(197,217,248,byte(fade*wide*f*124.)),1);
+        }
+    }
+    for(int i=1;i<P::Sites;++i){
+        if(!J.S.On(i))continue;
+        const FVector a=PanelPosition(i);
+        const double wid=i==P::Passage?1146.:(i==P::Wind||i==P::Garden||i==P::Forecast)?721.:851.;
+        const double back=i==P::Wind||i==P::Forecast||i==P::Geothermal||i==P::Recorder?828.:666.;
+        const bool hot=i==P::Switchyard||i==P::Melt||i==P::Garden||i==P::Geothermal||i==P::Battery;
+        if(hot){
+            const FVector stack=a+FVector(-wid,back-121,794);
+            for(int k=0;k<11;++k){
+                const double life=cycle(t*.2467+i*.211+k/11.);
+                const FVector p=stack+wind*((1793.+3844.*gust)*life*life)+FVector(
+                    19.*FMath::Cos(t*1.41+k),life*118.*FMath::Sin(k*.712+t),life*(1541.-546*gust));
+                const double size=131+648.*life;
+                const double fade=FMath::SmoothStep(0.,.085,life)*FMath::Square(1.-life);
+                air.Quad(p,right*size,up*(size*1.36),FColor(206,218,237,byte(163.*fade)),0,i*1.387+k*.421);
+            }
+        }
+        const double radiance=(.69+.31*(1.-sunlight))*(1.+.1*FMath::Sin(t*3.95+i));
+        for(int side:{-1,1}){
+            const FVector p=a+FVector(side*wid-151.,-113.+(back+314)/12.,189.);
+            const double r=40.+119.*wide;
+            air.Quad(p,right*r,up*r,FColor(255,139,40,byte(154.*radiance)),1);
+            air.Quad(p,right*(.64*r),up*(.16*r),FColor(251,194,91,byte(231.*radiance)),3);
+        }
+        air.Quad(a+FVector(0,-332,218),right*(531.+222.*wide),up*341.,FColor(246,121,42,byte(61.*radiance)),1);
+    }
+    if(Remote>=P::Rook&&Coupling>.984f&&Down.Op==PrismUI::ConnectTool){
+        const auto point=DockJoint-Connector->GetActorRightVector()*7.;
+        const float w=13.2f+8.f*FMath::Sin(67.*t);
+        air.Quad(point,right*w,up*w,FColor(140,223,255,230),3);
+        for(int i=0;i<16;++i){
+            double k=cycle(i*.2318+t*(2.45+.16*(i%7)));
+            const auto vector=FVector(14*FMath::Sin(i*5.713),17.*FMath::Cos(i*6.973),9.4+i%7);
+            const auto d=vector-FVector(0,0,45*k);
+            const auto p=point+vector*k-FVector(0,0,22*k*k);
+            air.Quad(p,(front^d).GetSafeNormal()*.37,d*.123,FColor(253,175,76,byte(233*(1.-k))),3);
+        }
+    }
+    air.Flush(CampAir);
+}
+
+// The map reuses the exact vertices and climate data of the walking surface.
+// The near mesh keeps all collision data, even while its draw calls are culled.
+void APrismPawn::BuildSurveyLOD(){
+    auto* src=Ship->GroundCover->GetProcMeshSection(0);
+    if(!src)return;
+    const auto& v=src->ProcVertexBuffer;
+    const int32 side=FMath::RoundToInt(FMath::Sqrt(double(v.Num())));
+    if(side*side!=v.Num()||side<3||side%2==0)return;
+    const int32 cells=side-1;
+    const int32 step=cells%4==0&&cells>=600?4:2;
+    const int32 width=cells/step+1;
+    TArray<FVector> pos,normals;
+    TArray<FVector2D> uv,profile;
+    TArray<FColor> paint;
+    TArray<int32> indices;
+    const int32 count=width*width;
+    pos.Reserve(count);normals.Reserve(count);uv.Reserve(count);profile.Reserve(count);paint.Reserve(count);
+    indices.Reserve((width-1)*(width-1)*6);
+    for(int32 j=0;j<=cells;j+=step)for(int32 i=0;i<=cells;i+=step){
+        const int32 k=j*side+i;
+        const FProcMeshVertex& sample=v[k];
+        pos.Add(sample.Position);normals.Add(sample.Normal);uv.Add(sample.UV0);
+        FVector2D gap;
+        APPShip::Rift(sample.Position.X,sample.Position.Y,&gap);
+        profile.Add(gap);
+        paint.Add(sample.Color);
+        if(j&&i){
+            const int32 first=pos.Num()-width-2;
+            indices.Append({first,first+1,first+width,first+1,first+width+1,first+width});
+        }
+    }
+    SurveyFar=Mat7(TEXT("SurveyFar"));
+    SurveyGrid=Triangles(SiteArt,SurveyFar);
+    SurveyGrid->SetWorldLocation(Ship->GetActorLocation());
+    SurveyGrid->SetVisibility(false);
+    SurveyGrid->CreateMeshSection(0,pos,indices,normals,uv,profile,{},{},paint,{},false);
+    UE_LOG(LogTemp,Display,TEXT("PRISM_TERRAIN %d near / %d aerial"),v.Num(),pos.Num());
+}
+
+void APrismPawn::SurveyView(FVector eye,FVector base,float light,float gust){
+    if(SurveyGrid){
+        const bool overhead=eye.Z-base.Z>(SurveyGrid->IsVisible()?7360.:8940.);
+        if(SurveyGrid->IsVisible()!=overhead){
+            SurveyGrid->SetVisibility(overhead);
+            Ship->GroundCover->SetVisibility(!overhead);
+        }
+    }
+    const FVector sun=-Ship->KeyLight->GetForwardVector();
+    for(auto* mat:{SurveyIce.Get(),SurveyFar.Get()}){
+        if(!mat)continue;
+        mat->SetScalarParameterValue(TEXT("Daylight"),light);
+        mat->SetScalarParameterValue(TEXT("Storm"),gust);
+        mat->SetVectorParameterValue(TEXT("KeyVector"),FLinearColor(sun.X,sun.Y,sun.Z));
+    }
+    const FLinearColor none(3000.f,3000.f,1.f);
+    FLinearColor a=none,b=none;
+    double first=DBL_MAX,second=DBL_MAX;
+    auto anchor=[&](FVector p,float size){
+        return FLinearColor((p.X-base.X)*.01,(p.Y-base.Y)*.01,1.f/size);
+    };
+    if(!SurveyGrid||!SurveyGrid->IsVisible()){
+        for(int32 i=0;i<Members.Num();++i){
+            const auto* agent=Members[i].Get();
+            if(agent->IsHidden())continue;
+            const auto p=agent->GetActorLocation();
+            const auto d=FVector::DistSquared(eye,p);
+            const auto foot=anchor(p,i<3?.584f:float(.714*agent->GetActorScale3D().Z));
+            if(d<first){second=first;b=a;first=d;a=foot;}
+            else if(d<second){second=d;b=foot;}
+        }
+    }
+    SurveyIce->SetVectorParameterValue(TEXT("FootA"),a);
+    SurveyIce->SetVectorParameterValue(TEXT("FootB"),b);
+    SurveyIce->SetVectorParameterValue(TEXT("FootC"),Remote>=0?anchor(Pad,.811f):none);
+}

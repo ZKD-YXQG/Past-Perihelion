@@ -1,0 +1,67 @@
+{
+  "Kepler": {
+    "seconds": 68,
+    "sha256_pcm16le": "ddf760e54f197ff9497e9dfbc295aad3c59292a8a3958b6f4733df27da82b52e",
+    "sha256_file": "d32922e545a16128ac8c80dc1c6132b294a82e0f01a9ad3afa212bac6c43b128"
+  },
+  "Aegir": {
+    "seconds": 86,
+    "sha256_pcm16le": "6ae91afea224300bd2821931b27bb2833307fd2cc49a06f84e0a7fbeedb0b424",
+    "sha256_file": "a2f1a9d8b91934b20f91be5b04b8ce35d53a715b09656c09b29ec08db30bc270"
+  },
+  "GroundContact": {
+    "seconds": 73,
+    "sha256_pcm16le": "bb2d0933eeceee88c4992d9d90d959889e45216beb605639b453b459ce068540",
+    "sha256_file": "9a3f10714c7e200b4dff1db5e9ba22bbd6509d2811e3d1e5febe36374a8644b4"
+  },
+  "BlueHour": {
+    "seconds": 89,
+    "sha256_pcm16le": "af4258f29b9911756dbe8b81753963d3222b4d132406fa6a42a9f0deb5de07fa",
+    "sha256_file": "df84afbe768d2be3ff370e0c9c3d27ac34963334e8a9ab350503f7f65bd20208"
+  },
+  "Asteria": {
+    "seconds": 137,
+    "sha256_pcm16le": "a0a7d9db9358e554715c479ee2f0b43276b5953aae570f3d7490e12586c7cd62",
+    "sha256_file": "00fe5b08f3e02e60409d8f6e2b3118b17d46bb74c8eee07a3d578fe3c75a0603"
+  },
+  "FirstWatch": {
+    "seconds": 124,
+    "sha256_pcm16le": "fd4a4d4da10886b9f879efec57fa04e47f20a6397ce3d2989aab5797449be394",
+    "sha256_file": "a9912529cef0a71afaf86a59e88bf1abfa29a0ce7c01b6c64a7d1aaa596e30aa"
+  },
+  "Airframe": {
+    "seconds": 97,
+    "sha256_pcm16le": "c471173e993171fa05625ca2ebf6943f42883da7085ecfcaa45894559429f525",
+    "sha256_file": "a26cf6f761b6a007ae032c50b1236af2a16203cdb3f90a335354f03ed28c3a1a"
+  },
+  "Contacts": {
+    "seconds": 41,
+    "sha256_pcm16le": "d211638f0fed89894e3b9cb9be2d8d0df16559f71ae33613152447647539988e",
+    "sha256_file": "cecb2c06f60d6100dd03f6d7e086c24f5ec5eb256293bcfeda7d0f03be5d36da"
+  },
+  "Dock": {
+    "seconds": 44,
+    "sha256_pcm16le": "fe960367429ea47d69a5d1f1f0f5a4ebdd46fbabbdf666abadc50a966abbc84f",
+    "sha256_file": "1d1316ef6814d8de19f76e371b24ea99055d39b6862418882f9d9bf184e5fa6b"
+  },
+  "Icefield": {
+    "seconds": 86,
+    "sha256_pcm16le": "46f0d6e73d94ba81f9baa4356cd9b74060586283f76c301e9e0e5c565c11e29a",
+    "sha256_file": "58e7f9338a0f0d26690f7bed98e6877d22deba23ad6a6fbe1012264347d984d0"
+  },
+  "Stress": {
+    "seconds": 69,
+    "sha256_pcm16le": "e76dfde55f27bb986fb70562cef74bd7136493b61eadd47cd915b6c5cc181c00",
+    "sha256_file": "8ee2fae36ce8a2106422db04d571f825992d5ad5312560aa28ca949de772d40b"
+  },
+  "Treads": {
+    "seconds": 46,
+    "sha256_pcm16le": "bf3be6af2dcb1fdaf7b5a5980ca6a7d6ee37d254813d3bb6a031ae51d2b1a853",
+    "sha256_file": "4bf0ea528d5e609cad61c8fe18be5ec5dd6feb88727c935b87e8468bdcae7d8b"
+  },
+  "Ballistics": {
+    "seconds": 42,
+    "sha256_pcm16le": "6607e96f9213043bbd24cfc712ef3710843fabbc3bf4224b8dc92abaff43e10a",
+    "sha256_file": "29e15073becaf63c22878d770019c5fdf42c0631fd02dbbc7a79e6fa4845a47e"
+  }
+}

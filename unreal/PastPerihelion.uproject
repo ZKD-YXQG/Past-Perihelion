@@ -1,5 +1,9 @@
 {
   "FileVersion": 3, "EngineAssociation": "5.8", "Category": "Games",
-  "Description": "Past Perihelion | Afterglow | Cold Start",
-  "Plugins":[{"Name":"ProceduralMeshComponent","Enabled":true}], "Modules": [ {"Name":"PastPerihelion","Type":"Runtime","LoadingPhase":"Default"} ]
+  "Description": "Past Perihelion | Prism",
+  "Plugins":[
+    {"Name":"ProceduralMeshComponent","Enabled":true},
+    {"Name":"ElectraPlayer","Enabled":true,"PlatformAllowList":["Win64"]}
+  ],
+  "Modules": [ {"Name":"PastPerihelion","Type":"Runtime","LoadingPhase":"Default"} ]
 }

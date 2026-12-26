@@ -1,5 +1,6 @@
 """The debris encounter. Trajectories are sampled in the ship's inertial frame."""
-load('Vent')
+load('Vent');load('Transfer')
+s.cycles.volume_biased=True
 optics(.976,.423,.084)
 sky(1.84,192,-18)
 vessel=axis('Asteria • inertial')
@@ -13,12 +14,13 @@ sun((-.766,.264,.51),(.386,.589,1.),1.28,4.1)
 if shot=='stream':
     stony_stream()
     plate=Parts();plate.box(p,(35,.87,21.1),F[0]);plate.put('Shear bay',vessel,.046)
-    planet((11180,19651,-9918),7462,.54,.43)
+    belt(planet((11180,19651,-9918),7462,.54,.43))
+    destination((1074,9600,-2210),1246)
     camera(lambda t:((-479.+211*t,-1075+663*t,257-169*t),(-131+18*t,-21-18*t,19.),28+11*t,19-9*t),32)
     s.render.motion_blur_shutter=.56
 elif shot=='puncture':
     s.view_settings.exposure=-.352
-    planet((11180,19651,-9918),7462,.54,.43)
+    belt(planet((11180,19651,-9918),7462,.54,.43))
     splitpanel(vessel,p,F,impact)
     spill_sails(vessel,F,impact+.28)
     b=stone('Iron bolster',regolith(),556,5)
@@ -41,7 +43,7 @@ elif shot=='puncture':
         if b.name.startswith('Magnetic'):
             for t,u in [(0.,7.8),(4.,7.8),(4.47,1.614),(4.56,4.33),(5.34,.12),(5.68,1.22),(6.08,.008)]:kv(emiss(b),'default_value',u,1+t*fps)
 elif shot=='orbit':
-    planet((8480,9510,-9390),8510,.45,1.4)
+    destination((8480,9510,-9390),9970,.641)
     s.view_settings.exposure=-.024
     kcurve(vessel,'rotation_euler',lambda t:(-t*.67+.11,-.1+.28*t,.09*t))
     flame=field('Propellant',(.153,.166,.162),.208,3.18,18.,5.68)

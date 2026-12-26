@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "repository": "ZKD-YXQG/Past-Perihelion",
+  "current": "0.0.7",
+  "store_version": 7,
+  "bundle": "com.pastperihelion.firstlight",
+  "engine": "5.8",
+  "editions": [
+    {
+      "version": "0.0.1-alpha",
+      "stage": "prerelease",
+      "tag": "v0.0.1-alpha",
+      "zh": "Windows 技术预览",
+      "en": "Windows Technical Preview"
+    },
+    {
+      "version": "0.0.1",
+      "stage": "published",
+      "tag": "v0.0.1",
+      "zh": "冰原复苏",
+      "en": "Icefield Awakening"
+    },
+    {
+      "version": "0.0.2",
+      "stage": "published",
+      "tag": "v0.0.2",
+      "zh": "蓝色晨昏线",
+      "en": "Blue Terminator"
+    },
+    {
+      "version": "0.0.3",
+      "stage": "published",
+      "tag": "v0.0.3",
+      "zh": "冰原回声",
+      "en": "Icefield Echoes"
+    },
+    {
+      "version": "0.0.4",
+      "stage": "published",
+      "tag": "v0.0.4",
+      "zh": "余温",
+      "en": "Afterglow"
+    },
+    {
+      "version": "0.0.5",
+      "stage": "published",
+      "tag": "v0.0.5",
+      "zh": "冷启动",
+      "en": "Cold Start"
+    },
+    {
+      "version": "0.0.6",
+      "stage": "local",
+      "tag": null,
+      "zh": "赤道航线",
+      "en": "Equator"
+    },
+    {
+      "version": "0.0.7",
+      "stage": "published",
+      "tag": "v0.0.7",
+      "zh": "棱镜",
+      "en": "Prism"
+    }
+  ],
+  "reels_seconds": {
+    "Yard": 21,
+    "Berth": 47,
+    "Approach": 60,
+    "Front": 26,
+    "Strike": 22,
+    "Land": 51
+  },
+  "assets": {
+    "windows": "PastPerihelion-0.0.7-Win64-HD.zip",
+    "upgrade": "PastPerihelion-0.0.7-Win64-4K-Upgrade.zip",
+    "android": "PastPerihelion-0.0.7-Android-arm64-ASTC.apk",
+    "harmony": "PastPerihelion-0.0.7-HarmonyOS-arm64-unsigned.hap",
+    "hd": "Prism-0.0.7-HD60.mp4",
+    "master": "Prism-0.0.7-4K60.mp4",
+    "zh": "Prism-0.0.7.zh.srt",
+    "en": "Prism-0.0.7.en.srt",
+    "suite": "Prism-Suite.wav",
+    "portable": "Prism-Suite.mp3",
+    "source": "PastPerihelion-0.0.7-Source.zip"
+  },
+  "checksum": "SHA256SUMS-v0.0.7.txt"
+}

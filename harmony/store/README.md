@@ -1,5 +1,11 @@
 # 中国大陆 · 游戏提审准备
 
+[原中文草案](#原中文草案) · [English](#english)
+
+以下是 0.0.5 的历史提审草案，尚未提交。0.0.6 开发版加入了中英文切换，版本号为 6。正式提交前须另行核对实际发行包与当日要求。
+
+## 原中文草案
+
 **近日点之后**　单机科幻冒险 · 简体中文 · 横屏 · 0.0.5
 
 ### 一句话介绍
@@ -34,3 +40,42 @@
 图标以 1024 × 1024、PNG、3 MB 以内为目标。横屏截图统一为 1920 × 1080，3 至 10 张，每张至多 5 MB。可选介绍视频使用 1280 × 720 横版，15 秒至 2 分钟。三分钟开场按独立影片发布。
 
 建议按顺序采集观测窗与巨星、第一次出舱、冰原上的检修机、倾斜走廊会合、维生区协作。保留一张有完整触控界面的截图。避免出现系统通知、设备标识或调试浮层。
+
+## English
+
+This is the historical 0.0.5 submission draft for mainland China. It has not been submitted. The 0.0.6 development build adds a language switch between Simplified Chinese and English and uses version code 6. Recheck the actual distribution package and current requirements before submission.
+
+**Past Perihelion**　Offline science fiction adventure · Simplified Chinese · Landscape · 0.0.5
+
+### One-line description
+
+Wake a crewmate on a crashed starship and repair the last cryopod.
+
+### Draft listing
+
+The ark lies tilted in the ice. You wake in a powerless cryopod. Beyond the frosted glass, all you can see is the line between night and day on a gas giant.
+
+Climb through the leaning breach. Follow the scar across the ice to retrieve the flight recorder. Drive a six-wheel rover under a warped partition to restore power to the cryo bay. There's enough power to bring back one other person.
+
+A pilot can survey the broken keel from above. A geologist can find solid footing under the ice. A mechanic knows every hydraulic line. By the time you finally meet in the corridor, the last pod is losing heat. Take opposite valves, carry an exchanger core through the snowstorm and decide whether the remaining heat goes to seedlings or a distant beacon.
+
+The opening contains bright flashes, accident alarms and camera shake. It can be skipped. This build includes two chapters and Chinese subtitles.
+
+### Checks in the submission draft
+
+| Area | Prepared | Still to verify |
+| --- | --- | --- |
+| Publisher and game | Draft title, synopsis and test notes | Developer identity, territory, final category, age rating, support and privacy URLs |
+| Rights and qualifications | [Project licenses](../../LICENSES/) and [asset list](../../unreal/ART.md) | Verify the publisher, ownership, software registration or rights chain, applicable publication approval and app approval or filing. Retain originals. Check distribution qualifications separately from open-source licensing. |
+| App identity | Candidate bundle `com.pastperihelion.firstlight`, version 0.0.5, code 5 | Check bundle, app ID and version availability in the developer console. Recheck against the release certificate, fingerprint and profile. |
+| Platform services | [Privacy and integration review](Privacy.md) | Complete offline-game login and compliance checks. Test identity, playtime controls, refusal, timeout and exit. |
+| Visuals | [Original icon SVG](Perihelion.svg), [1024 PNG](Perihelion.png) and capture plan | At least three landscape shots from real HarmonyOS hardware. Submit actual gameplay. Use PC previews only for planning. |
+| Build | Unsigned HAP on GitHub. Local debug signing for testing only. | [Device checks](Test.md), release-signed APP and listing checks. A debug HAP is unsuitable for submission. |
+
+The draft refers to Huawei's [game release preparation](https://developer.huawei.com/consumer/cn/doc/app/agc-help-release-game-prepare-0000002406557837/), [app qualifications](https://developer.huawei.com/consumer/cn/doc/App/80301/), [offline game integration](https://developer.huawei.com/consumer/cn/doc/harmonyOS-guides/gameservice-single-access/) and [visual asset guidance](https://developer.huawei.com/consumer/cn/doc/agc-help-app-visual-asset-spec-0000002277607976). Verify against the submission-day console and the actual game.
+
+### Asset plan
+
+Target a 1024 × 1024 PNG icon under 3 MB. Prepare three to ten landscape 1920 × 1080 screenshots, each up to 5 MB. The optional landscape promo video is 1280 × 720, from 15 seconds to two minutes. Distribute the three-minute opening separately.
+
+Suggested capture order is the gas giant through the window, first EVA, the rover on ice, reunion in the tilted corridor and cooperation in life support. Keep one shot showing the full touch interface. Exclude system notifications, device identifiers and debug overlays.

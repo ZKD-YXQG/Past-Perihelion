@@ -1,0 +1,25 @@
+// Equirectangular solar-system charts and a phase function, in world directions.
+// The near side of Eos shares the same terminator but has no municipal lights.
+float3 n=normalize(Norm);
+float3 eye=normalize(Viewer);
+float3 key=normalize(float3(-.28,-.84,.44));
+float sp=dot(n,key);
+float2 m=float2(.238+atan2(n.y,n.x)*.159154943,.5-asin(clamp(n.z,-.999999,.999999))*.318309886);
+m.x+=Spin;
+float3 dry=Texture2DSampleLevel(Chart,ChartSampler,m,0).rgb;
+float3 dark=Texture2DSampleLevel(Lamps,LampsSampler,m,0).rgb;
+float cloud=Texture2DSampleLevel(Vapour,VapourSampler,m+float2(Spin*.431,0),.5).r;
+float3 ocean=dry*float3(.77,.84,.81)+float3(.002,.019,.061);
+float ice=smoothstep(.076,.347,abs(n.z)+.084*(cloud-.2));
+float3 snow=lerp(float3(.428,.57,.618),float3(.896,.911,.911),saturate(dot(dry,float3(.4,2.2,.536))+.69*cloud));
+float3 tide=lerp(float3(.014,.068,.091),float3(.177,.227,.139),smoothstep(.018,.336,dry.g));
+ocean=lerp(ocean,lerp(tide,snow,ice),Eos);
+float3 alb=lerp(ocean,float3(.731,.83,.86),saturate(cloud*1.321));
+float dusk=smoothstep(-.18,.069,sp);
+float3 lit=alb*(.094+pow(saturate(sp),.76))*dusk;
+float3 city=dark*.69*(1.-cloud*.69)*(1.-smoothstep(-.18,.04,sp))*(1.-Eos);
+float g=1.-saturate(dot(n,eye));
+float atm=pow(g,3.27)*1.01+pow(g,17.8)*2.1;
+float3 air=lerp(float3(.063,.238,.61),float3(.65,.852,1.),pow(g,5.))*atm*(.012+smoothstep(-.25,.34,sp));
+float golden=.041*exp(-154.*sp*sp);
+return 1.32*(lit+city+air+float3(1.,.48,.22)*golden);

@@ -4,11 +4,13 @@ if 'root' not in globals():root=pathlib.Path(bpy.data.filepath).parents[1]
 scene=bpy.context.scene
 skeleton=bpy.data.armatures.get('Pressure rig')
 mode=skeleton.pose_position;skeleton.pose_position='REST';bpy.context.view_layer.update()
-pieces=[o for o in scene.objects if o.type=='MESH' and 'joint' in o]
+which=globals().get('kit_id',0)
+pieces=[o for o in scene.objects if o.type=='MESH' and 'joint' in o and o.get('kit',0)==which]
+leaf='Watch.rig' if which==0 else f'Kit{which}.rig'
 bones=[skeleton.bones[n] for n in ['Pelvis','Spine','Helmet','Thigh.L','Calf.L','Boot.L','Thigh.R','Calf.R','Boot.R','Upper.L','Lower.L','Hand.L','Upper.R','Lower.R','Hand.R']]
 deps=bpy.context.evaluated_depsgraph_get()
 count=0;total=0
-with (root/'Content/Geometry/Watch.rig').open('wb') as f:
+with (root/'Content/Geometry'/leaf).open('wb') as f:
     f.write(b'WTC4')
     for bone in bones:f.write(struct.pack('<3f',*bone.head_local))
     for obj in pieces:

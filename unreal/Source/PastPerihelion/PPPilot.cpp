@@ -3,6 +3,7 @@
 #include "Misc/App.h"
 #endif
 #include "PPShip.h"
+#include "PrismPawn.h"
 #include "RiftMap.h"
 #include "VigilCrew.h"
 #include "Camera/CameraComponent.h"
@@ -27,9 +28,20 @@ APPGameMode::APPGameMode(){
 }
 void APPGameMode::InitGame(const FString& MapName,const FString& Options,FString& ErrorMessage){
     Super::InitGame(MapName,Options,ErrorMessage);
+    bool Archive=UGameplayStatics::HasOption(Options,TEXT("Helmet"))||UGameplayStatics::HasOption(Options,TEXT("PPSlot"))||FParse::Param(FCommandLine::Get(),TEXT("PPLegacy"));
+#if WITH_EDITOR
+    for(const TCHAR* QAName:{TEXT("EquatorCheck"),TEXT("FilmCheck"),TEXT("SignalCheck"),TEXT("TraverseCheck"),
+        TEXT("RecordDescent"),TEXT("ShortFlight"),TEXT("WatchLens"),TEXT("VigilRecord"),TEXT("BenchRecord"),TEXT("AcousticCheck")})
+        Archive|=FParse::Param(FCommandLine::Get(),QAName);
+#endif
+    DefaultPawnClass=Archive?APPPilot::StaticClass():APrismPawn::StaticClass();
+    HUDClass=Archive?APPHud::StaticClass():APrismHUD::StaticClass();
     FActorSpawnParameters P;P.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     const FVector Origin(0,0,10000);
     Ship=GetWorld()->SpawnActor<APPShip>(APPShip::StaticClass(),Origin,FRotator::ZeroRotator,P);
+    // InitGame runs before BeginPlay. The terrain and wreck are common,
+    // while the original walkable compartments belong to the helmet record.
+    if(Ship)Ship->bSurveyOnly=!Archive;
     Dock=GetWorld()->SpawnActor<APlayerStart>(APlayerStart::StaticClass(),Origin+APPShip::Deck(FVector(-515,-35,110)),FRotator(-4,19,0),P);
 }
 AActor* APPGameMode::ChoosePlayerStart_Implementation(AController* Player){
@@ -38,8 +50,10 @@ AActor* APPGameMode::ChoosePlayerStart_Implementation(AController* Player){
 APPPilot::APPPilot(){
     PrimaryActorTick.bCanEverTick=true;
 #if WITH_EDITOR
-    PrimaryActorTick.bTickEvenWhenPaused=FParse::Param(FCommandLine::Get(),TEXT("FilmCheck"))||FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))||FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"));
+    PrimaryActorTick.bTickEvenWhenPaused=FParse::Param(FCommandLine::Get(),TEXT("EquatorCheck"))||FParse::Param(FCommandLine::Get(),TEXT("FilmCheck"))||FParse::Param(FCommandLine::Get(),TEXT("SignalCheck"))||FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"));
 #endif
+    // Third-person booms leave from inside the operator's capsule on deployment.
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera,ECR_Ignore);
     GetCapsuleComponent()->InitCapsuleSize(32.f,86.f); BaseEyeHeight=66.f;
     Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("HelmetCamera"));Camera->SetupAttachment(GetCapsuleComponent());
     Camera->SetRelativeLocation(FVector(0,0,BaseEyeHeight));Camera->bUsePawnControlRotation=true;Camera->SetFieldOfView(86);
@@ -49,6 +63,7 @@ APPPilot::APPPilot(){
 void APPPilot::SetupPlayerInputComponent(UInputComponent* Input){
     Super::SetupPlayerInputComponent(Input);
     auto Key=[&](FKey K,void(APPPilot::*Fn)()){Input->BindKey(K,IE_Pressed,this,Fn).bExecuteWhenPaused=true;};
+    Key(EKeys::L,&APPPilot::Language);
     Key(EKeys::Escape,&APPPilot::Back);Key(EKeys::Android_Back,&APPPilot::Back);
     Key(EKeys::Up,&APPPilot::Up);Key(EKeys::Down,&APPPilot::Down);
     Key(EKeys::Left,&APPPilot::LeftKey);Key(EKeys::Right,&APPPilot::RightKey);
@@ -71,10 +86,28 @@ void APPPilot::SetupPlayerInputComponent(UInputComponent* Input){
     Input->BindAction(TEXT("Use"),IE_Released,this,&APPPilot::ReleaseUse);
     Input->BindAction(TEXT("RestartSlice"),IE_Pressed,this,&APPPilot::Replay);
 }
-void APPPilot::Forward(float V){if(!HasMenu()&&Ready()&&!Selecting()&&Controller&&V!=0){if(Rover)Rover->AddMovementInput(GetActorForwardVector(),V,true);else AddMovementInput(GetActorForwardVector(),V); }}
-void APPPilot::Strafe(float V){if(!HasMenu()&&Ready()&&!Selecting()&&Controller&&V!=0){if(Rover)Rover->AddMovementInput(GetActorRightVector(),V,true);else AddMovementInput(GetActorRightVector(),V); }}
-void APPPilot::Turn(float V){if(!HasMenu()&&Ready()&&!Selecting())AddControllerYawInput(V*1.45f);}
-void APPPilot::Look(float V){if(!HasMenu()&&Ready()&&!Selecting())AddControllerPitchInput(V*1.45f);}
+void APPPilot::Forward(float V){
+    if(HasMenu()||!Ready()||Selecting()||!Controller||V==0)return;
+    if(!Rover)AddMovementInput(GetActorForwardVector(),V);
+    else if(bDrone)Rover->AddMovementInput(GetActorForwardVector(),V,true);
+    else DrivePower=V;
+}
+void APPPilot::Strafe(float V){
+    if(HasMenu()||!Ready()||Selecting()||!Controller||V==0)return;
+    if(!Rover)AddMovementInput(GetActorRightVector(),V);
+    else if(bDrone)Rover->AddMovementInput(GetActorRightVector(),V,true);
+    else DriveTurn=V;
+}
+void APPPilot::Turn(float V){
+    if(HasMenu()||!Ready()||Selecting()||!V)return;
+    if(Rover&&!bDrone){GimbalTime=1.1f;GimbalYaw=FMath::UnwindDegrees(GimbalYaw+V*1.9f);}
+    else AddControllerYawInput(V*1.45f);
+}
+void APPPilot::Look(float V){
+    if(HasMenu()||!Ready()||Selecting()||!V)return;
+    if(Rover&&!bDrone)GimbalPitch=FMath::Clamp(GimbalPitch-1.65f*V,-63.f,14.f);
+    else AddControllerPitchInput(V*1.45f);
+}
 APPShip* APPPilot::Ship() const{
     const auto* Mode=GetWorld()?GetWorld()->GetAuthGameMode<APPGameMode>():nullptr;return Mode?Mode->Ship.Get():nullptr;
 }
@@ -199,22 +232,22 @@ void APPPilot::Answer(){
         S->Trail.Aux=2;S->DrawTray(1.f);S->DressBus();
         for(int i=0;i<3;i++)S->Wire(i,0.f);
         Source(TEXT("Lock"),S->Aboard(-526,267,119),.74f,.88f);
-        Notify(Wake==EWake::Male?TEXT("线还完好。泵和门控共用 3 A，给加热器通电就会跳闸。"):
-            TEXT("两只休眠舱还靠冷却液保命。先接循环泵，余下的电只够开门。"));
+        Notify(Wake==EWake::Male?PP_WORD("线还完好。泵和门控共用 3 A，给加热器通电就会跳闸。","Wiring looks good. The pump and door share 3 A. The heater would trip the breaker."):
+            PP_WORD("两只休眠舱还靠冷却液保命。先接循环泵，余下的电只够开门。","The other pods need coolant. Connect the pump first. That leaves just enough for the door."));
         AutoSave();return;
     }
     static const FName Effects[]={NAME_None,NAME_None,NAME_None,TEXT("Jammed"),TEXT("Accept"),NAME_None,TEXT("Revive")};
     if(HeldAction>0 && HeldAction<UE_ARRAY_COUNT(Effects))Cue(Effects[HeldAction],HeldAction==6?.51f:1.f);
     if(HeldAction>6){Resolve(HeldAction);}
-    else if(HeldAction==3){S->Jam=1;S->Report(TEXT("外门卡死。门框已变形，到观测窗左侧打开液压旁通阀。"));}
+    else if(HeldAction==3){S->Jam=1;S->Report(PP_WORD("外门卡死。门框已变形，到观测窗左侧打开液压旁通阀。","The outer door is warped. Open the hydraulic bypass left of the window."));}
     else if(HeldAction==4){
-        S->bSurveyed=true;
-        S->Message=Wake==EWake::Female?TEXT("冰层下还有电流。电芯一露天就会冻裂，先去断廊找保温箱。"):TEXT("记录器里有密钥。电芯不能裸露在外，07 号断廊里有只保温箱。");
+        S->bSurveyed=true;SelectedLog=5;
+        S->Message=Wake==EWake::Female?PP_WORD("我们偏离赤道太远了。去断廊找保温箱，电芯在这里会冻裂。M 查看航迹。","We're far north. Find an insulated case in the tube or the cell will freeze. M for the flight path."):PP_WORD("左舷推进器被击穿了。先去 07 号断廊找保温箱，再取电芯。M 查看航迹。","Port drive pierced. Get the case in Tube 07 before lifting the cell. M for the flight path.");
         S->MessageUntil=GetWorld()->GetTimeSeconds()+6;
     }
     else if(HeldAction==6){
         S->Companion=Candidate(Pick);RadioDelay=5.85f;S->SetMission(1);Cursor(false);
-        S->Message=TEXT("舰载 AI   /   第二人复苏完成。仅开放舱间通讯。");
+        S->Message=PP_WORD("舰载 AI   /   第二人复苏完成。仅开放舱间通讯。","Ship AI   /   Second crew member awake. Internal radio only.");
         S->MessageUntil=GetWorld()->GetTimeSeconds()+6;
     }
     AutoSave();
@@ -227,6 +260,7 @@ void APPPilot::Tick(float Delta){
     auto* S=Ship();if(!S || !Controller)return;
     if(!bStarted){bStarted=true;BeginSession();}
 #if WITH_EDITOR
+#include "EquatorCheck.inc"
 #include "AcousticCheck.inc"
 #include "VigilLens.inc"
 #include "VigilRecord.inc"
@@ -261,28 +295,29 @@ void APPPilot::Tick(float Delta){
     }
     const FVector L=GetActorLocation()-S->GetActorLocation();
     if(Rover){
-        Rover->SetActorRotation(FRotator(0,GetControlRotation().Yaw,0));
+        if(bDrone)Rover->SetActorRotation(FRotator(0,GetControlRotation().Yaw,0));
+        else DriveTick(Delta,*S);
         const FVector R=Rover->GetActorLocation()-S->GetActorLocation();
         if(bDrone)FlightTick(Delta);
         else if(R.Size2D()>S->Tether-100 || R.Z < -3700 || FVector::Dist2D(R,L)>Reach() || (S->bOutside&&S->Inside(R)) || (!S->bOutside&&!S->InGallery(S->ToDeck(R)))){
-            StopTool();S->Message=TEXT("超出检修链路范围，已切回头盔视角。");S->MessageUntil=GetWorld()->GetTimeSeconds()+4;
+            StopTool();S->Message=PP_WORD("超出检修链路范围，已切回头盔视角。","Rover link lost. Back on helmet view.");S->MessageUntil=GetWorld()->GetTimeSeconds()+4;
         }
     }
     if(!S->bOutside)bScanning=false;
     if(S->Mission==1 && RadioDelay<0 && RadioDelay>-1.f){
         RadioDelay=-1.f;
         if(S->Trail.History && S->Trail.History==S->Companion){
-            Notify(S->Companion==3?TEXT("驾驶员   /   你把我的姿态表找回来了？好，放无人机出去，我来找断掉的龙骨。"):
-                S->Companion==2?TEXT("地质学家   /   温室的记录还在！先别把支架打进蓝冰，给我一点时间测盐度。"):
-                                TEXT("机械师   /   那是我写的中继表。小车现在应该能跑得更远了，接入东侧泵组试试。"));
-        }else Notify(S->Companion==3?TEXT("驾驶员   /   我最后看见的是一道白光。把无人机交给我，我们得找出还能承重的龙骨。"):
-            S->Companion==2?TEXT("地质学家   /   我听得见。等一下，别把支架打进蓝冰里。先让我测一测。"):
-                             TEXT("机械师   /   天花板压着我的门。能把小车借我一下吗？我们得让绞盘转起来。"));
+            Notify(S->Companion==3?PP_WORD("驾驶员   /   你把我的姿态表找回来了？好，放无人机出去，我来找断掉的龙骨。","Pilot   /   You found my trim chart! Launch the drone. I'll look for breaks in the keel."):
+                S->Companion==2?PP_WORD("地质学家   /   温室的记录还在！先别把支架打进蓝冰，给我一点时间测盐度。","Geologist   /   The greenhouse log survived! Don't anchor in blue ice. Let me check salinity."):
+                                PP_WORD("机械师   /   那是我写的中继表。小车现在应该能跑得更远了，接入东侧泵组试试。","Mechanic   /   My relay plan! The rover should reach farther now. Try the east pump."));
+        }else Notify(S->Companion==3?PP_WORD("驾驶员   /   我看了记录器，制动没点火。把无人机交给我，我们得找出还能承重的龙骨。","Pilot   /   The log shows no braking burn. Give me the drone. I'll check what can bear weight."):
+            S->Companion==2?PP_WORD("地质学家   /   我听得见。等一下，别把支架打进蓝冰里。先让我测一测。","Geologist   /   I hear you. Wait. Don't drive a support into that blue ice. Let me test it first."):
+                             PP_WORD("机械师   /   天花板压着我的门。能把小车借我一下吗？我们得让绞盘转起来。","Mechanic   /   The ceiling came down on my door. Can I borrow the rover? We need the winch."));
     }
     if(S->bOutside && (L.Size2D()>S->Tether || L.Z < -3700)){
         StopTool();SetActorLocation(S->Position(1190,-1910,S->Height(1190,-1910)+121),false,nullptr,ETeleportType::TeleportPhysics);
         GetCharacterMovement()->StopMovementImmediately();
-        S->Message=TEXT("超出系留范围，已回到外门。");S->MessageUntil=GetWorld()->GetTimeSeconds()+4;
+        S->Message=PP_WORD("超出系留范围，已回到外门。","Tether limit exceeded. Returned to the outer hatch.");S->MessageUntil=GetWorld()->GetTimeSeconds()+4;
     }
     WalkIce(Delta);
     if(bHeld){
@@ -300,6 +335,8 @@ void APPPilot::StopTool(){
     bScanning=false;bDrone=false;if(!Rover)return;
     Camera->AttachToComponent(GetCapsuleComponent(),FAttachmentTransformRules::SnapToTargetNotIncludingScale);
     Camera->SetRelativeLocation(FVector(0,0,BaseEyeHeight));Camera->bUsePawnControlRotation=true;
+    Wheels.Reset();Carriage=nullptr;RobotBoom=nullptr;
+    DrivePower=DriveTurn=SpinRate=0.f;
     Rover->Destroy();Rover=nullptr;
 }
 bool APPPilot::CanService()const{
@@ -312,7 +349,7 @@ void APPPilot::Tool(){
     auto* S=Ship();if(!S||!Controller||!Ready()||HasMenu())return;
     if(!S->bOutside){
         if(Rover)StopTool();
-        else if(CanService()){Deploy(false);Notify(TEXT("舱内检修机已连接。Q 可随时返回本人视角。"));}
+        else if(CanService()){Deploy(false);Notify(PP_WORD("舱内检修机已连接。Q 可随时返回本人视角。","Bay rover linked. Press Q for helmet view."));}
         return;
     }
     if((Rover&&!bDrone&&Wake==EWake::Male)||(bScanning&&Wake==EWake::Female)){StopTool();return;}
@@ -322,7 +359,7 @@ void APPPilot::Tool(){
 }
 void APPPilot::DeployDrone(){
     auto* S=Ship();if(!S||!S->bOutside||!S->Companion||!Ready()||HasMenu()||RadioDelay>0)return;
-    if(S->Mission>=13&&S->Mission<=15){Notify(TEXT("同伴的设备正在作业。按 Q 使用自己的工具。"));return;}
+    if(S->Mission>=13&&S->Mission<=15){Notify(PP_WORD("同伴的设备正在作业。按 Q 使用自己的工具。","Your partner is using their gear. Press Q for your own tool."));return;}
     if(bDrone||(Rover&&S->Companion==1)||(bScanning&&S->Companion==2)){StopTool();return;}
     if(Rover||bScanning)StopTool();
     if(S->Companion==2){bScanning=true;Cue(TEXT("Scan"));return;}
@@ -333,7 +370,7 @@ void APPPilot::Descend(){if(bDrone&&!HasMenu())FlightHeight=FMath::Max(300.f,Fli
 void APPPilot::FlightTick(float Delta){
     const FVector R=Rover->GetActorLocation()-Ship()->GetActorLocation();
     if(R.Size2D()>Ship()->Tether-150 || (R.Y>-710 && R.X>-5100 && R.X<4250 && R.Y<3300)){
-        StopTool();Notify(TEXT("驾驶员   /   进入舰体盲区，已自动返航。"));return;
+        StopTool();Notify(PP_WORD("驾驶员   /   进入舰体盲区，已自动返航。","Pilot   /   Lost sight behind the hull. Drone returning."));return;
     }
     FVector Target=Rover->GetActorLocation();
     Target.Z=FMath::FInterpTo(Target.Z,Ship()->GetActorLocation().Z+APPShip::Height(R.X,R.Y)+FlightHeight,Delta,3.1f);
@@ -351,11 +388,15 @@ void APPPilot::Deploy(bool Air){
     auto* Move=Rover->GetCharacterMovement();
     Move->bRunPhysicsWithNoController=true;Move->MaxWalkSpeed=S->Trail.Shunt==2?819:650;Move->MaxStepHeight=33;Move->MaxFlySpeed=S->Trail.Shunt==2?1480:1100;Move->BrakingDecelerationFlying=3200;Move->SetMovementMode(Air?MOVE_Flying:MOVE_Walking);
     GetCharacterMovement()->StopMovementImmediately();
-    S->MountModel(Rover,Air?TEXT("Skiff"):TEXT("Rover"));Cue(TEXT("Deploy"));
+    if(Air)S->MountModel(Rover,TEXT("Skiff"));
+    else SetupDrive(*S);
+    Cue(TEXT("Deploy"),.52f);
     auto* Arm=NewObject<USpringArmComponent>(Rover);
     Rover->AddInstanceComponent(Arm);Arm->SetupAttachment(Rover->GetRootComponent());
-    Arm->TargetArmLength=Air?325:!S->bOutside?151:209;Arm->SetRelativeLocation(FVector(0,0,S->bOutside?56:31));Arm->SetRelativeRotation(FRotator(Air?-41:-17,0,0));
+    Arm->TargetArmLength=Air?325:!S->bOutside?179:271;
+    Arm->SetRelativeLocation(FVector(0,0,Air?56:S->bOutside?19:13));Arm->SetRelativeRotation(FRotator(Air?-41:-17,0,0));
     Arm->ProbeSize=8;Arm->RegisterComponent();
+    if(!Air)RobotBoom=Arm;
     Camera->bUsePawnControlRotation=false;
     Camera->AttachToComponent(Arm,FAttachmentTransformRules::SnapToTargetNotIncludingScale,USpringArmComponent::SocketName);
 }

@@ -76,18 +76,19 @@ void APPShip::BuildRescue(){
     for(int i=Kit;i<Salvage;++i){
         const auto P=Station(i);
         const bool Tube=i>=DriveHead;
-        auto* Section=MountModel(this,Tube?TEXT("SiteBore"):i>=Mech?TEXT("SiteResearch"):TEXT("SiteManifold"));
-        if(Section)Section->SetRelativeLocation(P);
+        auto* Section=MountModel(this,Tube?TEXT("SiteColdHead"):i>=Mech?TEXT("SiteProbeCase"):TEXT("SiteShearedValve"));
+        const double Angle=(i*137%34)-13.;
+        if(Section)Section->SetRelativeLocationAndRotation(P+FVector(0.,0.,-7.*(i%3)),FRotator(i%2?7.:-4.,Angle,i%2?-7.:12.));
         auto* Guard=Shape(Cube,P+FVector(0,0,101),{Tube?224.:180.,Tube?143.:117.,232},FLinearColor::Black,true);
         Guard->SetVisibility(false);Guard->SetCastShadow(false);
-        auto* GuideLamp=Shape(Cube,P+FVector(0,0,Tube?512:i>=Mech?328:284),{17,17,23},FLinearColor::White);
+        auto* GuideLamp=Shape(Cube,P+FVector(0,0,Tube?146:i>=Mech?148:139),{14,9,10},FLinearColor::White);
         auto* Em=UMaterialInstanceDynamic::Create(Glow,this);
         Em->SetVectorParameterValue(TEXT("Color"),FLinearColor(9.f,1.638f,.167f));
         GuideLamp->SetMaterial(0,Em);ThermalNodes.Add(GuideLamp);
     }
     TaskLamp=Lamp(Station(Kit),FLinearColor(1,.38f,.136f),0.f,953);
-    RelayDish=MountModel(this,TEXT("SiteUplink"));
-    if(RelayDish){RelayDish->SetRelativeLocation(Station(Kit)+FVector(276,0,0));RelayDish->SetVisibility(false);}
+    // The final allocation powers the antenna recovered in Chapter 1.
+    RelayLight=Lamp(Station(Uplink)+FVector(20,-27,119),FLinearColor(.072f,.574f,1.f),0.f,761);
 }
 int APPShip::FieldSite()const{
     using namespace PPField;
@@ -133,7 +134,7 @@ void APPShip::WatchTick(float Delta){
         Heart->SetIntensity((Warm?2630:3630)*(.37f+.63f*FMath::Square(FMath::Sin(Time*(Warm?1.86f:3.47f)))));
     }
     if(Sprouts)Sprouts->SetVisibility(Allocation==1);
-    if(RelayDish)RelayDish->SetVisibility(Allocation==2);
+    if(RelayLight)RelayLight->SetIntensity(Allocation==2?6200.f+1710.f*FMath::Sin(Time*2.4f):0.f);
     if(WardLight)WardLight->SetIntensity(Allocation==1?8660.f:0.f);
     if(!Partner||Mission<6)return;
     if(Mission>=7&&WardLift<1.f){
@@ -146,20 +147,50 @@ void APPShip::WatchTick(float Delta){
         if(CanWork()&&FieldJob<8.f){
             FieldJob=FMath::Min(8.f,FieldJob+Delta);
             if(FieldJob>=8.f && Player){
-                Report(Companion==3?TEXT("驾驶员   /   锁定回收索。探头旁那块红色盖板可以打开了。"):
-                    Companion==2?TEXT("地质学家   /   裂隙下有温水。别凿那层盐壳，沿钻杆放下探头。"):
-                    TEXT("机械师   /   我短接了加热器。到红灯那儿，用你的探针读一下水温。"));
+                Report(Companion==3?PP_WORD("驾驶员   /   锁定回收索。探头旁那块红色盖板可以打开了。","Pilot   /   Recovery line locked. You can open the red cover next to the probe."):
+                    Companion==2?PP_WORD("地质学家   /   裂隙下有温水。别凿那层盐壳，沿钻杆放下探头。","Geologist   /   Warm water below. Leave the salt crust intact. Lower the probe along the shaft."):
+                    PP_WORD("机械师   /   我短接了加热器。到红灯那儿，用你的探针读一下水温。","Mechanic   /   Heater bypassed. Take your probe to the red light. Get me a water temperature."));
                 Player->AutoSave();
             }
         }
         if(Companion!=2&&FieldJob>0){
-            if(!SurveyDevice)SurveyDevice=MountModel(this,Companion==3?TEXT("Skiff"):TEXT("Rover"));
-            const double Phase=FMath::SmoothStep(0.,1.,FMath::Clamp((FieldJob-1.)/6.4,0.,1.));
-            const FVector Start=OperateAt()+FVector(148,0,-45);
+            const bool Air=Companion==3;
+            if(!SurveyDevice){
+                SurveyDevice=MountModel(this,Air?TEXT("Skiff"):TEXT("RollingTub"));
+                if(!Air&&SurveyDevice)for(int j=0;j<6;j++)SurveyWheels.Add(MountModel(this,j<3?TEXT("WheelL"):TEXT("WheelR")));
+            }
+            // Trapezoidal speed profile. Position and wheel phase depend only
+            // on the saved work clock, even on a mid-operation reload.
+            const double U=FMath::Clamp((FieldJob-.64)/7.,0.,1.);
+            const double Ramp=.14;
+            const double Phase=U<Ramp?U*U/(2.*Ramp*(1.-Ramp)):U>1.-Ramp?1.-FMath::Square(1.-U)/(2.*Ramp*(1.-Ramp)):(U-.5*Ramp)/(1.-Ramp);
+            const FVector Start=OperateAt()+FVector(Air?148.:-182.,0,-45);
             const FVector End=Station(Current)+FVector(131,147,0);
+            const FVector Ahead=(End-Start).GetSafeNormal2D();
+            const FVector Right(-Ahead.Y,Ahead.X,0.);
             auto P=FMath::Lerp(Start,End,Phase);
-            P.Z=Height(P.X,P.Y)+(Companion==3?169+1048*FMath::Sin(Phase*UE_DOUBLE_PI)+7*FMath::Sin(Time*3):41);
-            if(SurveyDevice)SurveyDevice->SetRelativeLocationAndRotation(P,(End-Start).Rotation());
+            const double Yaw=Ahead.Rotation().Yaw;
+            if(Air){
+                P.Z=Height(P.X,P.Y)+169+1048*FMath::Sin(Phase*UE_DOUBLE_PI)+7*FMath::Sin(Time*3);
+                if(SurveyDevice)SurveyDevice->SetRelativeLocationAndRotation(P,FRotator(0,Yaw,0));
+            }else if(SurveyDevice&&SurveyWheels.Num()==6){
+                const double Roll=-FMath::RadiansToDegrees(Phase*FVector::Dist2D(Start,End)/12.18);
+                double Contact[6]={},Sum=0.;
+                for(int j=0;j<6;j++){
+                    FVector Hub=P+Ahead*(27.*(j%3-1))+Right*(j<3?-29.:29.);
+                    Contact[j]=Height(Hub.X,Hub.Y);
+                    Sum+=Contact[j];
+                    Hub.Z=Contact[j]+12.18;
+                    if(SurveyWheels[j])SurveyWheels[j]->SetRelativeLocationAndRotation(Hub,FRotator(Roll,Yaw,0));
+                }
+                P.Z=Sum/6.+32.18;
+                const double Slope=FMath::RadiansToDegrees(FMath::Atan2(Contact[2]+Contact[5]-Contact[0]-Contact[3],108.));
+                const double Bank=FMath::RadiansToDegrees(FMath::Atan2(Contact[1]-Contact[4],58.));
+                SurveyDevice->SetRelativeLocationAndRotation(P,FRotator(Slope,Yaw,Bank));
+            }
         }
-    }else if(SurveyDevice){SurveyDevice->DestroyComponent();SurveyDevice=nullptr;}
+    }else if(SurveyDevice){
+        for(auto& Hub:SurveyWheels)if(Hub)Hub->DestroyComponent();
+        SurveyWheels.Reset();SurveyDevice->DestroyComponent();SurveyDevice=nullptr;
+    }
 }

@@ -70,13 +70,13 @@ void APPShip::Scatter(){
     Dust->SetCollisionEnabled(ECollisionEnabled::NoCollision);Dust->SetTranslucentSortPriority(-1);
     Dust->SetCastShadow(false);Dust->SetMaterial(0,Puff);Dust->RegisterComponent();
 #if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
-    constexpr int Count=960;
+    constexpr int Count=1260;
 #else
-    constexpr int Count=3050;
+    constexpr int Count=4860;
 #endif
     for(int I=0;I<Count;I++)Flakes.Add(FVector(Stream.FRandRange(-1440,1440),Stream.FRandRange(-1440,1440),Stream.FRandRange(-648,648)));
 }
-void APPShip::Weather(FVector Center,float Delta){
+void APPShip::Weather(FVector Center,float Delta,bool mapView){
     if(!Flurries)return;
     StormClock+=Delta;
     const double T=StormClock;
@@ -97,15 +97,19 @@ void APPShip::Weather(FVector Center,float Delta){
     Firmament->SetRelativeLocation(Cabin?PC&&PC->PlayerCameraManager?PC->PlayerCameraManager->GetCameraLocation()-GetActorLocation():Center:Center);
     FPPBillboards Crystal,Mist;
     const FVector WindDir=FVector(1.,-.34+.13*FMath::Sin(T*.22),0).GetSafeNormal();
-    for(int j=0;j<Flakes.Num();j++){
+    // At command altitude the map's ground-aligned gusts replace the
+    // helmet-scale snow. Keep the engine plume visible at both distances.
+    Flurries->SetVisibility(!mapView);
+    const int32 count=mapView?0:Flakes.Num();
+    for(int j=0;j<count;j++){
         const FVector Seed=Flakes[j];
         const double Speed=.68+.058*(j%10);
         const double Travel=Gust*Speed;
         const FVector D(Wrap(Seed.X+Travel-Center.X,2880),Wrap(Seed.Y-Travel*.294+36*FMath::Sin(T*1.31+j)-Center.Y,2880),
                         Wrap(Seed.Z-T*(56+Speed*80)+26*Wind*FMath::Cos(T*2.15+j)-Center.Z,1296));
         const FVector P=D+Center;
-        const double Radius=.55+(j%9)*.087;
-        const FVector V=WindDir*(.82+Wind*Wind*6.)-FVector(0,0,1.35);
+        const double Radius=(.48+(j%9)*.076)*(j%11==0?1.72:1.);
+        const FVector V=WindDir*(1.16+Wind*Wind*7.4)-FVector(0,0,1.35);
         const double Fade=(1.-FMath::SmoothStep(944.,1432.,D.Size()))*FMath::SmoothStep(42.,191.,D.Size());
         const double Bright=FMath::Clamp((Wind+.16-(j%17)*.042)*2.,0.,1.)*Fade;
         const bool Protected=(PPField::InTubeFootprint(P.X,P.Y)&&P.Z<APPShip::Height(P.X,P.Y)+342)||(P.Y>-730&&P.Y<2760&&P.X>-3380&&P.X<2630&&Inside(P))||
@@ -113,18 +117,31 @@ void APPShip::Weather(FVector Center,float Delta){
         // Retain stable vertex indices when the storm thickens.
         Crystal.Quad(P,(Look^V).GetSafeNormal()*Radius,V*Radius,FColor(183,211,244,Protected?0:uint8(223*Bright)),1);
     }
-    for(int j=0;j<Flakes.Num()/24;j++){
+    for(int j=0;j<count/24;j++){
         const auto Seed=Flakes[j];
         double X=Center.X+Wrap(4.21*Seed.X+Gust*(.42+.13*(j%4))-Center.X,11300);
         double Y=Center.Y+Wrap(4.21*Seed.Y-Gust*(.16+.04*(j%4))-Center.Y,11300);
         const double D=FVector2D(X-Center.X,Y-Center.Y).Size();
-        const double Fade=FMath::SmoothStep(319.,745.,D)*(1.-FMath::SmoothStep(3300.,5530.,D));
+        const double Fade=FMath::SmoothStep(303.,673.,D)*(1.-FMath::SmoothStep(3300.,5530.,D));
         const bool OverDeck=(FMath::Abs(X+12400)<652&&FMath::Abs(Y+12250)<1376)||(X>-1550 && X<3200 && Y>-1620 && Y<620) || (FMath::Abs(X+1110)<742 && FMath::Abs(Y+9420)<626);
         const double Density=OverDeck?0.:Fade*(.2+.8*Wind);
         const double Width=452.+159.*(j%5),Lift=63.+27*(j%4)+88*Wind;
         const FVector P(X,Y,Height(X,Y)+Lift*.42);
         const FVector U=WindDir*(Width*.84)+Right*FMath::Sign(Right|WindDir)*Width*.42;
-        Mist.Quad(P,U,FVector(0,0,Lift),FColor(156,184,207,uint8(83*Density)),0,j*.775);
+        Mist.Quad(P,U,FVector(0,0,Lift),FColor(156,184,207,uint8(104*Density)),0,j*.775);
+    }
+    // Near-ground saltation travels faster than the fog bank and follows local relief.
+    for(int j=0;j<count/18;j++){
+        const FVector Seed=Flakes[j];
+        const double Phase=FMath::Frac(T*(.33+.05*(j%4))+j*.1947);
+        const double X=Center.X+Wrap(Seed.X*2.3+Gust*.93-Center.X,6200.);
+        const double Y=Center.Y+Wrap(Seed.Y*2.3-Gust*.245-Center.Y,6200.);
+        const bool Enclosed=PPField::InTubeFootprint(X,Y)||(X>-3260&&X<3980&&Y>-845&&Y<3105)||PPField::Distance(PPField::Refuge,{X,Y,0})<397;
+        const float Lift=FMath::Sin(Phase*UE_DOUBLE_PI);
+        const float Alpha=Enclosed?0.f:Lift*FMath::SmoothStep(.09,.75,Wind)*.76;
+        const double Length=12.+(j%11)*4.8+Wind*85.;
+        const FVector P(X,Y,Height(X,Y)+13.+(18+24*Wind)*Lift);
+        Mist.Quad(P,WindDir*Length,Up*(.85+j%4),FColor(197,221,235,uint8(151*Alpha)),1);
     }
     // Frost from the split coolant conduit and dark smoke from the torn power block.
     for(int j=0;j<42;j++){
@@ -136,11 +153,25 @@ void APPShip::Weather(FVector Center,float Delta){
         const uint8 Opacity=uint8((Steam?119:204)*FMath::Sin(Age*UE_DOUBLE_PI));
         Mist.Quad(P+Right*(.31*Span*FMath::Sin(4*j+Age*5)),Right*Span,Up*Span,Steam?FColor(163,193,211,Opacity):FColor(17,20,27,Opacity),0,2.38*j);
     }
+    // A continuous stream of wind-bent soot rises from the hot side of the broken drive.
+    for(int j=0;j<24;j++){
+        const double Age=FMath::Frac(T*.17+j*.0617);
+        const FVector Origin=Deck(FVector(-11100,520,948));
+        const FVector SmokeCentre=Origin+WindDir*(Age*Age*2740.*Wind)+FVector(0,0,Age*2320.);
+        const double Size=147.+Age*659.;
+        const double K=FMath::Sin(Age*UE_DOUBLE_PI);
+        Mist.Quad(SmokeCentre+Right*FMath::Sin(5*j+T*.87)*Size*.41,Right*Size,Up*Size,FColor(52,52,61,uint8(145*K)),0,j*1.714);
+        if(j<12){
+            const FVector Flame=Origin+WindDir*(Age*366.)+FVector(0.,0.,Age*461.);
+            Mist.Quad(Flame+Right*56.*FMath::Cos(j*8+T*2.37),Right*(72.+121.*Age),Up*(113.+207.*Age),FColor(243,135,66,uint8(164*K)),2,j*.563);
+        }
+    }
     if(Jam && !bAirlock)for(int j=0;j<17;j++){
         const double Age=FMath::Frac(T*1.57+j*.079);
         const double Arc=FMath::Sin(T*3.1);
         const auto P=Deck(FVector(1110+Age*(37+j*4),-312+Age*(17+4*j),181+Age*(45+j*2)-Age*Age*234));
         Mist.Quad(P,Right*.77,FVector(.7,1,2.7),FColor(255,105,19,Arc>.61?uint8(249*(1.-Age)):0),3);
     }
-    Crystal.Flush(Flurries);Mist.Flush(Dust);
+    if(!mapView)Crystal.Flush(Flurries);
+    Mist.Flush(Dust);
 }

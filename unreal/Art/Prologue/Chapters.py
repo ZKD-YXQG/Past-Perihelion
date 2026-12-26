@@ -4,11 +4,11 @@ from pathlib import Path
 from Edit import cuts
 
 names={
-    'limb':'晨昏线','wake':'星穹七号','keel':'沿龙骨前行','helm':'自动导航',
-    'crossing':'07 号走廊','vault':'低温休眠区','glass':'平静的最后一刻',
-    'nova':'超新星爆发','flash':'辐射抵达','failure':'雷达、导航与护罩失效',
-    'stream':'碎石群','puncture':'推进舱破裂','orbit':'轨道衰减',
-    'fall':'进入大气层','plough':'冰原迫降','hush':'余温','pulse':'三个生命信号'
+    'limb':'埃吉尔 / Aegir','wake':'曙光赤道 / Eos equator','keel':'碎石环 / Ring crossing','helm':'护盾回充 / Deflector',
+    'crossing':'抵达程序 / Arrival protocol','vault':'低温休眠区 / Cryostasis','glass':'待命 / Standby',
+    'nova':'超新星 / Supernova','flash':'主母线跳闸 / Overload','failure':'导航中断 / Guidance lost',
+    'stream':'最后的回波 / Last return','puncture':'左舷撞击 / Port impact','orbit':'制动窗口 / Missed burn',
+    'fall':'穿过云层 / Atmospheric entry','plough':'冰原撞击 / Ice shelf','hush':'北纬 61 度 / 61 north','pulse':'三人 / Three life signs'
 }
 def metadata():
     body=[';FFMETADATA1']
@@ -32,7 +32,7 @@ def chapterize(path,ffmpeg):
             '-movie_timescale','60000','-movflags','+faststart',str(copy)],check=True)
         with av.open(str(copy)) as reel:
             v=reel.streams.video[0];a=reel.streams.audio[0]
-            if (v.width,v.height,v.frames,v.average_rate,v.time_base*v.duration)!=(1920,1080,10800,60,180):
+            if (v.width,v.height) not in [(1920,1080),(3840,2160)] or (v.frames,v.average_rate,v.time_base*v.duration)!=(10800,60,180):
                 raise ValueError('Check screening copy')
             if a.rate!=48000 or a.channels!=2 or abs(float(a.duration*a.time_base)-180)>.025:
                 raise ValueError('Check mix')

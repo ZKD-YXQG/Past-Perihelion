@@ -17,8 +17,8 @@ build.app.products[0].buildOption.nativeCompiler = 'Original';
 save('build-profile.json5', build);
 const app = load('AppScope/app.json5');
 Object.assign(app.app, {
-  bundleName, vendor: 'ZKD-YXQG', versionName: '0.0.5',
-  versionCode: 5, icon: '$media:perihelion', label: '$string:app_name'
+  bundleName, vendor: 'ZKD-YXQG', versionName: '0.0.7',
+  versionCode: 7, icon: '$media:perihelion', label: '$string:app_name'
 });
 delete app.app.buildVersion;
 save('AppScope/app.json5', app);
@@ -34,7 +34,7 @@ Object.assign(info.module.abilities[0], {
 });
 save(moduleFile, info);
 const strings = {
-  app_name: '近日点之后', module_desc: '近日点之后 · 冷启动',
+  app_name: '近日点之后', module_desc: '近日点之后 · 赤道航线',
   EntryAbility_desc: '从休眠舱醒来，修复星舰的应急电路。', EntryAbility_label: '近日点之后'
 };
 for (const base of ['AppScope/resources/base', 'entry/src/main/resources/base']) {
@@ -42,14 +42,26 @@ for (const base of ['AppScope/resources/base', 'entry/src/main/resources/base'])
   const values = load(resource);
   for (const item of values.string) if (Object.hasOwn(strings, item.name)) item.value = strings[item.name];
   save(resource, values);
+  const english = {
+    app_name: 'Past Perihelion', module_desc: 'Past Perihelion · Equator',
+    EntryAbility_desc: 'Wake from stasis and restore emergency power.', EntryAbility_label: 'Past Perihelion'
+  };
+  const translated = values.string.filter(item => Object.hasOwn(english, item.name))
+     .map(item => ({name: item.name, value: english[item.name]}));
+  const localized = base.replace('/base', '/en') + '/element/string.json';
+  fs.mkdirSync(path.dirname(path.join(project,localized)), {recursive:true});
+  if (translated.length) save(localized, {string: translated});
   fs.copyFileSync(path.join(__dirname, 'store/Perihelion.png'), path.join(project, base, 'media/perihelion.png'));
 }
 const root = load('oh-package.json5');
 root.description = '近日点之后';
+// AppScope owns the public 0.x version. Keep OHPM package revisions separate.
+// The local Hvigor plugin requires a nonzero major for the entry module.
+root.version = '1.0.0';
 root.devDependencies = {};
 save('oh-package.json5', root);
 const ep = load('entry/oh-package.json5');
-Object.assign(ep, {version:'0.0.5',description:'Past Perihelion',author:'ZKD-YXQG'});
+Object.assign(ep, {version:'1.0.0',description:'Past Perihelion',author:'ZKD-YXQG'});
 save('entry/oh-package.json5', ep);
 const entry = load('entry/build-profile.json5');
 const release = entry.buildOptionSet.find(v => v.name === 'release');
@@ -64,4 +76,5 @@ const notices = fs.readFileSync(path.join(__dirname, '../unreal/NOTICE.txt'), 'u
 const raw = path.join(project,'entry/src/main/resources/rawfile');
 fs.mkdirSync(raw,{recursive:true});
 fs.writeFileSync(path.join(raw, 'NOTICE.txt'), notices);
+fs.copyFileSync(path.join(__dirname, '../LICENSES/MIT.txt'),path.join(raw,'MIT.txt'));
 console.log('Unsigned export configured', app.app.bundleName, app.app.versionName);

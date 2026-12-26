@@ -26,6 +26,8 @@ def install(project,bundle="com.pastperihelion.firstlight"):
     ])
     for fn in ("StageFiles.hpp","CinemaBinding.inc"):
         copyfile(kit/fn,main/"cpp"/fn)
+    copyfile(kit/"FlightLog.ets",main/"ets/pages/FlightLog.ets")
+    copyfile(kit/"PrismFilm.ets",main/"ets/pages/PrismFilm.ets")
     copyfile(kit/"ColdCinema.ets",main/"ets/pages/ColdCinema.ets")
     patch(main/"cpp/napi_init.cpp", [
         ('#include <rawfile/raw_file_manager.h>','#include <rawfile/raw_file_manager.h>\n#include "StageFiles.hpp"'),
@@ -49,8 +51,25 @@ def install(project,bundle="com.pastperihelion.firstlight"):
     text,count=re.subn(r'(const filesRoot: string = .{1,40}ctx\.)(?:cacheDir|filesDir)\}/[A-Za-z_0-9.-]+',
                        r'\g<1>filesDir}/perihelion',text)
     if count!=1:raise ValueError('Unexpected UE cache layout')
+    # This export has just one onMouse handler. The desktop timestamp API
+    # is unavailable on phones and tablets, so do not filter on that property.
+    if 'lastMouseTimestamp' in text and text.count('.onMouse(')==1:
+        text=text.replace('  private lastMouseTimestamp: number = -1;','')
+        first=text.index('    // The same event can bubble from the XComponent')
+        end=text.index('    this.lastMouseTimestamp = event.timestamp;',first)
+        text=text[:first]+text[end+len('    this.lastMouseTimestamp = event.timestamp;'):]
     page.write_bytes(text.encode())
     patch(page,[
+        ('const ctx = getContext(this) as common.UIAbilityContext;','const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;'),
+        ("""    this.mainWindow = ctx.windowStage.getMainWindowSync();
+    plugin.setWindowId(this.mainWindow.getWindowProperties().id);""","""    try {
+      this.mainWindow = ctx.windowStage.getMainWindowSync();
+      plugin.setWindowId(this.mainWindow.getWindowProperties().id);
+    } catch (err) {
+      AppStorage.setOrCreate<boolean>('ppLaunchFailed', true);
+      hilog.error(DOMAIN, TAG, 'No main window, code %{public}s', JSON.stringify(err));
+      return;
+    }"""),
         ('import plugin, {',"""import { ColdCinema } from './ColdCinema';
 import plugin, {"""),
         ('await plugin.setupAsync(commandLine);',"""await plugin.setupAsync(commandLine);
@@ -60,6 +79,15 @@ import plugin, {"""),
         ('.expandSafeArea([SafeAreaType.SYSTEM])\n    }\n    .width(','.expandSafeArea([SafeAreaType.SYSTEM])\n      ColdCinema()\n    }\n    .width(')
     ])
     patch(main/"ets/entryability/EntryAbility.ets",[
+        ("""    windowStage.on('windowStageEvent', (data) => {
+      plugin.sendWindowEvent(data);
+    });""","""    try {
+      windowStage.on('windowStageEvent', (data) => {
+        plugin.sendWindowEvent(data);
+      });
+    } catch (err) {
+      hilog.warn(DOMAIN, TAG, 'Window events unavailable, code %{public}s', JSON.stringify(err));
+    }"""),
         ('onForeground(): void {',"""onForeground(): void {
     AppStorage.setOrCreate<boolean>('ppFront', true);"""),
         ('onBackground(): void {',"""onBackground(): void {

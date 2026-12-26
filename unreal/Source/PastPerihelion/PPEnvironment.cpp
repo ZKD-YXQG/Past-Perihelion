@@ -78,6 +78,11 @@ void APPShip::BeginPlay() {
     Firmament=NewObject<USceneComponent>(this);AddInstanceComponent(Firmament);
     Firmament->SetupAttachment(RootComponent);Firmament->RegisterComponent();
     BuildGiant();BuildSurface();BuildWreck();
+    if(bSurveyOnly){
+        SetActorTickEnabled(false);
+        UE_LOG(LogTemp,Display,TEXT("PRISM_WRECK_SURVEY"));
+        return;
+    }
     DeckRoot=NewObject<USceneComponent>(this);AddInstanceComponent(DeckRoot);
     DeckRoot->SetupAttachment(RootComponent);DeckRoot->RegisterComponent();
     Fitting=true;
@@ -239,6 +244,7 @@ void APPShip::Effects() {
 }
 void APPShip::Tick(float Delta) {
     Super::Tick(Delta);
+    if(bSurveyOnly)return;
     if(Mission>=5 && GateLift<1.f){
         GateLift=FMath::Min(1.f,GateLift+Delta*.73f);
         PassageDrive();
@@ -288,23 +294,23 @@ int32 APPShip::Target(const FVector& Eye,const FVector& Aim) const {
 }
 const TCHAR* APPShip::Objective() const {
     switch(Loop.Stage){
-    case ERepairStage::Dark:return TEXT("检查 01 号配电台");
-    case ERepairStage::Powered:return TEXT("平衡 07 号门两侧舱压");
-    case ERepairStage::HatchOpen:return TEXT("穿过舱门，进入前方观测舱");
-    default:return TEXT("三人存活 · 通往对方的走廊已塌陷");
+    case ERepairStage::Dark:return PP_WORD("检查 01 号配电台","Check power panel 01");
+    case ERepairStage::Powered:return PP_WORD("平衡 07 号门两侧舱压","Equalize hatch 07");
+    case ERepairStage::HatchOpen:return PP_WORD("穿过舱门，进入前方观测舱","Enter the observation bay");
+    default:return PP_WORD("三人存活 · 通往对方的走廊已塌陷","Three alive   ·   Corridor collapsed");
     }
 }
 const TCHAR* APPShip::Hint(int32 Id) const {
-    if(Id==1)return Loop.Stage==ERepairStage::Dark?TEXT("检查备用母线"):TEXT("配电台：电压稳定");
+    if(Id==1)return Loop.Stage==ERepairStage::Dark?PP_WORD("检查备用母线","Check reserve bus"):PP_WORD("配电台：电压稳定","Voltage stable");
 
-    if(Id==2)return Loop.Stage==ERepairStage::Dark?TEXT("舱门无电：先接通配电台"):(Loop.Stage==ERepairStage::Powered?TEXT("校准舱门"):TEXT("通路已打开"));
+    if(Id==2)return Loop.Stage==ERepairStage::Dark?PP_WORD("舱门无电：先接通配电台","Restore hatch power first"):(Loop.Stage==ERepairStage::Powered?PP_WORD("校准舱门","Calibrate hatch"):PP_WORD("通路已打开","Passage open"));
     return TEXT("");
 }
 void APPShip::Announce(const TCHAR* Text){Message=Text;MessageUntil=GetWorld()->GetTimeSeconds()+3.2f;}
 void APPShip::StopUse(){Working=0;Work=0;}
 void APPShip::BeginUse(int32 Id){
     StopUse();
-    if(Id==2 && Loop.Stage==ERepairStage::Dark){Announce(TEXT("联锁未解除：配电台还没有供电。"));return;}
+    if(Id==2 && Loop.Stage==ERepairStage::Dark){Announce(PP_WORD("联锁未解除：配电台还没有供电。","Safety lock engaged. The panel has no power."));return;}
     if((Id==1&&Loop.Stage==ERepairStage::Dark)||(Id==2&&Loop.Stage==ERepairStage::Powered))Working=Id;
 }
 void APPShip::UpdateUse(int32 Id,float Delta){
@@ -315,7 +321,7 @@ void APPShip::UpdateUse(int32 Id,float Delta){
     const int32 Device=Working;StopUse();
     if(Loop.Apply(Device==1?ERepairAction::Generator:ERepairAction::Hatch)==ERepairResult::Changed){
         if(Device==1)Trail.Aux=3;
-        Effects();DressBus();Announce(Device==1?TEXT("舰载 AI   /   应急回路已接通。其余两舱维持低温。"):TEXT("气压已平衡。前方通路已打开。"));
+        Effects();DressBus();Announce(Device==1?PP_WORD("舰载 AI   /   应急回路已接通。其余两舱维持低温。","Ship AI   /   Reserve circuit live. Two pods remain in stasis."):PP_WORD("气压已平衡。前方通路已打开。","Pressure equalized. The way ahead is clear."));
     }
 }
 void APPShip::CheckCrossing(const FVector& P){
@@ -323,15 +329,15 @@ void APPShip::CheckCrossing(const FVector& P){
     if(Firmament)Firmament->SetRelativeLocation(P-GetActorLocation()+FVector(0,0,66));
     if(bAirlock){
         if(!bOutside && L.Y < -565){bOutside=true;
-            if(!bSurveyed)Announce(TEXT("已出舱。沿撞痕寻找橙灯。蓝色信号来自散落的存储匣。"));
+            if(!bSurveyed)Announce(PP_WORD("已出舱。沿撞痕寻找橙灯。蓝色信号来自散落的存储匣。","Outside. Follow the crash scar to the amber light. Blue signals mark lost logs."));
             else if(Mission==1||Mission==2){
-                if(MessageUntil<GetWorld()->GetTimeSeconds())Announce(Companion==3?TEXT("已出舱。按 E 接入驾驶员的无人机。"):
-                    Companion==2?TEXT("已出舱。按 E 接入地质探针。"):TEXT("已出舱。按 E 接入远程检修机。"));
+                if(MessageUntil<GetWorld()->GetTimeSeconds())Announce(Companion==3?PP_WORD("已出舱。按 E 接入驾驶员的无人机。","Outside. Press E for the pilot's drone."):
+                    Companion==2?PP_WORD("已出舱。按 E 接入地质探针。","Outside. Press E for the geological probe."):PP_WORD("已出舱。按 E 接入远程检修机。","Outside. Press E for remote rover control."));
             }}
-        if(bOutside && L.Y > -317 && L.Y < 338 && L.X>400 && L.X<1315 && L.Z>30 && L.Z<287){bOutside=false;Announce(TEXT("已返回观测舱。"));}
+        if(bOutside && L.Y > -317 && L.Y < 338 && L.X>400 && L.X<1315 && L.Z>30 && L.Z<287){bOutside=false;Announce(PP_WORD("已返回观测舱。","Back in the observation bay."));}
     }
     if(DoorLift>=.87 && L.X>640 && L.X<1300 && FMath::Abs(L.Y)<344 && L.Z>15 && L.Z<305 &&
-        Loop.Apply(ERepairAction::Enter)==ERepairResult::Changed){Effects();Announce(TEXT("舰载 AI   /   前方外环失压。请在右侧取下生命保障背包。"));}
+        Loop.Apply(ERepairAction::Enter)==ERepairResult::Changed){Effects();Announce(PP_WORD("舰载 AI   /   前方外环失压。请在右侧取下生命保障背包。","Ship AI   /   Outer ring depressurized. Take the life support pack on your right."));}
 }
 
 
@@ -345,11 +351,11 @@ void APPShip::CycleAirlock(){
     bAirlock=true;
     Seal.Strike(Aboard(1202,-422,117),FVector(0,-129,0),FVector(.08,-1,.13),315,1540);
     Shock=0;
-    Announce(TEXT("压差归零。内盾脱扣，先检查脚下的断板。"));
+    Announce(PP_WORD("压差归零。内盾脱扣，先检查脚下的断板。","Pressure equalized. Inner shield released. Check the broken ramp below."));
 }
 
 void APPShip::RestoreMain(){
     if(Trail.Drive!=5||!Trail.Shunt||!bSurveyed||bOutside||bMainPower)return;
     bMainPower=true;Effects();
-    Announce(TEXT("主供电恢复。热交换器仅能再复苏一人。"));
+    Announce(PP_WORD("主供电恢复。热交换器仅能再复苏一人。","Main power restored. The exchanger can wake one more person."));
 }

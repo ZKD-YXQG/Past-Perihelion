@@ -1,0 +1,125 @@
+PAST PERIHELION    0.0.7    PRISM
+Primary AI watch manual    /    English
+
+Getting started
+  On Windows, extract the whole archive and run PastPerihelion.exe at the top level. Add -PPCompact if the full-resolution film stutters.
+  Extract the optional 4K pack beside the launcher and merge the folders. The standalone MP4 is for viewing only.
+  Drag the field with one finger, pinch to zoom or twist to rotate. Hold a double-ring button to fill its rim. Release early to cancel.
+  Android uses ARM64 and ASTC. The native HarmonyOS HAP also needs ARM64. An unsigned HAP needs a matching developer signature first. Play in landscape.
+  New voyage combines six film sequences with playable intervals. The film alone lasts 3 min 47 s. Expect flashes and impact sounds. Space skips the current reel. On touch, hold Skip. HarmonyOS uses native player controls.
+  Settings → Flight log → Text only lets you read the same 40 entries at your own pace without movie flashes or impact sounds. All playable handoffs remain. F or Right advances and Left goes back within the reel. Saves remember the page. Windows also offers HD. The selection takes effect when a reel opens.
+  Credits and source acknowledgements are at the top right of the main menu.
+  Cold start goes directly to the crash diagnostics. You are the primary AI. The people you revive take your orders.
+  Helmet archive is the previous first-person crew campaign with its own saves. The old guide follows this one.
+
+General controls
+  L switches between English and Simplified Chinese. Esc goes back or pauses. Tab hides or restores the interface. Click a control to use it. For holds, keep the button pressed until the ring fills. Let go early to cancel.
+  F or Enter uses the marked action. Settings cover quality, frame cap, volume, flight assistance, the opening guide and automatic pauses for storms or outages.
+  Command mode has an autosave and three manual slots. F5 overwrites manual slot 1. F9 loads it. A new campaign replaces the autosave. Use a manual slot before starting over.
+  Saving in the prism keeps completed links. Loading returns to a paused map. Unfinished links, couplings and switches cost nothing. Both endings take an automatic checkpoint immediately before the final order.
+
+From departure to impact
+  Inspect all three systems. Press F for flight trials. Use WASD, arrows or drag to steer the bright ring over the reticle. Hold Space or the Burn control to apply thrust. Hold F or the assist control for automatic alignment and thrust.
+  Each manually completed trial saves 5 kWh. The northern ledge adds 5 alloy. The equatorial margin adds 8 kWh and 4 L of water, with air about 2°C warmer. Both sites support both endings.
+  After the crew enter stasis, commit a course and hand the cruise to basic flight control. When shield strikes wake you, press 1 to 3 or tap the glowing sector for each of four impacts. Make your final burn after the radiation wave. Retry if time runs out.
+  Set both the restart and revival-cell interlocks, then hold F to shut down. After diagnostics, choose one survivor and hold to revive them.
+
+Your first watch
+  The clock starts paused. Select Bus coupler and send your first survivor to restore it. Send Rook 01 to Tail salvage. Enable Repeat before dispatch to keep bringing alloy back. Two or more units can work together.
+  Locate on the bottom rail points to your next objective. After the bus is repaired, reconnect Power in the prism. Use Crew to revive a second survivor. They can help remotely from a separate compartment until the buried corridor opens.
+  Mu Shen specialises in mechanics and electrical work, speeding up all rigs. Qiao Ye understands drilling and cultivation, increasing water and food production. Lan He can fly the drone and shortens transit times for the entire team.
+  Restore the Melt well for water. Retrieve food from Cargo spill. Build turbines, repair the corridor and restore the Server vault. Chapter Two lets you reconnect Life and revive the third survivor.
+
+Field operations
+  Space pauses or resumes the clock. Keys 1, 2, 3, 4 select 1x, 2x, 4x or 8x. At 1x, one local hour takes 24 seconds. Menus, prism travel and manual coupling pause dispatch time.
+  WASD, arrows or drag to pan. Q / E rotate, wheel or + / − zoom, R recentres, V changes overlays. Touch players can use the map buttons. B shows all districts. H opens the guide. J opens the watch log.
+  Select a site, then a crew portrait or rig icon. Inspect costs, work time and available tasks. Follow takes you to the worksite. Once a rig arrives and begins work, follow and press E or use Take control.
+  W / S drive forward or reverse. A / D steer by differential drive. Space brakes, R resets, E releases control. Approach within 1.5 m, face the socket, stop and hold F. A coupling costs 2 kWh for roughly 38% of a job, once per job.
+  When Lan is idle, select drone survey on a worksite. A sortie consumes 6 kWh. Wait for the drone to return and recharge. The airborne camera is optional.
+
+Power, compute and the crew
+  I opens the reserve battery room. Q / E change banks. Space selects the output. Flip two switches with a tap or keys 1 to 4 so they add up to the required voltage. Hold F. Grid at 48 V delivers up to 18 kWh. Heat at 36 V adds up to 7°C and reduces stress. One bank is available at the start. The other two unlock with Power and Life. Each works once.
+  N or the weather tile compares three heat settings. Dashed lines show the current setting. The forecast follows active jobs until it reaches its horizon, a crew decision or an interruption. Only Apply changes the real setting. Hull sensors cover 4 hours, the pilot 7, the weather mast 13 and Lina 21.
+  X opens Crew. C proposes a watch charter. A majority of awake crew must agree. An override costs 16 trust. Another vote becomes available after eight hours.
+  P enters prism space. Click a gate or press 1 to 6 to glide there. Repair its site first. Each tap turns the chosen prism and its neighbour on the right. Start at the left. Assist one step is optional. Hold F to connect.
+  M opens the server vault. Lina starts dormant and both endings can be reached without her. To wake her, reconnect Power and Compute. Keep the Bus coupler and Server vault running. Recall Kite 03, free two threads, generate 2.6 kW in surplus and store at least 22 kWh.
+  Starting Lina costs 8 kWh. She then occupies two threads and draws 2.6 kW continuously. Kite 03 cannot deploy. Lina extends warnings, speeds rigs up by 15% and slows icing. Automatic heat and de-icing require separate approval, which you can revoke. Once asleep, she will never restart on her own.
+
+Fate
+  When warnings turn red, check the battery, cabin, food and water. Seven continuous hours without power or below −4°C, eleven without water or food, or five at zero trust can end the voyage.
+  The third storm passes at hour 82. Before hour 144, check the two lists under Fate. Settling requires heat, food production and a relay. Going south requires a pass, a drone bay and survey data. Save a manual record to try the other route.
+  For Simplified Chinese see 试玩说明.txt.
+
+
+HELMET ARCHIVE    /    0.0.6 CREW PERSPECTIVE
+
+Language and controls
+  Press L or select Language in the main or pause menu. Your selection is stored separately from game saves.
+  Walk with WASD. Look with the mouse. Hold left Shift to run on ice. Approach a device and hold F until the ring closes.
+  Q toggles your own tool. E toggles your partner's tool. M opens the terrain map, flight path and recovered logs. Tab hides the HUD.
+  Drive the rover with W / S and steer with A / D. To pivot, steer without throttle. The mouse orbits the camera independently.
+  Esc opens the menu or goes back. Use arrows and Enter or the mouse. Graphics, VSync and the frame cap are saved as you change them.
+  Continue loads the autosave. You also have three manual slots. Loading recalls remote tools and returns to your helmet view.
+  New saves use separate slots. Empty slots check the corresponding 0.0.5, 0.0.4 and 0.0.3 files, in that order. Older saves are left intact.
+  The game saves wire connections and valve pressure. Use separate manual slots to try another log, crewmate or ending.
+  Windows uses the high-resolution opening when it is installed. To select the smaller movie, launch with -PPCompact.
+
+Touch
+  Drag on the left to walk. Push to the edge to run. Swipe on the right to look around.
+  On the rover, move the stick forward or back for throttle and sideways to steer.
+  Tap the upper right for the menu. Tap the map hint for terrain. Hold F at the lower right. Tap Q or E to switch tools.
+  Drone ascent and descent have separate buttons. Tap menu rows, crew cards, panel switches and sockets directly.
+  After choosing a second survivor, hold the F button below the cards to confirm.
+
+The rest of this guide contains solutions.
+
+CHAPTER 1    /    ALONE
+  Press 1 for the programmer and mechanic or 2 for the geologist. Only the ship AI is online.
+  Face reserve panel 01 and hold F. Pull down the isolator. Open the orange drawer near the pod for replacement jumpers.
+  The 3 A reserve bus must supply the pump and door together. The heater alone draws 4 A.
+  Press 1 and 3 to connect A and C, then 4 to energize. Tap a socket again to remove its jumper. You can rewire after a trip.
+  Hatch 07 starts at 86 kPa. Fill twice (+7 each) and vent once (-4) to match the cryo bay at 96 kPa.
+  Wait for the gauge to settle, unlock the door and equip the life support pack in observation.
+  Try the warped partition. Release pressure at the left end of the window and fire the ice bolt on the right.
+  Climb down the broken ramp through the gap in the outer ring.
+
+FIRST EVA
+  Tune the fallen relay. A dial also moves its right neighbor. Work left to right. Reset if needed.
+  Get within range of the recorder, then press Q. The mechanic isolates a short with the rover. The geologist measures ice with a probe.
+  Hold F to decode. Recall the tool and collect the recorder in person. Open the flight path on the map to see where the burn failed.
+  Follow the crash scar to the amber light at Tube 07. The mechanic drives R-01 under the partition to reverse the winch. Q recalls it.
+  The geologist scans the left ice wedge, then the right. Pulse the thinner side to split the ice along the weld.
+  Once the partition rises, follow the yellow line on foot to the orange insulated case. Return the way you came.
+  Adjust five banks at the converter until both buses read six units. Warm the cell inside the wrecked pod.
+  Choose insulation to halve heat loss or a range booster to extend the rover link from 68 to 116 m and speed up remote vehicles.
+  Exit through the torn front and walk around the outside of the pod. There is no rear door.
+  Cold slows you down. The pod and active converter restore heat. Your suit still cools while you control remote gear.
+  Blue lights mark the way back. Four data logs are scattered on the ice. Recover them to read them on the map.
+
+SERVICE BAY 05
+  Take the cell to observation. The pipes are frozen. You can preserve one log before the self-test. Choose a crewmate later.
+  The relay plan adds 25 m of range, greenhouse data reduces heat loss by 19%, and the trim chart speeds up the mast lock. M reopens the log.
+  In bay 05, rotate fittings to connect the pump on the left to the exchanger on the right. Test pressure and press Q for the local rover.
+  Either character can drive it. Melt the ice at the bottom of the partition. Drive through and reset coupling 03 on the floor.
+  Press Q to return. Start the flywheel in person. Return to observation, restore main power, choose a second crew member and hold F.
+
+CHAPTER 1    /    ECHOES
+  Once radio contact is established, head back outside. Use E for your partner's tool. Survey two sites, then lock onto the broken mast.
+  Pilot    Fly the drone. Space climbs and C descends in 3 m steps. Photograph from above 12 m, then below 6 m. Hover at 15–20 m by the mast.
+  Geologist    Probe saline ice and basalt. Stop at the foot of the mast until the signal settles.
+  Mechanic    Drive R-01 to repair the relay and hydraulic circuit. Park by the mast. Move closer on foot if you lose the link.
+  Once stable, hold F. Recall your tool and recover hardware from Crate 14. Return via the blue-lit ramp. Submit your plan at observation.
+
+CHAPTER 2    /    REUNION
+  Release the east door interlock. Wait for both leaves to open. Follow the blue lights and start the winch on your right.
+  When the warped partition rises, walk up to your partner to talk. Press T or tap the companion control to wait or follow.
+  Call your partner over before starting a conversation. A partner holding a valve stays at the work site.
+  Enter life support through the side passage. Inspect the third cryopod. Leave your partner at the west regulator.
+  At the east console, tap F when the cursor enters cyan. Make three connections.
+  Go outside for the heat trace. Hand the upstream valve to your partner, then open the downstream circuit. Follow the marker to the wreckage.
+  Help your partner recover the exchanger core. Follow the blue lights back to life support. Save manually before spending the last reserve.
+  1    Seed bed and heating. Reduce heat loss outside by 38%.
+  2    Long-range beacon. Extend rover range to 160 m.
+  Talk to your partner to unlock free exploration. The third survivor remains in stasis. Dialogue is subtitled.
+
+Developed with help from OpenAI GPT (Codex). See NOTICE.txt, ART.md and LICENSES for sources and terms.

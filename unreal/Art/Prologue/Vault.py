@@ -2,7 +2,7 @@
 dormant=shot=='pulse'
 alarm=shot=='flash'
 transit=shot=='crossing'
-over=shot in ['vault','flash','crossing']
+over=shot in ['vault','flash','crossing','stasis']
 s.cycles.max_bounces=5
 s.view_settings.exposure=-.461 if not dormant else -.02
 G=Parts();D=Parts();Q=Parts();Rails=Parts()
@@ -55,6 +55,12 @@ tub.rotation_euler=(0,.263,0)
 B=Parts()
 B.lathe((0,0,0),Z,[(-1.161,.285),(-1.122,.404),(-.891,.467),(-.041,.487),(.547,.528),(.775,.492),(.97,.349),(1.079,.107)],porcelain,56)
 B.lathe((-.078,0,0),Z,[(-1.01,.307),(-.872,.421),(-.29,.46),(.083,.491),(.44,.501),(.688,.481),(.89,.36),(.98,.238)],black,56)
+if shot=='stasis':
+    # Remove the concealed half of the opaque backing at the viewing port.
+    # The external casing, black faceplate and recline are identical at 41 s.
+    keep=[(face,slot) for face,slot in zip(B.faces,B.ids)
+        if not (max(B.pts[j].z for j in face)>.113 and min(B.pts[j].x for j in face)<.015)]
+    B.faces=[f for f,m in keep];B.ids=[m for f,m in keep]
 B.ring((0,0,.12),Z,.579,.093,.086,chassis,72)
 B.ring((0,0,.12),Z,.589,.032,.02,copper,72)
 for j in range(6):B.ring((0,0,-.651-.047*j),Z,.492,.064,.029,graphite,64)
@@ -117,7 +123,7 @@ def copytree(src,where):
     for c in src.children:copytree(c,dup)
     return dup
 slots=[]
-for i in (range(11) if over else range(3)):
+for i in (range(5,11) if shot=='stasis' else range(11) if over else range(3)):
     for j in ([-2,-1,1,2] if over else [1,-1]):
         a=i*2.642
         y=j*2.86
@@ -130,7 +136,7 @@ for j,(x,y,u) in enumerate(slots):
     q.location=(x,y,0);q.rotation_euler.z=u
     all_racks.append(q)
 for j,q in enumerate(all_racks):
-    label((-.065,-.01,2.741),'0 7   /   %03d'%(36+j),.098,dim,q)
+    label((-.065,-.01,2.741),'0 7   /   %03d'%((56 if shot=='stasis' else 36)+j),.098,dim,q)
     label((-.068,0,2.634),'C O L D    S T O R A G E',.026,thin,q)
 # The single service aisle passes through acoustic baffles every two bays.
 g=Parts();e=Parts();d=Parts()
@@ -178,7 +184,7 @@ if over:hatch(28.942,'08')
 if not transit:g.box((-6.8,0,1.59),(1.,17.131,4.68),black)
 g.put('Rack gallery',None,.012)
 e.put('Floor strips')
-if transit:pass
+if transit or shot=='stasis':pass
 elif over:
     if alarm:
         flash=light('Solar pulse',(12.433,.172,2.804),(.14,0,1.),(.603,.792,1.),0,3.12,'AREA',2.492)

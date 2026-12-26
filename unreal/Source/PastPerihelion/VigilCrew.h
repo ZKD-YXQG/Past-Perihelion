@@ -12,7 +12,9 @@ class PASTPERIHELION_API AVigilCrew final : public ACharacter {
     GENERATED_BODY()
 public:
     AVigilCrew();
-    void Fit(APPShip* Craft,int32 Profession);
+    void Fit(APPShip* Craft,int32 Profession,bool FieldRoot=false);
+    void Expedition(AActor& Eye,float Dt,float Advance,bool Work);
+    int32 FieldRole=0;
     void Escort(APPPilot* Player,float Delta);
     void StandBy(bool On);
     void Assign(bool On);
@@ -35,7 +37,7 @@ private:
     float LegBase[2]{};
     float FootPitch[2]{},FootRoll[2]{};
     int32 Sector=0;
-    void Pose(APPPilot& Player,float Delta,float Speed);
+    void Pose(AActor& Player,float Delta,float Speed);
     bool Clear(FVector From,FVector To)const;
     void Steer(APPPilot& Player,float Delta);
 };

@@ -86,32 +86,31 @@ void APPPilot::Mix(float Delta,const APPShip& Vessel){
     if(Beds.Num()!=CountBeds)return;
     const bool Out=Vessel.bOutside;
     const float Speed=Rover?Rover->GetVelocity().Size2D():GetVelocity().Size2D();
-    const float Motion=Rover?FMath::Clamp(Speed/650.f,0.f,1.f):0.f;
+    const float Motion=Rover?FMath::Clamp(Speed/650.f+(bDrone?0.f:.0028f*FMath::Abs(SpinRate)),0.f,1.f):0.f;
     if(RadioDelay>=0 && (RadioDelay-=Delta)<0 && Vessel.Companion)Cue(TEXT("Carrier"));
     const float Since=GetWorld()->GetTimeSeconds()-LastCueTime;
     const float Duck=Since<1.4f?.58f:1.f;
     Spatial(Delta,Vessel);
     const float Open=ListenerOpen*(Warm()&&Out?.52f:1.f);
     MixScore(Delta,Vessel,Duck);
-    const float Level[]={Out?.001f:.226f,Open*(.22f+.32f*Vessel.WindStrength()),Motion*.49f};
+    const float Level[]={Out?.001f:.226f,Open*(.22f+.32f*Vessel.WindStrength()),Motion*(bDrone?.34f:.46f)};
     for(int32 i=Ventilation;i<CountBeds;i++){
         auto* Track=Beds[i].Get();
         const float Rate=i==Drive?9.f:2.2f;
         const float Gain=FMath::FInterpTo(Track->VolumeMultiplier,FMath::Max(.001f,Level[i-Ventilation]),Delta,Rate);
         Track->SetVolumeMultiplier(Gain);
-        if(i==Drive)Track->SetPitchMultiplier(.68f+.54f*Motion);
+        if(i==Drive)Track->SetPitchMultiplier((bDrone?1.05f:.66f)+.51f*Motion);
     }
     if(Out){
         const FVector Here=ViewPosition()-Vessel.GetActorLocation();
         const int32 Target=Vessel.Landmark();
-        if(Target!=LastChime){BeaconWait=.4f;LastChime=Target;}
-        if((BeaconWait-=Delta)<=0){
-            const FVector From=Target==INDEX_NONE?Vessel.Deck({1178,-650,182}):
-                Vessel.Station(Target)+FVector(0,-96,Target==PPField::Mast?301:192);
-            const float Distance=FVector::Dist(Here,From);
-            BeaconWait=FMath::Clamp(Distance/890.f,1.48f,5.6f);
-            if(Distance<8250)Source(TEXT("Finder"),Vessel.GetActorLocation()+From,
-                .40f+.19f*Vessel.WindStrength(),Target==PPField::Recorder?.84f:Target==INDEX_NONE?.71f:1.f,LongSound);
+        // One spatial burst on acquisition. No timer driving a homing tone.
+        if(Target!=INDEX_NONE && Target!=AcquiredSource){
+            const FVector From=Vessel.Station(Target)+FVector(0,0,107);
+            if(FVector::DistSquared(Here,From)<FMath::Square(5290.)){
+                AcquiredSource=Target;
+                Source(TEXT("Finder"),Vessel.GetActorLocation()+From,.27f,.87f,LongSound);
+            }
         }
         if((IceWait-=Delta)<=0){
             IceWait=FMath::FRandRange(16.f,32.f);
@@ -221,8 +220,8 @@ void APPPilot::Spatial(float Delta,const APPShip& S){
     Loop(2,S.Deck({-47,-192,137}),On?.32f:.08f,On?1.f:.78f,1350.f);
     Loop(3,S.Station(PPField::Refuge)+FVector(-226,-54,144),.68f,1.07f,4220.f);
     Loop(4,S.Station(PPField::Transformer)+FVector(0,-148,113),S.Trail.Cell?.24f:.44f,S.Trail.Cell?.76f:1.f,8050.f);
-    Loop(5,S.Station(PPField::Mast)+FVector(112,-44,890),.24f+.63f*Wind,1.211f+.23f*Wind,8260.f);
-    Loop(6,S.Station(PPField::Uplink)+FVector(-106,-92,349),.18f+.38f*Wind,.77f+.25f*Wind,7750.f);
+    Loop(5,S.Station(PPField::Mast)+FVector(112,-44,126),.24f+.63f*Wind,1.211f+.23f*Wind,8260.f);
+    Loop(6,S.Station(PPField::Uplink)+FVector(-106,-92,91),.18f+.38f*Wind,.77f+.25f*Wind,7750.f);
     Loop(7,S.Deck({519,180,245}),On?.41f:.068f,.92f,1370.f);
     // Each gust sweeps past the microphone once and fades at the wrap.
     const double Phase=FMath::Frac(Time*.103f);

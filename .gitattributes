@@ -1,0 +1,24 @@
+# Byte-exact game and production assets, including the reel and audio checksums.
+*.mp4 binary
+*.uasset binary
+*.umap binary
+*.flac binary
+*.ogg binary
+*.wav binary
+*.flp binary
+*.mid binary
+*.blend binary
+*.meshbin binary
+*.pmesh binary
+*.rig binary
+*.topo binary
+*.ttf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.hdr binary
+*.exr binary
+*.bin binary
+*.glb binary
+*.fbx binary
+*.ico binary

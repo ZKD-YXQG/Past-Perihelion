@@ -243,7 +243,8 @@ void APPShip::Shot(float T,UCameraComponent* Lens){
     Batch.Flush(Plume);
     FilmTime=T;
 }
-bool APPPilot::StartFilm(){
+bool APPPilot::StartFilm(bool Compact){
+    bNative4K=false;
 #if defined(PLATFORM_OHOS) && PLATFORM_OHOS
     NativeReel=PPFilm::Begin();
     if(NativeReel){
@@ -258,10 +259,15 @@ bool APPPilot::StartFilm(){
        FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck"))||FParse::Param(FCommandLine::Get(),TEXT("ShortFlight")))return false;
 #endif
     FString File=FPaths::ProjectContentDir()/TEXT("Movies/Vigil.mp4");
+#if PLATFORM_WINDOWS
+    FString Master=FPaths::ProjectContentDir()/TEXT("Movies/Equator4K.mp4");
 #if WITH_EDITOR
-    // Leave the published cut untouched. Only a completed print can replace it.
-    const FString Master=FPaths::ProjectSavedDir()/TEXT("Cinema/Afterglow-3840x1608-60p.mp4");
-    if(IFileManager::Get().FileExists(*Master))File=Master;
+    Master=FPaths::ProjectSavedDir()/TEXT("Cinema/Equator-3840x1608-60p.mp4");
+    if(FParse::Param(FCommandLine::Get(),TEXT("PPCodecCheck")))Master=FPaths::ProjectSavedDir()/TEXT("Cinema/CodecCheck006.mp4");
+#endif
+    if(!Compact&&!FParse::Param(FCommandLine::Get(),TEXT("PPCompact"))&&IFileManager::Get().FileExists(*Master)){
+        File=Master;bNative4K=true;
+    }
 #endif
     Projection=NewObject<UMediaPlayer>(this);
     Projection->PlayOnOpen=true;Projection->SetLooping(false);
@@ -273,7 +279,8 @@ bool APPPilot::StartFilm(){
     Soundtrack->SetMediaPlayer(Projection);Soundtrack->RegisterComponent();Soundtrack->Start();
     BufferSeconds=0;bHadFrame=false;
     if(Projection->OpenFile(File))return true;
-    CloseFilm();return false;
+    CloseFilm();
+    return bNative4K && StartFilm(true);
 #endif
 }
 void APPPilot::PauseFilm(bool HoldFrame){
@@ -343,6 +350,7 @@ void APPPilot::Cut(float Delta){
         UE_LOG(LogTemp,Warning,TEXT("VIGIL_MOVIE unavailable at %.2f, fallback"),Elapsed);
         CloseFilm();
         if(Enough){FinishCut();return;}
+        if(bNative4K){Elapsed=0.f;if(StartFilm(true))return;}
         StartSimulation();
     }
     const float Last=Elapsed;
@@ -353,7 +361,8 @@ void APPPilot::Cut(float Delta){
         if(auto* Sound=Clips.FindRef(Name).Get())if(auto* A=UGameplayStatics::SpawnSound2D(this,Sound,Gain))CutAudio.Add(A);
     };
     if(Last==0.f)Play(TEXT("Descent"),.70f);
-    for(float Time:{3.6f,5.2f,6.96f,8.44f})if(Last<Time&&Elapsed>=Time)Play(TEXT("Fault"),.309f);
+    if(Last<3.6f&&Elapsed>=3.6f)Play(TEXT("Fault"),.41f);
+    if(Last<7.f&&Elapsed>=7.f)Play(TEXT("VentBurst"),.24f);
     if(Last<10.4f&&Elapsed>=10.4f)Play(TEXT("Breach"),.483f);
     if(Last<16.1f&&Elapsed>=16.1f)Play(TEXT("Plunge"),.348f);
     if(Last<24.6f&&Elapsed>=24.6f)Play(TEXT("Skid"),.483f);

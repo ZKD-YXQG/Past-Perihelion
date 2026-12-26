@@ -1,0 +1,290 @@
+{
+  "computerNoise_000": [
+    "sci-fi-sounds",
+    "1527944e16eb14b48ee03fe3e7ce6aae94262833a4e1f83928d451a7414fe4e1"
+  ],
+  "computerNoise_001": [
+    "sci-fi-sounds",
+    "29b4842f6d8c0ba2b0cb00bfaff3b852b492bb43197a82e697917aacbe106757"
+  ],
+  "computerNoise_002": [
+    "sci-fi-sounds",
+    "6ae9bb261c6536d1699972da0cdbf6e0762cf7e9b925adb64a06ff375255cb71"
+  ],
+  "doorClose_000": [
+    "sci-fi-sounds",
+    "c9134651ebbd7c016f90393aee495ff8120bd343bb7569b689a7506987ebd6c2"
+  ],
+  "doorClose_001": [
+    "sci-fi-sounds",
+    "2153e83ff9880c78f9539aa5dcce80fc9e3b39c6fa0f8dec9325ec6d7ea2c9d5"
+  ],
+  "doorClose_002": [
+    "sci-fi-sounds",
+    "01c7d15e90ae1b218812597d04c20e3df872367ebf22cd99d66dddd5fdb542a4"
+  ],
+  "doorOpen_000": [
+    "sci-fi-sounds",
+    "5b7e07eccd4413ad9ef3720c2d14f9cc699f4c50111e9b2f48bd60e6f1a164c3"
+  ],
+  "doorOpen_001": [
+    "sci-fi-sounds",
+    "8c204ca94eb722d3af95f29221f4551938ca3c217fda32c14dabe2cf6a9c782b"
+  ],
+  "doorOpen_002": [
+    "sci-fi-sounds",
+    "84473b70b0b2f69bd325fffee5790f030ff6597d178efddc7e4c201933a6c6c1"
+  ],
+  "engineCircular_000": [
+    "sci-fi-sounds",
+    "8ab85f9fa85e9e692287f98acb36b9ac3ba15313b007c039055e286b736f4e3a"
+  ],
+  "engineCircular_001": [
+    "sci-fi-sounds",
+    "e1df3a942842a24f7c4056db3177e8008edd73d4f3985fd95f55362bc85058bc"
+  ],
+  "explosionCrunch_000": [
+    "sci-fi-sounds",
+    "4b597d658d0ae101f0a030fbeea5fc3a4292ab85f017470a8254a8e7959cbd69"
+  ],
+  "explosionCrunch_002": [
+    "sci-fi-sounds",
+    "be2b8ddc62e4a24c91e2e77793de98549ce216faf2f323a917e7d6f34321ff97"
+  ],
+  "explosionCrunch_003": [
+    "sci-fi-sounds",
+    "8c7197bb3a1c504690319c3abe0e62a5423ee246dd70caab57963d0b7aa8144f"
+  ],
+  "forceField_000": [
+    "sci-fi-sounds",
+    "c2916f2a062c8ddd1aca2826d134fe90847037db31342726ffb0f9097afe339c"
+  ],
+  "forceField_001": [
+    "sci-fi-sounds",
+    "5574e69dd04e5f59322c5ddffde5978f077b09170ae5e29cec0bd9901828cd90"
+  ],
+  "forceField_002": [
+    "sci-fi-sounds",
+    "051b0eafc479695af4ca3607d41fd4be41bae7c21f4f9508d004722b09f1bd63"
+  ],
+  "forceField_003": [
+    "sci-fi-sounds",
+    "15e3fe971ffd3415e5ab641d3a4d043fb31f6712b0956315b524ba29c3889cda"
+  ],
+  "forceField_004": [
+    "sci-fi-sounds",
+    "05609bb296cbc287ae95ac8924c89809d69c89d7bb357cc6a117ec1b1ef65e09"
+  ],
+  "glitch_001": [
+    "interface-sounds",
+    "da78c642bbd95da2c364ed0e991ebbfc5a4c0d281165d932b5819e0dd31a39d2"
+  ],
+  "glitch_002": [
+    "interface-sounds",
+    "1da06a2e63ce131f5e0316ca27c75fc0d672db7a8f9b986c70693f2bd992eabc"
+  ],
+  "glitch_003": [
+    "interface-sounds",
+    "d55e0c64aee9f1ab2ba9523d0e256ca76639c3ec2f230405e2ff25aff36020b3"
+  ],
+  "glitch_004": [
+    "interface-sounds",
+    "d0f4db4d12f88592bc328bd621d356d099eaa2dda37bab37a6cf17891c5026d1"
+  ],
+  "impactGlass_heavy_000": [
+    "impact-sounds",
+    "b44b39a940e8948e74b9bd3776bff980df43cf220abdaf0d467dc4c43c0244a5"
+  ],
+  "impactGlass_heavy_001": [
+    "impact-sounds",
+    "58686e0e562612cc566791844a10e269f8d1921f4766c14ba43976fd0a429f4e"
+  ],
+  "impactGlass_heavy_002": [
+    "impact-sounds",
+    "4978654ac840ad519692d5d5ba48a8101cabce13b9a577be73ad589185e5e9ed"
+  ],
+  "impactGlass_heavy_003": [
+    "impact-sounds",
+    "aed07b154f24410c17e5262bbef832842fb275d41fe297f721af7501d0e9c23a"
+  ],
+  "impactGlass_light_000": [
+    "impact-sounds",
+    "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f"
+  ],
+  "impactGlass_light_001": [
+    "impact-sounds",
+    "05e513fbd42829060eb37855f8c3866722ec5c39a8937c9bfde518cc609effa2"
+  ],
+  "impactGlass_light_002": [
+    "impact-sounds",
+    "710db7451bb7857b9140dfe6afe4621ea2188ad65eda3919c569d1bb285b933d"
+  ],
+  "impactMetal_heavy_000": [
+    "impact-sounds",
+    "e07045693e4a2b3d165c424e3dab4c781d9ff8880a386880ac89a51315d7f831"
+  ],
+  "impactMetal_heavy_001": [
+    "impact-sounds",
+    "83554049f81f4db9209379e103c30bfa63f65c42189a03f300b045c2c82e23ae"
+  ],
+  "impactMetal_heavy_002": [
+    "impact-sounds",
+    "b914c8f1eb7c0f34bb165d7c77f4be0351f6be0660c13c53e65424e262e2c093"
+  ],
+  "impactMetal_heavy_003": [
+    "impact-sounds",
+    "b0f2ba4dabde9a87eb9c188a19d31e0c2300fd321adeba08d3b9b8aa011d7037"
+  ],
+  "impactMetal_light_000": [
+    "impact-sounds",
+    "33b5e6e37c6e9d54e07bf5a89b12c76e879f40c1ea83cdd82714df1d6f9fec6d"
+  ],
+  "impactMetal_light_001": [
+    "impact-sounds",
+    "fba69c467ddd85da7b1d82e259f936b876d9ba6a3d6f1b24bdd10468e46bfe08"
+  ],
+  "impactMetal_light_003": [
+    "impact-sounds",
+    "92d5db6bfc672d9dc1b4f390b2900504f013187fa36335472554fafefa9050b1"
+  ],
+  "impactMetal_medium_000": [
+    "impact-sounds",
+    "a96f879fec0864a8938e0c745b6996a6c5679c16a234ce31a01cc995e8401003"
+  ],
+  "impactMetal_medium_001": [
+    "impact-sounds",
+    "e8a9eaba7c4d27422e4eeb3e6c7100d5d7dc0f83e005efc98c960adcc5265337"
+  ],
+  "impactMetal_medium_002": [
+    "impact-sounds",
+    "7e89ce2ca0dbda95ea2b78d4b50791cab35c10d20e9f5ccd45dd0b00e99ff548"
+  ],
+  "impactMetal_medium_003": [
+    "impact-sounds",
+    "2a185e2e57211d02c1bdd33b872d6b6a2fe83e6c14f4e56f426a95e717acf08e"
+  ],
+  "impactMining_000": [
+    "impact-sounds",
+    "36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd"
+  ],
+  "impactMining_001": [
+    "impact-sounds",
+    "61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6"
+  ],
+  "impactMining_002": [
+    "impact-sounds",
+    "059558ec751115ca6b1441e00f0adc837c1a3eeb0a066b109e0fd879fc5d0b0c"
+  ],
+  "impactMining_003": [
+    "impact-sounds",
+    "4237fa2cd80364ad81cd0af44f67d7497f1c5edcc7bdb02cd22be2ba4580c83d"
+  ],
+  "impactPlate_heavy_000": [
+    "impact-sounds",
+    "112d4f93ddcc370b410630f971c0f5d991856102da9c76bc5c5540d388e75aaa"
+  ],
+  "impactPlate_heavy_001": [
+    "impact-sounds",
+    "142fd6c77f13d25f318265901163f70f8dfe12f87829169a570025be43de7011"
+  ],
+  "impactPlate_heavy_002": [
+    "impact-sounds",
+    "b0cab75d1befa32b4cf215d8ee7e1c400a39182e8b105963b8e310f825b198a1"
+  ],
+  "impactPlate_heavy_003": [
+    "impact-sounds",
+    "59775f8979a396c8a793b0a1db206d5bdc651eae808d858e9acaee8ebda5bc6d"
+  ],
+  "impactPlate_light_001": [
+    "impact-sounds",
+    "947915c2eb6ac57ee08fd3a48b297fd108d69abc72076e79882c21cad0eef56e"
+  ],
+  "impactPlate_medium_001": [
+    "impact-sounds",
+    "68ba7701b71ef620f498f3038e832157d71ac8db7ad59424545890b250ceb24e"
+  ],
+  "impactPlate_medium_002": [
+    "impact-sounds",
+    "68762e1ed49bb59ae6602fad6ce2ebac61958478ddb2668de9106f010cd4b6b0"
+  ],
+  "impactSoft_heavy_000": [
+    "impact-sounds",
+    "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1"
+  ],
+  "impactSoft_heavy_002": [
+    "impact-sounds",
+    "d130ae541951243d3f6ed963d0057450a445ffe117fbf9a084d34eb1635cb563"
+  ],
+  "impactSoft_medium_001": [
+    "impact-sounds",
+    "7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf"
+  ],
+  "lowFrequency_explosion_000": [
+    "sci-fi-sounds",
+    "3cb48d86dab63140cfb9aaeea4d4a6846abaca5831d157d8adbec0490da26343"
+  ],
+  "lowFrequency_explosion_001": [
+    "sci-fi-sounds",
+    "cdda50600a4928f2f1b8371224d53c171ac799c1cf2c30b11999508985250b3b"
+  ],
+  "scratch_003": [
+    "interface-sounds",
+    "2d80371b55ebe2e8b916b84093a8ae7717d09a80c6b617079ade5bd0dacba7b7"
+  ],
+  "spaceEngineLarge_001": [
+    "sci-fi-sounds",
+    "fcf4aec5587aa29cdb82fd24801ebd37accd57d61eb67683de8c48cb73ba899e"
+  ],
+  "spaceEngineLow_002": [
+    "sci-fi-sounds",
+    "3b1adf8645a40c35fcad25eee224c82c9836dc443102a9af5586eb22cbedabcc"
+  ],
+  "spaceEngineSmall_001": [
+    "sci-fi-sounds",
+    "a87d5d8b2233f7bd803df78927b52c27be251e8d1354c6cc9ea00ce26215e3da"
+  ],
+  "spaceEngineSmall_002": [
+    "sci-fi-sounds",
+    "3d7da67ca2d24ca2abd1e257556d74ff28cf152402968c2035d6f1ea92517f25"
+  ],
+  "spaceEngine_003": [
+    "sci-fi-sounds",
+    "e100065a0c2ddc2c4aa301fe5b002e251fb31a07bad674a51183964a6b6a0e6a"
+  ],
+  "switch_001": [
+    "interface-sounds",
+    "3b74efad87f1e69dbd1d05c5ad952ab90859b5a3d11da6ec5bd79b4f03b42afa"
+  ],
+  "switch_002": [
+    "interface-sounds",
+    "6fc395be2ad1f99ce318a5d28f98fb76dbeb676d83a0b28239d8c1fb90736180"
+  ],
+  "switch_003": [
+    "interface-sounds",
+    "ca12dd32103f401481d5aff56d5e9831174e99bb577139c09b07d046eb8b837e"
+  ],
+  "switch_005": [
+    "interface-sounds",
+    "e94dfab6fd6558068ab3ea97e22e4b4f16b83ee440e6abf33ec4c4e9fbe8a70e"
+  ],
+  "thrusterFire_000": [
+    "sci-fi-sounds",
+    "0fdc474d93f209debf1fc4ea77765a669dcb7676db31b4d8a0a509685bccf374"
+  ],
+  "thrusterFire_001": [
+    "sci-fi-sounds",
+    "924636edc923fe4aab5829b69dc5dc1c5d659dec5739865434dabee752a3bb79"
+  ],
+  "thrusterFire_002": [
+    "sci-fi-sounds",
+    "5f7731c30196d73777d62eec7cb36a28bf63852e70244057b7625b888e71a3a8"
+  ],
+  "thrusterFire_003": [
+    "sci-fi-sounds",
+    "04f558ca5abf30788e49ed4370289dfd7e38c7f054d2ea35c2a013210374f1e5"
+  ],
+  "tick_001": [
+    "interface-sounds",
+    "9d057b918024c787bbe6c00beed13a7ef72a3fa0c259add3cef36582792f4230"
+  ]
+}

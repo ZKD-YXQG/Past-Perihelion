@@ -1,7 +1,8 @@
 """ASTERIA / Watch suit Mk IV. Articulated pressure suit, centimetres, +X forward.
 Generate in Blender 5.1. Rigid sealed pieces, separately bevelled and skinned,
 with a preview action and a compact joint-space mesh for the UE runtime."""
-import bpy,math,struct,random,os,warnings
+import bpy,math,struct,random,os,warnings,sys
+expedition='--expedition' in sys.argv
 from mathutils import Vector as V, Matrix as M, Euler, Quaternion
 from math import pi,tau,sin,cos,sqrt,exp,radians as rad
 from pathlib import Path
@@ -263,6 +264,9 @@ for j,idx in [(-1,9),(1,12)]:
         tab((pt.x,31.44*j,72.41),(1.769,1.072,2.94),1)
     hose([(17.81,y*.983,76.01),(20.,y*.887,73.874),(19.32,y*.821,70.846),(18.07,y*.793,69.81)],1.89,9)
     finish()
+if expedition:
+    kit=root/'Art/Prism/Expedition.py'
+    exec(compile(kit.read_bytes(),str(kit),'exec'))
 # Joint origins, display bones and a non-destructive reference animation.
 arm=bpy.data.armatures.new('Pressure rig')
 rig=ob('Watch / control',arm);rig.show_in_front=False
@@ -302,7 +306,14 @@ arm.pose_position='REST'
 bpy.context.view_layer.update()
 export=root/'Art/ExportWatch.py'
 bpy.data.texts.load(str(export))
-exec(compile(export.read_bytes(),str(export),'exec'))
+if expedition:
+    for kit_id in (1,2,3):
+        exec(compile(export.read_bytes(),str(export),'exec'))
+    for part in groups:
+        if part.get('kit',1)!=1:
+            part.hide_render=True;part.hide_set(True)
+else:
+    exec(compile(export.read_bytes(),str(export),'exec'))
 arm.pose_position='POSE'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/WatchSuit.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(root/('Art/ExpeditionKits.blend' if expedition else 'Art/WatchSuit.blend')))

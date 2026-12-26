@@ -1,4 +1,90 @@
-# 鸿蒙构建记录
+# 鸿蒙构建记录 / HarmonyOS builds
+
+## 0.0.7 · 棱镜 / Prism
+
+[复现步骤 / Porting workflow](Port.md) · [OHUnrealEngine by panedioic](https://github.com/panedioic/OHUnrealEngine) · [原生影片层 / ArkUI playback](Native/ColdCinema.ets) · [包体核验 / HAP inspection](AuditTablet.py)
+
+### 简体中文
+
+- **目标**　原生 ARM64，`com.pastperihelion.firstlight`，版本 `0.0.7`，版本码 `7`，横屏。应用版本由 AppScope 定义。OHPM 工程与 entry 模块保留模板的内部包版本 1.0.0，避免把 0.x 应用版本当作 OHPM 包版本传给 Hvigor。沿用 panedioic 的 OpenHarmony 移植分支。私有引擎、导出模板和签名材料留在开发机。
+- **玩法**　星舰主控、两章调度、备用机架选择及头盔记录运行同一套 UE C++。ArkTS 只负责窗口、生命周期、原生影片与对应字幕。默认休眠、唤醒成本和分别授权的自动操作不由平台层决定。
+- **影片**　六段 1920 × 804、60 fps 的高清片段另加一个旧版片段。桥接层区分每次播放请求，按保存位置续播。切换到文字记录后，UE 直接用相同台词显示可翻页日志。
+- **检查**　Shipping 共享库与主机编辑器模块使用同一份源码构建。资源采用 OHOS_ASTC 烘焙。包体检查核对 ARM64 动态库、OH Audio、影片桥接、七个片段的哈希、90 项指定资源、所有声波数量、署名及签名文件排除规则。验收结果针对未签名文件，不能用旧版的平板验证替代新版真机检查。
+- **真机**　通过 USB 在一台华为平板上覆盖安装同包名的 0.0.7 本地开发版。下方按轮次说明设备实测和公开包的文件核验范围。设备的显示分辨率为 2800 × 1840。测试与对外打包分开，调试包和签名资料不随工程分发。未提交商店。
+- **操作复核**　切换中英文，暂停影片并切回前台，检查长按取消、辅助点火、护盾分区和断电重启。读取 05:00 的驾驶员存档，测试 54 V 过压保护，改用 18 V 和 30 V 两路，短按取消后再长按合闸。电量由 101 升至 119 kWh。随后跟拍无人机、手动接驳检修机、恢复断路站、完成光路谜题。机房保持林娜休眠。
+
+### English
+
+- **Target.** Native ARM64 landscape build, `com.pastperihelion.firstlight`, version `0.0.7`, code `7`. AppScope sets the application version. The project and entry module keep an independent OHPM package version of 1.0.0. The build uses panedioic's OpenHarmony port. The private engine checkout, template and signing material remain outside the project.
+- **Simulation.** Unreal C++ handles the primary AI, both survival chapters, the spare rack and Helmet archive. ArkTS manages windows, lifecycle, native video and captions. The game implements the voluntary activation cost and separate automation consent.
+- **Video.** Six 1920 × 804, 60 fps HD reels accompany the earlier archive reel. Each playback session gets its own bridge ticket and may resume at a saved bookmark. Text mode stays in UE and reuses the same dialogue.
+- **Verification.** The Shipping library and host editor module use the same gameplay sources. Resources are cooked for OHOS_ASTC. Package checks cover ARM64 libraries, OH Audio, the media bridge, hashes of all seven videos, 90 required assets, sound count, credits, and exclusion of signing files. Checks on an unsigned package do not establish physical-device behavior.
+- **Hardware.** Tested 0.0.7 development builds over USB. The notes below separate device observations and checks on the public package. The device was a Huawei tablet with a 2800 × 1840 display. The debug build and its local signing material stay outside the distributed project. There has been no store submission.
+- **Interaction checks.** Switched languages, paused a reel across backgrounding, cancelled a hold, used assisted ignition, routed shield sectors and restarted after shutdown. Loaded the pilot's 05:00 save. The reserve bus rejected 54 V. Switching to 18 V and 30 V, releasing early and then completing a hold raised the battery from 101 to 119 kWh. Followed the drone, coupled a rig manually, repaired the bus and reconnected the optical switch. Lina remained asleep.
+
+### 2026-12-26 · 最终剪辑与触控 / Revised film and touch
+
+[全平台测试记录 / Platform coverage](../docs/project/VALIDATION-007.md)
+
+使用独立调试签名在同一台平板上覆盖安装。用系统调试工具向真实设备发送单点和双指输入。先从 05:00 驾驶员档进入地图，放大、旋转、捏合缩小、复位，再派出无人机。游戏时钟 06:30 出现带回物资的记录。随后从「新的远航」进行三项检查、离坞试航、赤道选址、基础航控交接、四次分区防御、最后一次点火以及关机前的两条联锁。六段原生影片均自然结束，触地后能看到三人名单。点选叶乔，按住约 0.31 秒再松开仍然休眠，长按后进入第一道指令。退出后把自动档还原到测试前状态，两份原有存档的 SHA-256 均与测试前一致。
+
+We updated the same tablet with a separately signed debug package and sent single and two-contact gestures through the device test interface. Starting at 05:00 in the pilot save, we zoomed in, rotated, pinched out to the overview, reset and dispatched a drone. It returned with supplies at 06:30. A new voyage covered three checks, departure, equatorial selection, handover, four defensive sectors, the final burn and both shutdown interlocks. All six native reels ended naturally. The three survivors appeared after landing. Releasing Qiao Ye's control after about 0.31 s kept her asleep. A full hold opened the first-order guide. On exit, we restored the earlier autosave and checked both pre-existing save hashes.
+
+| 三维实机画面 / On-device view | 秒 / s | Hz | 中位帧间隔 / Median ms | P95 ms | 最长 / Max ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 清晨总览 / Dawn overview | 9.983 | 29.95 | 33.33 | 49.98 | 50.00 |
+| 放大后 / Zoomed in | 9.305 | 32.13 | 33.33 | 33.35 | 50.03 |
+| 无人机离舰 / Drone departure | 11.083 | 26.98 | 33.34 | 50.00 | 50.03 |
+| 侦察与返航 / Survey and return | 11.766 | 25.41 | 33.34 | 50.01 | 66.66 |
+| 调整后 · 同一清晨存档 / After layout fix, dawn | 10.333 | 28.94 | 33.33 | 50.00 | 66.67 |
+| 调整后 · 断路站面板 / After layout fix, bus panel | 11.033 | 27.10 | 33.34 | 50.00 | 66.66 |
+
+每行包含 300 个呈现时间点。这一轮记录了工地详情面板展开时地图标签被缩放键遮挡的情况，用于后续的布局修正。以上统计是短时三维帧间隔采样，影片另由系统播放器解码。
+
+Each row covers 300 presentations. This run revealed the overlap between the zoom controls and a worksite label when the detail panel was open. The measurements cover short 3D samples. The system player decodes video separately.
+
+修正后再次覆盖安装并读回同一存档。「尾段拆解场」完整显示在缩放栏左侧。加减按钮保持当前工地，点按文字才切换目标。双指旋转后没有误派工，05:00 时钟与 101 kWh 电量不变。对照两个包中的原生库和 rawfile 资源，14 项中有 13 项的 SHA-256 一致，包括 UE 游戏主库、资源容器及全部 7 个影片文件。入口库 libentry.so 随调试和发布外壳不同。实际安装的是本机签名副本，公开未签名包需要自己的开发者配置。冷启动时首个可见菜单前可能有短暂黑屏。
+
+We updated the app after the layout fix and reopened the same save. **Tail salvage** now fits to the left of the zoom controls. Plus and minus kept the site selected, tapping the label switched sites, and a two-finger rotation issued no work order. The clock and charge stayed at 05:00 and 101 kWh. Of 14 native library and rawfile entries, 13 matched by SHA-256 across the two builds, including the UE game library, runtime volume and all seven movies. The debug and release shells use different libentry.so files. Installation used a locally signed copy. The public unsigned HAP needs a matching developer configuration. The screen may be dark briefly before the first menu on a cold launch.
+
+### 华为平板开发过程采样 / Huawei tablet development samples
+
+以驾驶员开局、赤道着陆和第一天 05:00 的暂停视角为基准。三轮使用同一台设备的中画质预设，预设内部参数随优化而改变。画质预设调节 3D 画面比例，文字和原生影片层单独绘制。每行含 300 个显示时间点，最后三行冰原数据来自不同时间窗。
+
+The reference save uses the pilot, equatorial landing and a paused map at 05:00 on day one. The same tablet used the medium preset throughout. Its internal parameters changed between builds. The preset scales the 3D scene independently of text and native movie playback. Each row covers 300 presentations. The final three map runs use separate time windows.
+
+| 视角和改动 / View and change | 秒 / s | Hz | 中位帧间隔 / Median ms | P95 ms | 最长 / Max ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 冰原基线 / Field baseline | 24.415 | 12.25 | 83.33 | 116.67 | 149.99 |
+| 冰面着色与远景剔除 / Snow shading and culling | 13.849 | 21.59 | 49.97 | 83.34 | 100.00 |
+| 高空网格和场景分离 A / Aerial mesh and separate scene A | 10.033 | 29.80 | 33.33 | 49.98 | 66.68 |
+| 同场景 B / Same view B | 10.016 | 29.85 | 33.33 | 49.99 | 50.02 |
+| 重新读档 C / Reload C | 10.033 | 29.80 | 33.33 | 49.99 | 50.01 |
+| 跟随驾驶员 / Follow pilot | 10.466 | 28.57 | 33.33 | 50.00 | 255.54 |
+| 跟随无人机 / Follow drone | 11.033 | 27.10 | 33.34 | 50.00 | 50.02 |
+| 电池舱 / Reserve room | 8.783 | 34.04 | 33.33 | 33.34 | 50.01 |
+| 棱镜空间 / Prism space | 7.744 | 38.61 | 22.24 | 33.34 | 50.01 |
+
+样本来自开发期调试签名包。跟随驾驶员时有一次约 256 ms 的长帧。数据只描述表内短时视角，不能据此推算整章性能、其他设备的表现或影片解码速度。两指手势和远景裂缝边缘在这组测量后继续调整。
+
+The samples come from locally signed development builds. The pilot camera had a gap of about 256 ms. These short observations do not establish chapter-wide performance, results on other devices or video decoding rates. Two-finger gestures and distant crevasse edges changed after this sample.
+
+### 调度视角采样 / Measuring the command view
+
+读档后暂停模拟，待画面稳定再采样。测试前只连接一台授权设备，让游戏保持在前台。每组保留最近最多 300 条显示记录。需要展示第二次采样时，先等足一整组新记录，以免重复计数。
+
+Load the save, pause the simulation and let the view settle. Use one authorized device and keep the game in front. For independent samples, wait for the buffer of up to 300 records to turn over between runs.
+
+```powershell
+python MeasurePrism.py --selftest
+hdc shell 'hidumper -s 10 -a "unrealSurface fps"' | python MeasurePrism.py
+```
+
+[采样工具](MeasurePrism.py)仅计算相邻显示时间戳的间隔。平均显示频率为间隔数除以总秒数。P95 为按从短到长排列后约 95% 位置的帧间隔。保留长帧，既不去掉卡顿，也不把原生视频层的播放帧数算进游戏渲染帧数。
+
+[The reader](MeasurePrism.py) reports the number of presentation intervals divided by elapsed seconds, plus the median, 95th percentile and longest gap. It retains stalls. These figures describe the Unreal surface and do not measure the separate native video layer.
+
+---
 
 ## 0.0.5 · 冷启动
 

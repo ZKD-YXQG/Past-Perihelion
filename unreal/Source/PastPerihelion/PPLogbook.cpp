@@ -11,8 +11,9 @@
 
 namespace {
 FString SlotName(int32 Index){
-    const TCHAR* Prefix=TEXT("PerihelionColdStart");
+    const TCHAR* Prefix=TEXT("PerihelionEquator");
 #if WITH_EDITOR
+    if(FParse::Param(FCommandLine::Get(),TEXT("EquatorCheck")))Prefix=TEXT("PPMotionQA");
     if(FParse::Param(FCommandLine::Get(),TEXT("BenchRecord")))Prefix=TEXT("PPColdQA");
     if(FParse::Param(FCommandLine::Get(),TEXT("SignalCheck")))Prefix=TEXT("VigilQA004");
     if(FParse::Param(FCommandLine::Get(),TEXT("TraverseCheck")))Prefix=TEXT("VigilWalkQA");
@@ -30,8 +31,9 @@ UPPLogbook* ReadRecord(int32 Index){
         else
 #endif
         {
-            if(!Slot.StartsWith(TEXT("PerihelionColdStart")))return nullptr;
-            Slot=FString::Printf(TEXT("PerihelionVigil004_%d"),Index);
+            if(!Slot.StartsWith(TEXT("PerihelionEquator_")))return nullptr;
+            Slot=FString::Printf(TEXT("PerihelionColdStart_%d"),Index);
+            if(!UGameplayStatics::DoesSaveGameExist(Slot,0))Slot=FString::Printf(TEXT("PerihelionVigil004_%d"),Index);
             if(!UGameplayStatics::DoesSaveGameExist(Slot,0))Slot=FString::Printf(TEXT("PerihelionRift003_%d"),Index);
         }
         if(!UGameplayStatics::DoesSaveGameExist(Slot,0))return nullptr;
@@ -52,8 +54,8 @@ void APPPilot::RefreshSlots(){
     for(int i=0;i<4;i++){
         if(const auto* R=ReadRecord(i)){
             Slots[i]=FString::Printf(TEXT("%s   /   %s   ·   %s"),R->Progress>=4?TEXT("02"):TEXT("01"),
-                R->Crew==3?TEXT("航拍"):R->Crew==2?TEXT("勘探"):R->Crew==1?TEXT("抢修"):R->Hero==1?TEXT("机械师"):TEXT("地质学家"),*R->Date);
-        }else Slots[i]=TEXT("空存档");
+                R->Crew==3?PP_WORD("航拍","Aerial"):R->Crew==2?PP_WORD("勘探","Geology"):R->Crew==1?PP_WORD("抢修","Repair"):R->Hero==1?PP_WORD("机械师","Mechanic"):PP_WORD("地质学家","Geologist"),*R->Date);
+        }else Slots[i]=PP_WORD("空存档","Empty");
     }
 }
 bool APPPilot::SaveSlot(int32 Slot){
@@ -72,7 +74,7 @@ bool APPPilot::SaveSlot(int32 Slot){
     return UGameplayStatics::SaveGameToSlot(R,SlotName(Slot),0);
 }
 void APPPilot::AutoSave(){
-    if(SaveSlot(0))SaveFlash=GetWorld()->GetTimeSeconds()+2.2f;else Notify(TEXT("自动存档失败，请检查可用空间。"));
+    if(SaveSlot(0))SaveFlash=GetWorld()->GetTimeSeconds()+2.2f;else Notify(PP_WORD("自动存档失败，请检查可用空间。","Autosave failed. Check free disk space."));
 }
 void APPPilot::BeginSession(){
     const FString Option=UGameplayStatics::ParseOption(GetWorld()->GetAuthGameMode()->OptionsString,TEXT("PPSlot"));
@@ -80,19 +82,19 @@ void APPPilot::BeginSession(){
     if(!Option.IsEmpty()){
         if(auto* R=ReadRecord(FCString::Atoi(*Option))){
             Wake=EWake(R->Hero);Intro=6;Camera->SetFieldOfView(86);Ship()->Restore(R);
-            SelectedLog=R->Trail.History?4:INDEX_NONE;
+            SelectedLog=R->Trail.History?4:Ship()->bSurveyed?5:INDEX_NONE;
             SetActorLocation(Ship()->GetActorLocation()+R->Position,false,nullptr,ETeleportType::TeleportPhysics);
             GetCharacterMovement()->StopMovementImmediately();Controller->SetControlRotation(R->Aim);
             if(R->Progress==1)RadioDelay=.45f;
             bLastOutside=Ship()->bOutside;bPowerCue=Ship()->bMainPower;
-            Menu(EPanel::None);Notify(TEXT("航行记录已恢复。远程设备待命。"));return;
+            Menu(EPanel::None);Notify(PP_WORD("航行记录已恢复。远程设备待命。","Flight log restored. Remote tools on standby."));return;
         }
     }
     // Frame the actual moon and planet while the player is on the title screen.
     SetActorLocation(Ship()->Position(1300,-2330,150),false,nullptr,ETeleportType::TeleportPhysics);
     Controller->SetControlRotation(FRotator(10,-84,0));Camera->SetFieldOfView(78);
     Menu(EPanel::Title);
-    if(!Option.IsEmpty())Feedback=TEXT("无法读取此记录，请选择其他存档。");
+    if(!Option.IsEmpty())Feedback=PP_WORD("无法读取此记录，请选择其他存档。","Cannot read this save. Choose another.");
 }
 void APPPilot::Cursor(bool Show){
     auto* PC=Cast<APlayerController>(Controller);if(!PC)return;
@@ -146,7 +148,14 @@ void APPPilot::Tap(ETouchIndex::Type Finger,FVector Point){
     if(bCut&&!HasMenu()){int W=0,H=0;if(auto* PC=Cast<APlayerController>(Controller))PC->GetViewportSize(W,H);if(W && Point.X>.7*W && Point.Y>.77*H)FinishCut();return;}
     if(HasMenu() || Selecting() || Wake==EWake::Waiting)PickButton(FVector2D(Point.X,Point.Y));
 }
+void APPPilot::Language(){
+    PPText::Toggle();
+    Feedback.Reset();
+    if(auto* Vessel=Ship())Vessel->MessageUntil=0.f;
+    if(HasMenu())RefreshSlots();
+}
 void APPPilot::Activate(int32 Id){
+    if(Id==7){Language();return;}
     if(Panel==EPanel::Service){if(Id==0)Back();else if(Id>=120&&Id<124)BenchKey(Id-119);return;}
     if(Id>=102 && Id<=108){WardButton(Id);return;}
     if(Id>=50 && Id<90){ExpeditionButton(Id);return;}
@@ -165,13 +174,13 @@ void APPPilot::Activate(int32 Id){
             const float Fps=Settings->GetFrameRateLimit();
             Settings->SetFrameRateLimit(Fps<=0?30:Fps<=30?60:Fps<=60?120:0);
         }
-        Settings->ApplyNonResolutionSettings();Settings->SaveSettings();Feedback=TEXT("画质设置已应用并保存");return;
+        Settings->ApplyNonResolutionSettings();Settings->SaveSettings();Feedback=PP_WORD("画质设置已应用并保存","Graphics settings saved");return;
     }
     if(Id>=21&&Id<=23){
         if(!Confirmed && UGameplayStatics::DoesSaveGameExist(SlotName(Id-20),0)){Pending=Id;Menu(EPanel::Confirm);return;}
-        const bool Ok=SaveSlot(Id-20);Menu(EPanel::Write);Feedback=Ok?TEXT("手动存档已写入"):TEXT("存档失败，请检查磁盘空间");return;
+        const bool Ok=SaveSlot(Id-20);Menu(EPanel::Write);Feedback=Ok?PP_WORD("手动存档已写入","Game saved"):PP_WORD("存档失败，请检查磁盘空间","Save failed. Check free disk space.");return;
     }
-    if(Id>=30&&Id<=33&&!ReadRecord(Id-30)){Feedback=TEXT("这里没有可读取的记录");return;}
+    if(Id>=30&&Id<=33&&!ReadRecord(Id-30)){Feedback=PP_WORD("这里没有可读取的记录","No readable save here.");return;}
     if(!Confirmed && (Id==5 || Wake!=EWake::Waiting)){Pending=Id;Menu(EPanel::Confirm);return;}
     if(Id==5){UKismetSystemLibrary::QuitGame(this,Cast<APlayerController>(Controller),EQuitPreference::Quit,false);return;}
     if(Id==1&&Wake==EWake::Waiting){Menu(EPanel::None);return;}

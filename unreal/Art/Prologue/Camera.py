@@ -86,7 +86,7 @@ def axis(label,p=(0,0,0),parent=None):
     o=ob(label,None,parent);o.location=p;return o
 def camera(fn,steps=18,aperture=0.):
     prev=None
-    if shot in ('puncture','plough','fall','flash','nova','crossing'):
+    if shot in ('puncture','plough','fall','flash','nova','crossing','interrupt','post','corehit','graze','bowshock','strikeice','shield'):
         clock=lambda t:t
     else:
         clock,spread=pacing(fn)
@@ -189,9 +189,11 @@ def save():
     else:
         start,end=(1,N) if selection=='all' else tuple(map(int,selection[4:].split(':')))
         targets=[i for i in range(start,end+1) if not (sub/(str(i).zfill(4)+'.jpg')).is_file()]
+    proof=Path(os.environ.get('PP_PREVIEW_ROOT',cache)).resolve()
+    if preview:proof.mkdir(exist_ok=True,parents=True)
     for i in targets:
         assert 1<=i<=N
-        dest=cache/(shot+'_'+str(i)+'.jpg') if preview else sub/(str(i).zfill(4)+'.jpg')
+        dest=proof/(shot+'_'+str(i)+'.jpg') if preview else sub/(str(i).zfill(4)+'.jpg')
         print('VIGIL_BEGIN',shot,i,flush=True)
         s.frame_set(i)
         print('VIGIL_SYNC',shot,i,flush=True)
@@ -206,4 +208,5 @@ scene()
 load('Machinery')
 load(module[shot])
 if selection.startswith('draft='):load('DraftPass')
+elif selection.startswith('native='):load('Production')
 else:save()

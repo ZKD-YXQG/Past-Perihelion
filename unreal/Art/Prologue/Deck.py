@@ -84,8 +84,10 @@ def joint(B,x,y,z,rad=.035):
 def lightswitch(D,t):
     for time,ratio in t:kv(D,'energy',ratio,1+(time-(3.06 if shot=='flash' else 0.))*fps)
 metal=steel
-if shot in ['helm','failure']:load('Bridge')
+if shot in ['cryo','officers','cathedral','rupture','post','interrupt','sentience','disconnect']:pass
+elif shot in ['helm','failure']:load('Bridge')
 else:
     load('Transit')
     load('Vault')
     if shot=='crossing':concourse()
+    load('CabinDust')

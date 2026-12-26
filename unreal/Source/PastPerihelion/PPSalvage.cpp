@@ -104,12 +104,12 @@ void APPPilot::SalvageUse(int32 Id){
     auto* S=Ship();auto& T=S->Trail;
     if(Id==42||Id==43){
         T.Carrier=Id-41;Cue(TEXT("Scan"),.6f,Id==42?1.18f:.86f);
-        Notify(Id==42?TEXT("左侧冰楔厚 3.2 厘米。右侧回波里还有一层，再测一次。"):
-            TEXT("右侧厚 8.7 厘米，里面夹着钢筋。把探针对准薄的一侧，试一次短脉冲。"));return;
+        Notify(Id==42?PP_WORD("左侧冰楔厚 3.2 厘米。右侧回波里还有一层，再测一次。","Left wedge 3.2 cm. I see another layer in the right echo. Scan again."):
+            PP_WORD("右侧厚 8.7 厘米，里面夹着钢筋。把探针对准薄的一侧，试一次短脉冲。","Right wedge 8.7 cm, with rebar inside. Send a short pulse into the thinner side."));return;
     }
     if(Id==44&&S->InTube(GetActorLocation()-S->GetActorLocation()).X>0){
         Cue(TEXT("Caution"),.29f);
-        Notify(TEXT("探针读到金属。打在这里会伤到承重梁，换到另一侧。"));return;
+        Notify(PP_WORD("探针读到金属。打在这里会伤到承重梁，换到另一侧。","The probe sees metal. A pulse here would hurt the beam. Try the other side."));return;
     }
     if(Id==41||Id==44){
         T.Carrier=3;bScanning=false;
@@ -117,14 +117,14 @@ void APPPilot::SalvageUse(int32 Id){
         S->FrostLock.Strike(Hit,{0,39,0},{-.1,.83,.11},471,1040);
         Source(TEXT("BeamCreak"),Hit,.69f,.76f);
         Source(TEXT("Lock"),Hit,.94f);
-        Notify(Id==41?TEXT("R-01   /   绞盘已经咬合。收回小车，沿地上的黄线取回保温箱。"):
-            TEXT("冰缝沿着旧焊缝裂开了。穿过隔板，去尽头取下橙色保温箱。"));return;
+        Notify(Id==41?PP_WORD("R-01   /   绞盘已经咬合。收回小车，沿地上的黄线取回保温箱。","R-01   /   Winch engaged. Recall the rover. Follow the yellow line to the insulated case."):
+            PP_WORD("冰缝沿着旧焊缝裂开了。穿过隔板，去尽头取下橙色保温箱。","The ice split along an old weld. Go through the partition for the orange case at the end."));return;
     }
     if(Id==45){
         T.Carrier=4;S->PickupTime=0;
         if(S->CarrierCase)S->CarrierCase->SetVisibility(false);
         Cue(TEXT("Lock"),.67f,.89f);
-        Notify(TEXT("箱盖还贴着那张出航清单。沿原路走出断廊，再去三联储能罐拆下电芯。"));
+        Notify(PP_WORD("箱盖还贴着那张出航清单。沿原路走出断廊，再去三联储能罐拆下电芯。","Our launch checklist is still on the lid. Head back out. Get the cell from the three tanks."));
     }
 }
 
@@ -134,19 +134,19 @@ void APPPilot::SalvageGuide(FString& Task,FVector& Goal,FString& Detail)const{
     const int N=S->Trail.Carrier;
     const bool Entry=Ref.Y>1040 || FMath::Abs(Ref.X)>199 || Ref.Y<-960 || Ref.Z>284;
     if(Entry){
-        Goal=S->AtTube({0,1195,73});Task=TEXT("沿撞痕找到 07 号断廊");Detail=TEXT("朝橙灯走   /   找电芯保温箱");return;
+        Goal=S->AtTube({0,1195,73});Task=PP_WORD("沿撞痕找到 07 号断廊","Find Tube 07 in the crash scar");Detail=PP_WORD("朝橙灯走   /   找电芯保温箱","Amber light   /   Find the insulated case");return;
     }
     if(N==3){
         Goal=S->AtTube({0,-795,113});
-        Task=Rover?TEXT("收回检修机，亲自进断廊"):TEXT("取回电芯保温箱");
-        Detail=Rover?TEXT("按 Q 回到本人视角"):TEXT("黄线尽头   /   橙色箱体");return;
+        Task=Rover?PP_WORD("收回检修机，亲自进断廊","Recall the rover and enter on foot"):PP_WORD("取回电芯保温箱","Retrieve the insulated case");
+        Detail=Rover?PP_WORD("按 Q 回到本人视角","Q   Return to helmet view"):PP_WORD("黄线尽头   /   橙色箱体","Orange case at the yellow line's end");return;
     }
     if(Wake==EWake::Male){
         Goal=S->AtTube(Ref.Y>140?FVector(0,103,48):FVector(-129,-184,75));
-        Task=Rover?TEXT("钻过隔板，反转左侧绞盘"):TEXT("用检修机进入断廊深处");
-        Detail=Rover?TEXT("低处缝隙仅容小车通过"):TEXT("按 Q 部署   /   对准门下开口");return;
+        Task=Rover?PP_WORD("钻过隔板，反转左侧绞盘","Go under and reverse the winch"):PP_WORD("用检修机进入断廊深处","Drive into the broken tube");
+        Detail=Rover?PP_WORD("低处缝隙仅容小车通过","Only the rover fits underneath"):PP_WORD("按 Q 部署   /   对准门下开口","Q   Deploy   /   Aim under the door");return;
     }
     Goal=S->AtTube({N==1?146.:-146.,167,83});
-    Task=N==2?TEXT("对较薄的冰楔施加脉冲"):N==1?TEXT("测右侧冰楔，比较厚度"):TEXT("用探针测量左侧冰楔");
-    Detail=!bScanning?TEXT("按 Q 打开地质探针"):N==2?TEXT("选择承重梁以外的薄层"):TEXT("移到蓝色测点附近，长按 F");
+    Task=N==2?PP_WORD("对较薄的冰楔施加脉冲","Pulse the thinner ice wedge"):N==1?PP_WORD("测右侧冰楔，比较厚度","Scan the right wedge and compare"):PP_WORD("用探针测量左侧冰楔","Scan the left ice wedge");
+    Detail=!bScanning?PP_WORD("按 Q 打开地质探针","Q   Geological probe"):N==2?PP_WORD("选择承重梁以外的薄层","Pick thin ice clear of the beam"):PP_WORD("移到蓝色测点附近，长按 F","Near the blue marker, hold F");
 }

@@ -23,10 +23,10 @@ int32 APPShip::Landmark()const{
 void APPShip::BuildMarkers(){
     Pack=MountModel(this,TEXT("SitePack"));
     if(Pack)Pack->SetRelativeTransform(FTransform(DeckFrame().GetRotation(),Deck({621,296,0})));
-    const TCHAR* Names[]={TEXT("SiteUplink"),nullptr,TEXT("SiteCell"),TEXT("SiteRefuge"),TEXT("SiteCache"),TEXT("SiteMast"),
-        TEXT("SitePump"),TEXT("SitePump"),TEXT("SiteRocks"),TEXT("SiteRocks"),TEXT("SiteSpar"),TEXT("SiteSpar"),
+    const TCHAR* Names[]={TEXT("SiteDownlink"),nullptr,TEXT("SiteColdStack"),TEXT("SiteDropSection"),TEXT("SiteCache"),TEXT("SiteFallenMast"),
+        TEXT("SiteShearedValve"),TEXT("SiteShearedValve"),TEXT("SiteRocks"),TEXT("SiteRocks"),TEXT("SiteSpar"),TEXT("SiteSpar"),
         TEXT("SiteJournal"),TEXT("SiteJournal"),TEXT("SiteJournal"),TEXT("SiteJournal")};
-    const double Alt[]={452,238,229,578,365,1148,288,288,298,299,305,305,207,208,209,209};
+    const double Alt[]={108,94,154,187,365,213,151,161,161,157,108,113,122,128,121,123};
     const double Turn[]={68,0,-42,0,18,-9,20,-40,0,110,53,-40,31,83,-59,-23};
     const double Width[]={175,0,231,128,176,167,178,184,182,188,83,83,66,66,66,66};
     static_assert(UE_ARRAY_COUNT(Names)==PPField::Kit && UE_ARRAY_COUNT(Alt)==PPField::Kit &&
@@ -37,29 +37,29 @@ void APPShip::BuildMarkers(){
     };
     for(int i=0;i<PPField::Kit;i++){
         FVector P=Station(i);
-        const FRotator R(0,Turn[i],0);
+        const FRotator R(i==PPField::Cache?-19.:0.,Turn[i],i==PPField::Cache?9.:0.);
+        if(i==PPField::Cache)P.Z-=36.;
         if(Names[i]){
             auto* Model=MountModel(this,Names[i]);
             if(Model)Model->SetRelativeLocationAndRotation(P,R);
             const double HeightCm=i>=PPField::LogA?100:i==PPField::High||i==PPField::Low?67:157;
-            Guard(P+FVector(0,0,HeightCm*.5-14),{Width[i],Width[i]*.65,HeightCm+28},Turn[i]);
+            if(i!=PPField::Refuge)Guard(P+FVector(0,0,HeightCm*.5-14),{Width[i],Width[i]*.65,HeightCm+28},Turn[i]);
         }
         if(i==PPField::Refuge){
-            for(int s:{-1,1})Guard(P+FVector(315*s,103,108),{68,491,275},0);
+            for(int s:{-1,1})Guard(P+FVector(290*s,44,103),{48,403,248},-6.);
+            Guard(P+FVector(0,238,101),{494,87,236},0.);
             for(int s:{-1,1})Guard(P+FVector(219*s,267,122),{201,82,301},0);
-            Guard(P+FVector(0,116,319),{610,461,49},0);
-            HeatLamp=Lamp(P+FVector(0,46,253),FLinearColor(1,.43f,.112f),8200,629);
+            Guard(P+FVector(0,42,319),{475,398,32},0);
+            HeatLamp=Lamp(P+FVector(7,83,198),FLinearColor(1,.43f,.112f),8200,629);
         }
         FVector Top=P+FVector(0,0,Alt[i]);
-        if(i==PPField::Refuge)Top+=FVector(283,267,0);
-        if(i==PPField::Mast)Top+=R.RotateVector(FVector(290,88,0));
+        if(i==PPField::Refuge)Top+=FVector(34,158,0);
+        if(i==PPField::Mast)Top+=R.RotateVector(FVector(72,-37,0));
         if(i==PPField::Cache)Top+=R.RotateVector(FVector(111,112,0));
-        if(i==PPField::Transformer)Top+=R.RotateVector(FVector(109,0,0));
+        if(i==PPField::Transformer)Top+=R.RotateVector(FVector(57,-7,0));
         if(i>=PPField::LogA)Top+=R.RotateVector(FVector(25,42,0));
-        if(i==PPField::Uplink)Top+=R.RotateVector(FVector(44,26,-123));
-        if(i==PPField::WestPump||i==PPField::EastPump||i==PPField::High||i==PPField::Low||i==PPField::Brine||i==PPField::Column)
-            Shape(Cube,Top-FVector(0,0,115),FVector(4,4,249),FLinearColor(.12f,.18f,.2f));
-        auto* Cap=Shape(Cube,Top,FVector(21,21,25),FLinearColor::White);
+        if(i==PPField::Uplink)Top+=R.RotateVector(FVector(-12,-61,10));
+        auto* Cap=Shape(Cube,Top,FVector(12,12,9),FLinearColor::White);
         auto* Glass=UMaterialInstanceDynamic::Create(Glow,this);
         Glass->SetVectorParameterValue(TEXT("Color"),i>=PPField::LogA?FLinearColor(.13f,3.65f,4.2f):FLinearColor(9,.75,.08f));
         Cap->SetMaterial(0,Glass);Beacons.Add(Cap);
@@ -72,11 +72,11 @@ void APPShip::UpdateMarkers(float Delta){
     if(Flight)return;
     int Goal=Landmark();
     float Now=GetWorld()->GetTimeSeconds();
-    if(HeatLamp)HeatLamp->SetIntensity(16900+1700*FMath::Sin(Now*5.7));
+    if(HeatLamp)HeatLamp->SetIntensity(5780+670*FMath::Sin(Now*2.7));
     for(int i=0;i<Beacons.Num();i++){
         auto* Cap=Beacons[i].Get();
         bool Journal=i>=PPField::LogA && !(Trail.Records&(1<<(i-PPField::LogA)));
-        bool Lit=Goal==i || Journal;
+        bool Lit=Goal==i || Journal || (i==PPField::Uplink&&Allocation==2);
         const double Phase=FMath::Fmod(double(Now)+.23*i,1.88);
         Lit=Lit && ((Phase<.36) || (i==Goal && Phase>.52 && Phase<.78));
         if(Lit!=Cap->IsVisible())Cap->SetVisibility(Lit);

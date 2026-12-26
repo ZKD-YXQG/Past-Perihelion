@@ -4,7 +4,7 @@ Authenticity is checked by the device on install. Never export signing data.
 from pathlib import Path
 from zipfile import ZipFile
 import argparse, hashlib, struct, json
-from PackCabin import check_path, NO, GAME, MOVIE, HEADER
+from PackCabin import check_path, NO, GAME, MOVIE, HEADER, REELS, prism_files
 
 def check(path, master=None, public=False, bundle='com.pastperihelion.firstlight'):
     with ZipFile(path) as z:
@@ -20,14 +20,17 @@ def check(path, master=None, public=False, bundle='com.pastperihelion.firstlight
             if app.get('debug',True) or app.get('buildMode')!='release':raise ValueError('Release shell required')
             if metadata['module'].get('requestPermissions'):raise ValueError('Unexpected permissions')
             if any(s.endswith(('.p7b','.profile','.csr','.pfx','.key','.crt','.p8','.jks','.cer','.pem')) for s in names):raise ValueError('Local signing artifacts')
-            if b'panedioic' not in z.read('resources/rawfile/NOTICE.txt'):raise ValueError('Missing credits')
+            doc=z.read('resources/rawfile/NOTICE.txt')
+            if any(author not in doc for author in (b'panedioic',b'Julien Kaspar',b'Solar System Scope',b'Kenney',b'OpenAI GPT',b'OpenAI Sound')):
+                raise ValueError('Missing credits')
+            if b'MIT License' not in z.read('resources/rawfile/MIT.txt'):raise ValueError('MIT notice')
             if any('build-profile.json5' in s or 'local.properties' in s for s in names):raise ValueError('Local settings')
             if any(s.startswith('libs/') and not s.startswith('libs/arm64-v8a/') for s in names):raise ValueError('Unexpected architecture')
         libs=[s.split('/')[-1] for s in names if s.startswith('libs/arm64-v8a/libPastPerihelion') and s.endswith('.so')]
         if len(libs)!=1:raise ValueError('Expected a single game runtime')
         runtime=libs[0]
         if app['bundleName']!=bundle:raise ValueError('Bundle mismatch')
-        if app.get('versionName')!='0.0.5' or app.get('versionCode')!=5:raise ValueError('Wrong application version')
+        if app.get('versionName')!='0.0.7' or app.get('versionCode')!=7:raise ValueError('Wrong application version')
         for n in ('libentry.so','libc++_shared.so',runtime):
             with z.open('libs/arm64-v8a/'+n) as lib:
                 head=lib.read(8*1024*1024)
@@ -45,6 +48,17 @@ def check(path, master=None, public=False, bundle='com.pastperihelion.firstlight
         if master:
             with master.open('rb') as original:
                 if h.digest()!=hashlib.file_digest(original,'sha256').digest():raise ValueError('Incorrect cut of the opening')
+        for reel in REELS:
+            with z.open(base+reel) as inp:
+                prefix=inp.read(8)
+                if prefix[4:]!=b'ftyp':raise ValueError(reel)
+                sha=hashlib.sha256(prefix)
+                while buf:=inp.read(1<<20):sha.update(buf)
+            if master:
+                ref=master.parent/Path(reel).name
+                if not ref.is_file():raise ValueError('Missing reference '+str(ref))
+                with ref.open('rb') as data:
+                    if sha.digest()!=hashlib.file_digest(data,'sha256').digest():raise ValueError('Stale reel: '+reel)
         seen={}
         with z.open(base+'Cabin.ppr') as f:
             if f.read(8)!=HEADER:raise ValueError('header')
@@ -58,7 +72,7 @@ def check(path, master=None, public=False, bundle='com.pastperihelion.firstlight
                 if len(data)!=size:raise ValueError(name)
                 if name.endswith('.ini') and NO.search(data):raise ValueError('Local config')
                 if name=='Engine/Config/Unix/UnixEngine.ini' and b'AudioMixerModuleName=PPAudioOHOS' not in data:raise ValueError('Mixer')
-                if name==GAME+'/Config/DefaultGame.ini' and b'ProjectVersion=0.0.5' not in data:raise ValueError('Game version mismatch')
+                if name==GAME+'/Config/DefaultGame.ini' and b'ProjectVersion=0.0.7' not in data:raise ValueError('Game version mismatch')
                 seen[name]=[size,hashlib.sha256(data).hexdigest()]
             if f.read(1):raise ValueError('trailing bytes')
             actual=hashlib.sha256(json.dumps(seen,sort_keys=True,separators=(',',':')).encode()).digest()
@@ -68,10 +82,11 @@ def check(path, master=None, public=False, bundle='com.pastperihelion.firstlight
               GAME+'/Config/DefaultGame.ini',GAME+'/Content/Geometry/RelayGrip.meshbin',GAME+'/Content/Geometry/RelayHall.meshbin',
               GAME+'/Content/Geometry/RelayDrum.meshbin',GAME+'/Content/Geometry/RelayCrush.meshbin',GAME+'/Content/Geometry/RelayJack.meshbin',GAME+'/Content/Geometry/Watch.rig',GAME+'/Content/Geometry/SiteSevered.meshbin',
               GAME+'/Content/ShaderArchive-Global-SF_VULKAN_SM5-VULKAN_SM5.ushaderbytecode',GAME+'/Content/ShaderArchive-PastPerihelion-SF_VULKAN_SM5-VULKAN_SM5.ushaderbytecode')
+        need+=tuple(prism_files())
         for n in need:
             if not seen.get(n,[0])[0]:raise ValueError(n)
         waves=sum(k.endswith('.uasset') and '/Acoustics/' in k for k in seen)
-        if waves<64:raise ValueError('Missing audio files')
+        if waves<89:raise ValueError('Missing audio files')
         if z.testzip():raise ValueError('bad zip')
         print('TABLET_HAP_OK',count,'items,',waves,'waves, arm64, media bridge,',path.stat().st_size,'bytes')
 if __name__=='__main__':

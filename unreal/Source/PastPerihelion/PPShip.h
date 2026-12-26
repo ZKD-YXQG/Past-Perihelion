@@ -7,6 +7,7 @@
 #include "ColdCircuit.h"
 #include "GameFramework/SaveGame.h"
 #include "RiftFracture.h"
+#include "PPText.h"
 #include "PPShip.generated.h"
 
 USTRUCT()
@@ -106,6 +107,7 @@ class UMaterialInterface;
 class UStaticMeshComponent;
 class UPointLightComponent;
 class UCameraComponent;
+class USpringArmComponent;
 class USceneComponent;
 
 UCLASS()
@@ -173,7 +175,8 @@ public:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> BedLight;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Sprouts;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> SurveyDevice;
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> RelayDish;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> SurveyWheels;
+    UPROPERTY() TObjectPtr<UPointLightComponent> RelayLight;
     UPROPERTY() TObjectPtr<UPointLightComponent> WardLight;
     UPROPERTY() TObjectPtr<UPointLightComponent> TaskLamp;
     UPROPERTY() TObjectPtr<UPointLightComponent> Heart;
@@ -231,8 +234,8 @@ public:
 
     void RestoreMain();
     float WindStrength() const {return StormLevel;}
-    void Weather(FVector Center,float Delta);
-    static double Rift(double X,double Y);
+    void Weather(FVector Center,float Delta,bool mapView=false);
+    static double Rift(double X,double Y,FVector2D* Profile=nullptr);
     void CycleAirlock();
     int32 Jam=0;
     FRiftBreak Seal,Armor,ShelfIce,ValveIce,ShearedWing;
@@ -298,6 +301,7 @@ public:
     UPROPERTY() TObjectPtr<UPointLightComponent> FaultLight;
     bool bAirlock=false;
     bool bOutside=false;
+    bool bSurveyOnly=false;
     bool bSurveyed=false;
     static double Height(double X,double Y);
     static FVector Station(int32 Index);
@@ -366,6 +370,14 @@ public:
     FVector ViewPosition() const {return Rover?Rover->GetActorLocation():GetActorLocation();}
     void Tool();
     bool bDrone=false;
+    UPROPERTY() TObjectPtr<USpringArmComponent> RobotBoom;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Carriage;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Wheels;
+    FVector TripPoint=FVector::ZeroVector;
+    float DrivePower=0.f,DriveTurn=0.f,SpinRate=0.f,GimbalTime=0.f,GimbalYaw=0.f,GimbalPitch=-16.f;
+    double TrackRoll[2]={0.,0.};
+    void SetupDrive(APPShip& S);
+    void DriveTick(float Dt,APPShip& S);
     float FlightHeight=850.f;
     void DeployDrone();
     void Deploy(bool Air);
@@ -378,6 +390,7 @@ public:
     float Reach()const;
     bool Warm()const;
     void Chart();
+    void Language();
     bool CanService()const;
     void LeftKey();void RightKey();
     void ExpeditionButton(int32 Id);
@@ -403,7 +416,8 @@ public:
     UPROPERTY() TObjectPtr<class UMediaTexture> Picture;
     UPROPERTY() TObjectPtr<class UMediaSoundComponent> Soundtrack;
     int NativeReel=0;
-    bool StartFilm();
+    bool StartFilm(bool Compact=false);
+    bool bNative4K=false;
     void CloseFilm();
     void PauseFilm(bool HoldFrame);
     void StartSimulation();
@@ -498,9 +512,9 @@ private:
     void Spatial(float Delta,const APPShip& Vessel);
     void PrepareSpatial();
     void Source(FName Id,FVector Position,float Volume,float Pitch=1.f,USoundAttenuation* Settings=nullptr);
-    float BeaconWait=.8f,IceWait=9.f,BeamWait=3.f,BreathWait=5.f;
+    float IceWait=9.f,BeamWait=3.f,BreathWait=5.f;
 
-    int32 LastChime=-1;
+    int32 AcquiredSource=INDEX_NONE;
     float ListenerOpen=0.f;
     int32 LiveEmitters=0;
 

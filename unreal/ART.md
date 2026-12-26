@@ -1,4 +1,30 @@
-# 美术来源与复现
+# 棱镜 · Prism   /   0.0.7
+
+[制作源文件 / Blender files](Art/Prism/README.md) · [开场镜头 / Film](Art/Prologue/README.md) · [署名 / Credits](NOTICE.txt)
+
+### 简体中文
+
+星舰追加了地球同步轨道船坞的桁架、焊接臂、推进器与点火羽流。休眠区的远景和近景共享同一排倾斜舱体。舰桥上的球形主控由发光节点、遮光薄片与六组数据弧构成。六道门熄灭后，玩家仍能在计算机内操控同一颗球，重接断开的系统。游戏场景拆分了门体、光桥、机具、工地、服装装备和接触器，交互状态决定哪些部件显示和运动。
+
+以下贴图和基模用于图像、影片或模型的制作。改编由 ZKD-YXQG 与项目贡献者完成，保留 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名。重建时在制作目录的 `External` 下放置四份原始输入，见[文件名和校验值](Art/Prism/Plates.json)。
+
+- [Solar System Scope · Textures](https://www.solarsystemscope.com/textures/) 的 8K Earth Day Map、Earth Night Map、Earth Clouds。对原图做了分辨率调整、投影、调色及昼夜和云层混合。[Terra.py](Art/Prologue/Terra.py) 用于影片，[BlueMarble.ush](Art/Prism/BlueMarble.ush) 用于实时视图。
+- [Julien Kaspar / Blender Studio · Use of Base Meshes](https://studio.blender.org/training/realistic-human-research/use-of-base-meshes/) 的 Realistic Human Base Mesh。[Crew.py](Art/Prologue/Crew.py) 取头部拓扑与基础绘色，调整轮廓、五官、肤色、发型和装备。这里使用该文件的网格，不执行其脚本。
+- [Noto Sans SC 和 Noto Serif SC](https://github.com/notofonts/noto-cjk) 依照 [SIL OFL 1.1](Content/Typography/OFL.txt) 取固定字重及子集，分别更名为 Prism Deck、Prism DeckStrong 与 Prism Display。
+
+### English
+
+The orbital yard adds trusses, welding arms, drive assemblies and exhaust. The wide and close views use the same row of inclined berths. Light nodes, optical baffles and six sets of data arcs form the spherical projection on the bridge. After the six gates go dark, players steer that same core inside the computer to restore the links. In gameplay, movable gate segments, light bridges, tool heads, district installations, expedition equipment and a sliding contactor respond to the simulation.
+
+ZKD-YXQG and project contributors adapted the following source works. The images and base mesh retain their [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) attribution. For an art rebuild place the four original files in `External` under the production directory. [Input names and hashes](Art/Prism/Plates.json) identify the versions.
+
+- [Solar System Scope](https://www.solarsystemscope.com/textures/) supplied the 8K Earth Day Map, Earth Night Map and Earth Clouds. [Terra](Art/Prologue/Terra.py) and [BlueMarble](Art/Prism/BlueMarble.ush) rescale, project, grade and blend these layers for the film and real-time Earth.
+- [Julien Kaspar / Blender Studio](https://studio.blender.org/training/realistic-human-research/use-of-base-meshes/) supplied the Realistic Human Base Mesh. [Crew](Art/Prologue/Crew.py) crops head topology and adapts the original paint, features and silhouette. Hairstyles, visors and equipment complete the cast. The importer loads mesh data only.
+- [Noto Sans SC and Noto Serif SC](https://github.com/notofonts/noto-cjk) supplied the glyphs. Static subsets are renamed Prism Deck, Prism DeckStrong and Prism Display under the [SIL Open Font License 1.1](Content/Typography/OFL.txt).
+
+---
+
+## 早期版本的美术来源与复现 / Earlier versions
 
 - 舱壁和甲板的底色、裸岩底色沿用项目内由本机 Z-Image Turbo 生成的三张图。Art 下保留原图和工作流。
 - 舱壁、甲板使用 Poly Haven Metal Plate 02 的法线和通道打包纹理。休眠舱和维修终端还使用这组材质的底色。https://polyhaven.com/a/metal_plate_02
@@ -7,6 +33,14 @@
 - Art/PBR/sources.json 记录 6 张 2048 像素贴图的来源和校验值。导入脚本使用 DirectX 法线贴图，并按线性数据读取遮蔽、粗糙度和金属度。
 - Deep Space 的程序化地形和扫描材质组合提供了思路。https://github.com/Eray114514/Deep-Space 。项目未引入该仓库代码或 Megascans 资产。
 - Blender 5.1 休眠舱和终端为本次建模，Art/Frost.blend 可编辑。Art/Frost.py 从空场景生成并导出两个网格文件，重新执行前请另存手工修改。网格在 Content/Geometry 下，由虚幻随包加载。PPSurface.cpp 用固定坐标噪声生成局部地形，顶点红色通道决定坡面露岩比例，绿色通道控制远处雾色，PPCryo.cpp 加载设备并生成气态巨星。
+
+## 0.0.6 · 赤道航线 / Equator
+
+- [DriftWreck.blend](Art/DriftWreck.blend) 保存七组脱落设备，分别为救生舱残段、收发器、储能罐、断桅、液压阀、探测箱和断钻头。[生成与导出脚本](Art/DriftWreck.py) 按部件批量导出网格。所有原点都以摔落位置为基准。
+- [Rover.blend](Art/Rover.blend) 中的车架和轮毂由 [Rover.py](Art/Rover.py) 分别导出。六个轮子按两侧行程转动，车身随地形俯仰。移动端保留高度雾和粒子，桌面端另有体积雾。
+- [影片制作](Art/Prologue/README.md) · [配乐与音效](Audio/README.md) · [采样清单](Audio/VSCO-manifest.json)。新片头不含光流插值。实录乐器来自 [Versilian Studios](https://versilian-studios.com/vsco-community/) 的 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e)，原采样以 CC0 提供。
+- The seven groups in DriftWreck are an escape pod section, a transceiver, a cold stack, a fallen mast, a hydraulic valve, a probe case and a broken drill. The rover chassis and wheel hubs export separately. Mobile uses height fog and particles. Desktop adds volumetric fog. The [opening](Art/Prologue/README.md) uses native motion. The [score and effects](Audio/README.md) include recorded VSCO 2 CE performances under CC0.
+- The project retains locally generated Z-Image Turbo base colors and the CC0 [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) and [Snow 03](https://polyhaven.com/a/snow_03) surface maps. [Deep Space](https://github.com/Eray114514/Deep-Space) informed the terrain workflow. The game uses original terrain code. The project includes neither Deep Space source nor Megascans files.
 
 ## 0.0.3 · 坠毁区与动力舱
 

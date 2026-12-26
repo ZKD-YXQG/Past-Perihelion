@@ -1,0 +1,14 @@
+// A directional sky shared by the orbital flight, the preroll transition and the
+// prism space. Noise and stars are sampled along the view ray, not on a cube face.
+float3 v=normalize(-EyeDir);
+float2 p=float2(atan2(v.y,v.x)*.15915494+.5,.5-asin(clamp(v.z,-.999999,.999999))*.318309886);
+float3 sky=Texture2DSampleLevel(Belt,BeltSampler,p,0.0).rgb;
+float sun=saturate(dot(normalize(float3(.947,-.316,.163)),v));
+float sunAngle=length(cross(normalize(float3(.947,-.316,.163)),v));
+float halo=exp(-31.*sunAngle)*sun;
+sky=sky*2.6+float3(.00051,.0016,.0034)+float3(1.,.799,.547)*(halo*.38+pow(sun,48600.)*19.);
+float horizon=exp(-abs(v.z+.033)*4.7);
+float3 lower=lerp(float3(.146,.269,.412),float3(.359,.513,.881),smoothstep(-1.,.2,v.z));
+float3 day=lerp(lower,float3(.989,.976,.974),horizon)+.071*float3(sin(7.*v.x),cos(5.*v.y),sin(8.*v.y+3.2))*horizon;
+float3 night=float3(.0027,.0043,.0146)+float3(.036,.022,.061)*horizon;
+return lerp(sky,lerp(night,day,LightLevel),Domain);

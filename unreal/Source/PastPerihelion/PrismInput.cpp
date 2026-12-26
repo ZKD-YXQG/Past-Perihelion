@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: MIT
+#include "PrismPawn.h"
+#include "PPShip.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/World.h"
+#include "InputCoreTypes.h"
+#include "GameFramework/PlayerInput.h"
+
+bool APrismPawn::CurrentPointer(FVector2D& Where)const{
+    auto* pc=Cast<APlayerController>(GetController());
+    if(!pc)return false;
+    float x=0,y=0;bool finger=false;
+    pc->GetInputTouchState(ETouchIndex::Touch1,x,y,finger);
+    if(!finger&&!pc->GetMousePosition(x,y))return false;
+    Where=FVector2D(x,y);return true;
+}
+void APrismPawn::Hold(int32 op,int32 arg,int32 aux,float required,float dt){
+    if(WasHeld||!op)return;
+    if(required<=0||((HoldTime+=dt)>=required)){
+        WasHeld=true;HoldTime=0;PressAt=Pointer;Ripple=0;
+        Act(op,arg,aux);
+    }
+}
+// Use the ratio and signed angle of the two contacts. The camera's
+// interpolation still handles zoom and rotation, including on a paused map.
+void APrismPawn::MapGesture(const FVector2D& span){
+    const double minimum=FMath::Max(18.,.032*Screen.Y);
+    const double after=span.Size(),before=PinchVector.Size();
+    if(Pinching&&after>=minimum&&before>=minimum){
+        const double sine=PinchVector.X*span.Y-PinchVector.Y*span.X;
+        const double cosine=PinchVector.X*span.X+PinchVector.Y*span.Y;
+        const double degrees=FMath::RadiansToDegrees(FMath::Atan2(sine,cosine));
+        // If two fingers cross, start again without jumping half a revolution.
+        if(FMath::Abs(degrees)<75.){
+            MapZoom=FMath::Clamp(float(MapZoom*before/after),.089f,2.17f);
+            MapAngle+=float(degrees);
+            if(FMath::Abs(MapAngle)>180.f){
+                const float turn=MapAngle>0.f?360.f:-360.f;
+                MapAngle-=turn;CamAngle-=turn;
+            }
+        }
+    }
+    PinchVector=span;
+    Pinching=true;
+}
+void APrismPawn::Handle(float dt){
+    namespace U=PrismUI;
+    auto* pc=Cast<APlayerController>(GetController());if(!pc)return;
+    auto tap=[&](FKey key){return pc->WasInputKeyJustPressed(key);};
+    auto on=[&](FKey key){return pc->IsInputKeyDown(key);};
+    float tx=0,ty=0;bool touch=false;
+    pc->GetInputTouchState(ETouchIndex::Touch1,tx,ty,touch);
+    float tx2=0.f,ty2=0.f;bool second=false;
+    pc->GetInputTouchState(ETouchIndex::Touch2,tx2,ty2,second);
+    bool cursor=CurrentPointer(Pointer);
+#if WITH_EDITOR
+    if(TouchTest){
+        touch=Finger;Pointer=FingerPoint;cursor=true;
+        second=SecondFinger;tx2=float(SecondPoint.X);ty2=float(SecondPoint.Y);
+    }
+#endif
+    const auto old=Hover;Hover={};
+    if(cursor&&!QuietHUD)for(int32 i=Buttons.Num()-1;i>=0;--i)if(Buttons[i].Hit(Pointer)){Hover=Buttons[i];break;}
+    if(old==Hover)HoverAge+=dt;
+    else HoverAge=0; // Pointer movement is quiet. Press and release have separate mechanical cues.
+    const bool active=touch||on(EKeys::LeftMouseButton);
+    const bool edge=touch?!WasTouch:tap(EKeys::LeftMouseButton)||(active&&!WasDown);
+    const bool key=on(EKeys::F)||on(EKeys::Enter)||on(EKeys::Gamepad_FaceButton_Bottom);
+    const bool strike=tap(EKeys::F)||tap(EKeys::Enter)||tap(EKeys::Gamepad_FaceButton_Bottom);
+    const bool drag=on(EKeys::RightMouseButton)||on(EKeys::MiddleMouseButton);
+    const auto delta=Pointer-LastPointer;
+    LastPointer=Pointer;WasTouch=touch;WasDown=active;
+    ControlAxis={0,0};
+    if(tap(EKeys::Escape)||tap(EKeys::Android_Back)||tap(EKeys::Gamepad_FaceButton_Right)){Back();return;}
+    if(tap(EKeys::L)){Act(U::ToggleLocale);return;}
+    const bool pair=touch&&second;
+    if((pair&&Surface()&&!Page&&Remote<0&&!FlightCamera)||Pinching||DrainTouches){
+        Down={};HoldTime=0;WasHeld=true;Hover={};HoverAge=0;ControlAxis=FVector2D::ZeroVector;
+        if(pair&&Surface()&&!Page&&Remote<0&&!FlightCamera&&Inhibit<=0){
+            MapGesture(FVector2D(tx2,ty2)-Pointer);
+            DrainTouches=false;
+        }else{
+            // Lifting either finger must not dispatch a team under the other
+            // one, or turn the tail end of a pinch into a one-finger pan.
+            Pinching=false;
+            DrainTouches=touch||second;
+        }
+        return;
+    }
+    if(Inhibit>0)return;
+    if(!Page&&tap(EKeys::Tab)&&!InFilm()&&Campaign()){QuietHUD=!QuietHUD;Hover={};return;}
+    if(QuietHUD&&touch&&edge){QuietHUD=false;return;}
+    if(edge&&cursor){
+        Down=Hover;CursorStart=Pointer;PressAt=Pointer;Ripple=0;HoldTime=0;WasHeld=false;
+        if(Down.Hold>0)Sound(TEXT("P7_Tick"),.32f);
+    }
+    if(strike&&KeyButton.Op&&!active){
+        Down=KeyButton;HoldTime=0;WasHeld=false;
+        if(Down.Hold>0)Sound(TEXT("P7_Tick"),.32f);
+    }
+    if(!active&&!key&&!edge&&!strike){Down={};WasHeld=false;HoldTime=0;}
+    if(Down.Op&&(active||key||edge||strike)){
+        if((active||edge)&&!(Down==Hover)&&Down.Op!=U::NavPad&&Down.Op!=U::Engage){
+            Down={};HoldTime=0;WasHeld=true;
+        }else if(Down.Op==U::NavPad)ControlAxis=FVector2D(Down.Arg,Down.Aux);
+        else if(Down.Op!=U::Engage&&Down.Op!=U::ManualBurn){
+            const bool done=WasHeld;Hold(Down.Op,Down.Arg,Down.Aux,Down.Hold,dt);
+            if(!done&&WasHeld)return;
+        }
+    }
+    auto num=[&](){
+        if(tap(EKeys::One))return 0;if(tap(EKeys::Two))return 1;if(tap(EKeys::Three))return 2;
+        if(tap(EKeys::Four))return 3;if(tap(EKeys::Five))return 4;if(tap(EKeys::Six))return 5;
+        return -1;
+    };
+    int32 n=num();
+    if(Page){
+        if(Page==U::EndConfirm&&Coda()&&CodaAge<15.f&&tap(EKeys::SpaceBar)){Act(U::EndShot);return;}
+        if(Page==U::ForecastPanel){
+            if(n>=0&&n<3)Act(U::TrialHeat,n);
+            if(tap(EKeys::N))Back();
+        }
+        else if(Page==U::SwitchRoom){
+            if(n>=0&&n<4)Act(U::FlipContact,n);
+            if(tap(EKeys::I))Back();
+            if(tap(EKeys::Q))Act(U::PickCell,(Bank+2)%3);
+            if(tap(EKeys::E))Act(U::PickCell,(Bank+1)%3);
+            if(tap(EKeys::SpaceBar))Act(U::RouteCell,3-BusRoute);
+        }
+        else if(Page==U::Crew&&n>=0&&n<3)Act(U::PickUnit,n);
+        else if(Page==U::Router&&n>=0&&n<3)Act(U::TapNode,n);
+        else if(Page==U::Bill&&n>=0&&n<PP7::Charters)Act(U::PickVote,n);
+        else if(Page==U::Crisis&&n>=0&&n<2)Act(U::Decide,n);
+        else if(Page==U::Entries){
+            if(tap(EKeys::MouseScrollDown)||tap(EKeys::Down))Sheet=FMath::Min(Sheet+1,PP7::LogLength-1);
+            if(tap(EKeys::MouseScrollUp)||tap(EKeys::Up))Sheet=FMath::Max(0,Sheet-1);
+        }
+        return;
+    }
+    if(InFilm()){
+        if(tap(EKeys::SpaceBar))Act(U::SkipClip);
+        else if(Reading&&(tap(EKeys::Right)||tap(EKeys::PageDown)))Act(U::LogAdvance,1);
+        else if(Reading&&(tap(EKeys::Left)||tap(EKeys::PageUp)))Act(U::LogAdvance,-1);
+        return;
+    }
+    if(!Campaign())return;
+    if(tap(EKeys::F5)&&!J.S.Finish){StoreSlot(1);return;}
+    if(tap(EKeys::F9)){if(Occupied[1])ReadSlot(1);else Open(U::Load);return;}
+    if(n>=0){
+        if(J.PhaseId==PP7::Checklist&&n<3)Act(U::Inspect,n);
+        if(J.PhaseId==PP7::Destination&&n<2)Act(U::PickShore,n);
+        if(J.PhaseId==PP7::AwakeCore&&n<3)Act(U::FocusSector,n);
+        if(J.PhaseId==PP7::Safing&&n<2)Act(U::SetLatch,n);
+        if(InPrism())Act(U::GoPortal,n);
+        if(Surface()&&n<4&&Remote<0)Act(U::Speed,1<<n);
+    }
+    if(J.PhaseId==PP7::SelfCheck&&tap(EKeys::SpaceBar)){Act(U::FastForward);return;}
+    ControlAxis+=FVector2D(int(on(EKeys::D)||on(EKeys::Right))-int(on(EKeys::A)||on(EKeys::Left)),
+        int(on(EKeys::W)||on(EKeys::Up))-int(on(EKeys::S)||on(EKeys::Down)));
+    if(J.IsFlight()||(InPrism()&&!Page)){
+        if(active&&!Down.Op)ControlAxis+=FVector2D(Pointer.X-CursorStart.X,CursorStart.Y-Pointer.Y)/FMath::Max(42.,Screen.Y*.11);
+        if(drag&&J.IsFlight())ControlAxis+=FVector2D(delta.X,-delta.Y)/FMath::Max(.5,dt*Screen.Y*.35);
+    }
+    if(Surface()){
+        if(Remote>=0){
+            if(tap(EKeys::R))DriveRig(Remote);
+            if(tap(EKeys::E))LeaveRig(false);
+            return;
+        }
+        if(tap(EKeys::E)&&Follow>=PP7::Rook){DriveRig(Follow);return;}
+        if(tap(EKeys::N)){Open(U::ForecastPanel);return;}
+        if(tap(EKeys::I)){Open(U::SwitchRoom);return;}
+        if(tap(EKeys::B)){Open(U::Options);return;}
+        if(tap(EKeys::SpaceBar)){Act(U::Speed,-1);return;}
+        if(tap(EKeys::R)){Act(U::ResetMap);return;}
+        if(tap(EKeys::M)){Act(U::PickPage,U::Machine);return;}
+        if(tap(EKeys::Tab)){Act(U::Visibility);return;}
+        if(tap(EKeys::P)){Act(U::EnterCore,-1);return;}
+        if(tap(EKeys::X)){Act(U::PickPage,U::Crew);return;}
+        if(tap(EKeys::C)){Act(U::PickPage,U::Bill);return;}
+        if(tap(EKeys::H)){Act(U::PickPage,U::Help);return;}
+        if(tap(EKeys::J)){Act(U::PickPage,U::Entries);return;}
+        if(tap(EKeys::V)){Act(U::View);return;}
+        if(tap(EKeys::MouseScrollUp)||tap(EKeys::Equals))Act(U::Zoom,-1);
+        if(tap(EKeys::MouseScrollDown)||tap(EKeys::Hyphen))Act(U::Zoom,1);
+        MapAngle+=(float(on(EKeys::E))-float(on(EKeys::Q)))*dt*39.f;
+        FVector2D move=ControlAxis.GetSafeNormal()*(dt*18600.*MapZoom);
+        if(drag||(active&&!Down.Op&&!edge&&(Pointer-CursorStart).Size()>6)){
+            move+=FVector2D(-delta.X,delta.Y)*MapZoom*34210./FMath::Max(512.,Screen.Y);
+        }
+        if(!move.IsNearlyZero()){
+            Follow=-1;
+            Center+=move.GetRotated(MapAngle);
+            Center.X=FMath::Clamp(Center.X,-30800.,30800.);Center.Y=FMath::Clamp(Center.Y,-30100.,16800.);
+        }
+    }
+}
+void APrismPawn::Activity(float dt){
+    using PP7::Field;
+    if(J.PhaseId==Field){
+        if(Remote>=0){DriveStep(dt);return;}
+        if(StageHint==2&&!J.S.Command){StageHint=0;Open(PrismUI::Editorial);Slide=1;return;}
+        Advance(dt);return;
+    }
+    if(!J.IsFlight()||J.Attempt)return;
+    auto* pc=Cast<APlayerController>(GetController());
+    const bool aid=TapAssist||Down.Op==PrismUI::Engage||
+        (pc&&(pc->IsInputKeyDown(EKeys::F)||pc->IsInputKeyDown(EKeys::Gamepad_FaceButton_Bottom)));
+    const bool boost=Down.Op==PrismUI::ManualBurn||(pc&&(pc->IsInputKeyDown(EKeys::SpaceBar)||pc->IsInputKeyDown(EKeys::LeftShift)));
+    if(J.Steer(dt,float(ControlAxis.X),float(ControlAxis.Y),boost,aid)){
+        Sound(TEXT("P7_Lock"),.81f);Blink=.62f;
+        if(J.FlyingComplete())Go(J.Emergency()?PP7::HullFilm:PP7::SleepFilm);
+        else Tell(PP_FORMAT("航向 %02d 已记录","Vector %02d recorded",J.Track),false,1.36f);
+    }
+}

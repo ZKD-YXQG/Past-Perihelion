@@ -61,7 +61,7 @@ def gauge(x,y,w,v,c):
         line((left,y),(left+w/31-5,y),c if i<round(v*31) else D,12)
 def scene(t,emergency=True):
     global frame
-    f=t if emergency else -20+t
+    f=t if emergency else -55+t
     frame=np.zeros((H,W,3),np.uint8);frame[:]=(4,12,19)
     rng=np.random.default_rng(1121+int(round(t*60)))
     jam=step(f,.78,2.64); lost=step(f,2.39,3.93); drift=step(f,3.38,6.76)
@@ -71,46 +71,75 @@ def scene(t,emergency=True):
     for j in range(12):
         x=39+14*j;line((x,51),(x+11,28),C if j<8 else B,7)
     text(242,24,'ASTERIA    /    07',32,WHT)
-    text(641,25,'FLIGHT DECK     +     GUIDANCE  &  CONTROL',28,FG)
+    text(641,25,'EOS     /     EQUATOR     +     INSERTION',28,FG)
     text(1824,28,'BUS  A' if f<5.46 else 'RESERVE',24,ICE if f<5.46 else HOT)
-    text(2356,22,'MET    128 : 42 : %05.2f'%(25+f),32,C,1)
-    label(53,'PROXIMITY RADAR','RNG   40 KM     /     AZ   000',ICE if jam<.39 else HOT)
-    o=(432,502)
-    for i in range(1,5):
-        ring(o,76*i,B if i==4 else D,2)
-    for d in range(0,360,2):
-        if d%30==0:
-            line(o,polar(o,302,d),D,1)
-            x,y=polar(o,341,d-90);text(x,y-13,'%03d'%d,19,FG,.5)
-        line(polar(o,304,d),polar(o,321 if d%10==0 else 310,d),B,2)
-    # Moving antenna leaves a phosphor tail. After bus loss the rotor coasts.
-    theta=((f if f<2.4 else 2.4+.47*(1-exp(-(f-2.4)/.47)))*167.-64)%360
-    for j in range(63):
-        a=theta-j*.82
-        plot([o,polar(o,301,a),polar(o,301,a-.85)],dim((16,114,138),(1.-lost)*(1-j/64)**1.42),1,True)
-    line(o,polar(o,302,theta),dim(C,1-lost),4)
-    plot([(432,470),(453,526),(432,516),(411,526)],WHT,1,True)
-    for i,(bearing,dist) in enumerate([(296,144),(51,221),(32,122),(183,282),(229,96),(334,252),(147,168),(241,263),(19,278)]):
-        a=bearing-90+1.17*f
-        q=polar(o,dist-min(4.,f)*(.94 if i!=5 else 9.2),a)
-        if i==5:
-            focus(q,23,dim(HOT if jam>.24 else ICE,1-lost))
-            if lost<.67:text(q[0]+31,q[1]-14,'C12',21,HOT if jam>.24 else ICE)
-        ring(q,7,dim(WHT if i!=5 else ICE,(1-lost)*(.64+.36*exp(-((theta-a)%360)*.03))),-1)
-        line(q,polar(o,dist-min(4.,f)*(.94 if i!=5 else 9.2)+16,a-2),dim(B,1-lost))
+    text(2356,22,'MET    128 : %02d : %05.2f'%(42+int((25+f)//60),(25+f)%60),32,C,1)
+    label(53,'VOLUMETRIC RADAR  /  3D','A E G I R     •     RING PLANE      /      40 KM',ICE if jam<.39 else HOT)
+    # Relative-motion plot, rotating azimuth and elevation.
+    o=(422,516)
+    view=t*.118+(.11 if not emergency else 1.263)
+    if lost:view-=max(0,f-2.18)*.118
+    def scope(x,y,z):
+        u=x*cos(view)-y*sin(view);v=y*cos(view)+x*sin(view)
+        return (o[0]+u*306,o[1]+v*123-245*z)
+    def latitude(r,z,alpha,c):
+        pp=[scope(r*cos(h),r*sin(h),z) for h in np.linspace(0,tau,122)]
+        plot(pp[:62],dim(c,alpha),2);plot(pp[61:],dim(c,alpha*.62),1)
+    for layer in (-.69,-.40,.0,.4,.69):latitude((1-layer**2)**.5,layer,1. if not layer else .53,B)
+    for rad in [.21,.47,.75]:latitude(rad,0,.72,B)
+    for a in np.linspace(0,pi,7)[:-1]:
+        plot([scope(cos(q)*cos(a),cos(q)*sin(a),sin(q)) for q in np.linspace(0,tau,91)],dim(B,.45),1)
+    for i in range(120):
+        x=cos(i*tau/120);y=sin(i*tau/120)
+        ext=1.07 if i%10==0 else 1.033
+        line(scope(x,y,0),scope(x*ext,y*ext,0),FG if i%10==0 else B,2)
+    for j,txt in enumerate(('000','090','180','270')):
+        x,y=scope(1.14*cos(j*pi/2),1.14*sin(j*pi/2),0);text(x,y-11,txt,18,FG,.5)
+    rotor=min(f,2.39)+.46*(1-exp(-max(0,f-2.39)/.46))
+    theta=2.07*rotor-.6
+    for i in range(32):
+        ray=theta-i*.017
+        line(o,scope(cos(ray),sin(ray),0),dim((19,94,93),(.05+.47*(1-i/32))*(1-lost)),5)
+    line(o,scope(cos(theta),sin(theta),0),dim(ICE,1-lost),3)
+    contacts=[(.11,.68,.4),(-.44,.57,-.34),(.69,.13,.29),(-.48,-.13,.24),(.16,-.67,.38),
+              (.41,-.38,-.29),(.66,-.32,.24),(-.62,.26,-.19),(.22,.14,.52)]
+    for k,(x,y,z) in enumerate(contacts):
+        move=step(t,.27,9.6) if not emergency else 1+step(f,0,2.43)*.32
+        x+=.19*(1-move);y-=.24*(1-move)
+        col=ICE if k!=5 else (250,171,82)
+        q=scope(x,y,z)
+        flick=(1.-lost)*(.93 if jam<.02 else (.54+.35*sin(33*t+k)))
+        line(scope(x,y,0),q,dim(col,.47*flick),2)
+        ring(scope(x,y,0),4,dim(C,.55*flick),1)
+        ring(q,6,dim(col,flick),-1); ring(q,11,dim(col,.48*flick),2)
+        line(q,scope(x+.075,y-.094,z),dim(col,.78*flick),2)
+        if k==5 and lost<.48:
+            focus(q,21,dim(col,flick),3)
+            text(q[0]+27,q[1]-17,'K-12',23,col)
+            for i in range(1,19,2):
+                line(scope(x*i/18,y*i/18,z*i/18),scope(x*(i+1)/18,y*(i+1)/18,z*(i+1)/18),dim(col,.62*flick),2)
+    for i in range(6):
+        v=step(t,.07+i*.29,1.1+i*.29) if not emergency else 1-lost
+        a=i*tau/6
+        plot([scope(.18*cos(x),.23*sin(x),0.) for x in np.linspace(a+.064,a+.94,18)],dim(ICE,.99*v),4)
+    plot([(422,501),(435,526),(422,521),(410,526)],WHT,1,True)
     if jam:
-        # False returns fill the cone before telemetry disappears.
-        for i in range(round((jam-.87*lost)*278)):
-            a,d=rng.normal(-76,42),rng.uniform(60,295)
-            arc(o,d,a,a+rng.uniform(.6,5),dim(C,rng.uniform(.13,.56)*(1-.7*lost)),int(rng.integers(1,5)))
-        for j in range(int(29*jam)):
-            y=int(rng.integers(196,830));ht=int(rng.integers(1,11))
+        for i in range(round((jam-.94*lost)*167)):
+            a,d=rng.uniform(0,tau),rng.uniform(.06,.96)
+            q=scope(d*cos(a),d*sin(a),rng.normal(0,.24))
+            line(q,(q[0]+rng.uniform(3,36),q[1]),dim(ICE,rng.random()*.77),2)
+        for j in range(int(31*jam)):
+            y=int(rng.integers(196,830));ht=int(rng.integers(1,14))
             stripe=frame[y:y+ht,75:783]
             stripe[:]=np.roll(stripe,round(rng.normal()*54*jam),axis=1)
             if j%3==1:stripe[:]=np.maximum(stripe,rng.integers(4,101,(ht,708,1),dtype='B'))
         if lost>.35:
-            for j in range(4):arc(o,146,j*90+6,j*90+48,dim(HOT,.65),3)
-            text(432,556,'TRACK LOST',31,HOT,.5)
+            frame[463:567,203:655]=(8,14,20)
+            line((203,463),(654,463),HOT,3);line((203,566),(654,566),HOT,3)
+            text(425,478,'TRACK  /  LOST',49,HOT,.5)
+    else:
+        text(48,840,'ECHO CLUSTER      /      K - 12     •     RELATIVE VELOCITY',21,FG)
+
     text(814,248,'CONTACTS',20)
     text(814,279,'09' if jam<.3 else '%02d'%rng.integers(12,99) if lost<.4 else '--',62,HOT if jam>.3 else WHT)
     text(814,394,'S / N     dB',20)
@@ -151,16 +180,18 @@ def scene(t,emergency=True):
     ox,oy=2074,468
     for r in [142,178,206]:ring((ox,oy),r,D)
     for i in range(6):
-        level=1-step(f,5.43+.44*i,6.64+.437*i)
+        level=(1-step(f,5.43+.44*i,6.64+.437*i)) if emergency else .25+.75*step(t,.14+i*.3,1.68+i*.3)
         a=154+60*i
         for j in range(6):arc((ox,oy),159+10*j,a+1,a+54,dim(ICE if level>.44 else HOT,.24+.76*level) if j<6*level else D,5)
-        if level<.92:arc((ox,oy),211,a+1,a+54,OFF,3)
+        if emergency and level<.92:arc((ox,oy),211,a+1,a+54,OFF,3)
     trace=[(0,-118),(22,-76),(22,23),(59,64),(60,90),(17,66),(20,102),(0,99)]
     for side in (-1,1):
         plot([(ox+side*x,oy+y) for x,y in trace],WHT,3)
         for j in range(8):line((ox+side*4,oy-60+j*16),(ox+side*15,oy-60+j*16),B,2)
-    text(1819,714,'CAPACITY',22);text(2321,695,'%03.0f %%'%(100*(1-loss)),56,ICE if loss<.12 else OFF,1)
-    gauge(1822,806,495,1-loss,ICE if loss<.28 else HOT)
+    loss=loss if emergency else .74*(1-step(t,.24,3.32))
+    charge=(1-loss) if emergency else .25+.75*step(t,.21,3.18)
+    text(1819,714,'CAPACITY',22);text(2321,695,'%03.0f %%'%(100*charge),56,ICE if loss<.12 else OFF,1)
+    gauge(1822,806,495,charge,ICE if loss<.28 else HOT)
     # Acquisition history shows the noise floor rising through real signal peaks.
     hx=np.arange(0,732);q=f-(731-hx)*.003
     noise=np.clip((q-.63)/2.,0,1)*np.clip((4.7-q)*.72,.1,1)*rng.uniform(.2,1.,len(q))
@@ -168,18 +199,19 @@ def scene(t,emergency=True):
     plot(list(zip(47+hx,938-levels)),HOT if jam>.16 else C,2)
     text(854,900,'NAV  /  07',23,B)
     text(1042,898,'VECTOR LOCKED' if drift<.14 else 'DEAD RECKONING' if drift<.99 else 'ATTITUDE UNBOUND',26,HOT if drift>.14 else ICE)
-    text(2356,895,'PROXIMITY WATCH' if not strike else 'PORT   /   IMPACT   T - %.1f'%(15.43-f),30,OFF if strike else FG,1)
+    text(2356,895,('FIELD ONLINE' if t>3.3 else 'RECHARGING') if not emergency else ('PROXIMITY WATCH' if not strike else 'PORT   /   IMPACT   T - %.1f'%(25.43-f)),30,OFF if strike else FG,1)
     frame[::4]=(frame[::4].astype('uint16')*7//8).astype('B')
     return frame
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
+    ap.add_argument('--refresh',action='store_true')
     ap.add_argument('--fps',type=int,default=60);ap.add_argument('--sample',action='store_true')
     a=ap.parse_args();cv.setNumThreads(1)
     for shot in ('failure','helm'):
-        folder=cache/('hud%d'%a.fps)/shot;folder.mkdir(parents=True,exist_ok=True)
+        folder=cache/('altimeter%d'%a.fps)/shot;folder.mkdir(parents=True,exist_ok=True)
         for i in ([0,126,277,529] if a.sample else range(a.fps*10)):
             dest=folder/f'{i+1:04}.jpg'
-            if dest.exists() and not a.sample:continue
+            if dest.exists() and not (a.sample or a.refresh):continue
             arr=scene(i/a.fps,shot=='failure')
             tmp=dest.with_name('next_'+dest.name)
             assert cv.imwrite(str(tmp),arr[:,:,::-1],[cv.IMWRITE_JPEG_QUALITY,99])

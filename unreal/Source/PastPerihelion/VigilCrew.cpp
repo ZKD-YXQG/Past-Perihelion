@@ -1,4 +1,5 @@
 #include "VigilCrew.h"
+#include "PPIndexedSurface.h"
 #include "PPShip.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -35,7 +36,8 @@ FVector ReadJoint(const uint8* Data){
     return {V[0],V[1],V[2]};
 }
 }
-void AVigilCrew::Fit(APPShip* Craft,int32 Profession){
+void AVigilCrew::Fit(APPShip* Craft,int32 Profession,bool FieldRoot){
+    FieldRole=FieldRoot?Profession:0;
     Vessel=Craft;
     TArray<uint8> Raw;
     constexpr int Start=4+15*12;
@@ -43,8 +45,18 @@ void AVigilCrew::Fit(APPShip* Craft,int32 Profession){
        Raw.Num()<Start+47 || (Raw.Num()-Start)%47 || FMemory::Memcmp(Raw.GetData(),"WTC4",4)){
         UE_LOG(LogTemp,Error,TEXT("WATCH invalid suit"));return;
     }
+    // Each pressure garment uses the flight skeleton. A kit may append its
+    // own triangles to those joints but cannot replace the garment or pose.
+    if(FieldRoot&&Profession>=1&&Profession<=3){
+        const auto path=FPaths::ProjectContentDir()/FString::Printf(TEXT("Geometry/Kit%d.rig"),Profession);
+        TArray<uint8> addon;
+        if(FFileHelper::LoadFileToArray(addon,*path)&&addon.Num()>Start&&(addon.Num()-Start)%47==0&&
+            !FMemory::Memcmp(addon.GetData(),Raw.GetData(),Start)){
+            Raw.Append(addon.GetData()+Start,addon.Num()-Start);
+        }else UE_LOG(LogTemp,Error,TEXT("WATCH missing or mismatched expedition kit %d"),Profession);
+    }
     const FLinearColor Paint[]={{.031f,.041f,.058f},{.547f,.56f,.543f},{.071f,.089f,.11f},
-        Profession==1?FLinearColor(.69f,.179f,.028f):Profession==2?FLinearColor(.041f,.382f,.269f):FLinearColor(.066f,.212f,.419f),
+        (FieldRoot?Profession==3:Profession==1)?FLinearColor(.69f,.179f,.028f):Profession==2?FLinearColor(.041f,.382f,.269f):FLinearColor(.066f,.212f,.419f),
         {1,.12f,.016f},{.482f,.56f,.59f},{.017f,.031f,.043f},{.517f,.847f,1.f},{.306f,.321f,.331f},
         {.013f,.019f,.023f},{.75f,.79f,.78f},{.051f,.056f,.064f},{.724f,.408f,.044f}};
     UMaterialInstanceDynamic* Materials[13];
@@ -60,6 +72,7 @@ void AVigilCrew::Fit(APPShip* Craft,int32 Profession){
     }
     TArray<FSuitBatch> Sections;Sections.SetNum(15*13);
     for(int i=0;i<15;i++)Socket[i]=ReadJoint(Raw.GetData()+4+i*12);
+    FPPIndexedSurface cache((Raw.Num()-Start)/47);
     for(int a=Start;a<Raw.Num();a+=47){
         const int j=Raw[a],m=Raw[a+1];if(j>=15 || m>=13)continue;
         auto& Part=Sections[j*13+m];
@@ -68,14 +81,15 @@ void AVigilCrew::Fit(APPShip* Craft,int32 Profession){
             auto P=ReadJoint(v);
             const auto* N=reinterpret_cast<const int8*>(v+12);
             const auto Normal=FVector(N[0],N[1],N[2]).GetSafeNormal();
-            Part.I.Add(Part.P.Add(P));Part.N.Add(Normal);
+            if(!cache.Emit(j*13+m,P,Normal,Part.P,Part.N,Part.I))continue;
             const auto Axis=Normal.GetAbs();
             Part.UV.Add((Axis.Z>.72?FVector2D(P.X,P.Y):Axis.X>Axis.Y?FVector2D(P.Y,P.Z):FVector2D(P.X,P.Z))/33.);
         }
     }
+    cache.Report(TEXT("Watch"));
     for(int i=0;i<15;++i){
         auto* Surface=NewObject<UProceduralMeshComponent>(this);
-        Plates.Add(Surface);AddInstanceComponent(Surface);Surface->SetupAttachment(Vessel->Guest);
+        Plates.Add(Surface);AddInstanceComponent(Surface);Surface->SetupAttachment(FieldRoot?GetRootComponent():Vessel->Guest.Get());
         Surface->SetRelativeLocation(Socket[i]-FVector(0,0,88));
         Surface->SetCollisionEnabled(ECollisionEnabled::NoCollision);Surface->SetLightingChannels(true,true,false);
         Surface->SetCanEverAffectNavigation(false);Surface->SetCastShadow(true);
@@ -202,7 +216,12 @@ void AVigilCrew::Escort(APPPilot* Player,float Delta){
     }
     Pose(*Player,Delta,Speed);
 }
-void AVigilCrew::Pose(APPPilot& Player,float Delta,float Speed){
+void AVigilCrew::Expedition(AActor& Eye,float Dt,float Advance,bool Work){
+    if(Plates.Num()!=15||Dt<=0)return;
+    IsWorking=Work;Stride=FMath::Frac(Stride+Advance/115.f);
+    Pose(Eye,Dt,FMath::Clamp(Advance/Dt,0.f,530.f));
+}
+void AVigilCrew::Pose(AActor& Player,float Delta,float Speed){
     const double Now=GetWorld()->GetTimeSeconds();
     const auto At=GetActorTransform();
     auto Put=[&](int J,FVector Location,const FQuat& Turn){
@@ -211,8 +230,8 @@ void AVigilCrew::Pose(APPPilot& Player,float Delta,float Speed){
     const double Gait=2.*UE_DOUBLE_PI*Stride;
     Lean=FMath::FInterpTo(Lean,FMath::Clamp(Speed/156.f,0.f,1.f),Delta,8.2f);
     Knelt=FMath::FInterpTo(Knelt,IsWorking?1.f:0.f,Delta,4.2f);
-    const bool Pilot=Vessel->Companion==3;
-    const bool FieldTask=IsWorking&&Vessel->Mission==14;
+    const bool Pilot=(FieldRole?FieldRole:Vessel->Companion)==3;
+    const bool FieldTask=IsWorking&&(FieldRole||Vessel->Mission==14);
     const float Crouch=Knelt*(FieldTask&&!Pilot?1.f:Vessel->Mission==12?.51f:.126f);
     const double Wave=FMath::Sin(FMath::Clamp(Salute/1.83f,0.f,1.f)*UE_DOUBLE_PI);
     const double Pulse=FMath::Sin(3.14*Now);

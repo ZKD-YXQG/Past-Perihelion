@@ -1,4 +1,10 @@
-# HarmonyOS · 0.0.5 冷启动
+# HarmonyOS · 近日点之后 / Past Perihelion
+
+[简体中文](#简体中文) · [English](#english)
+
+## 简体中文
+
+0.0.7「棱镜」使用独立构建副本。主控生存调度、六段可交互序章和旧版头盔记录共用一个应用，存档互相独立。ArkUI 根据播放请求的语言和实际进度绘制字幕。两种语言共用每段片源。[公开测试版](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.7)使用未签名 HAP，签名测试在独立副本中进行。
 
 [从 UE 5.8 构建鸿蒙 ARM64 HAP](Port.md) · [本地验收记录](Build.md) · [中国大陆上架准备](store/)
 
@@ -18,3 +24,26 @@
 [0.0.5 Release](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.5) 提供实验性 ARM64 HAP。文件名包含 unsigned，安装前请阅读[签名与真机说明](Port.md#签名与真机)。调试证书和已登记设备的安装包仅留在本地。尚未提交应用市场。
 
 如果准备把项目适配到另一款 UE 游戏，建议从 [PPAudioOHOS](Native/PPAudioOHOS/)、[原生播放器](Native/ColdCinema.ets) 和[资源装载](Native/StageFiles.hpp) 开始。模型名称、包名、目录和机型画质档位需要针对各自工程调整。
+
+## English
+
+0.0.7 Prism uses a separate build copy. The AI survival campaign, six-part interactive opening and old Helmet archive share an app, with different save slots for the two campaigns. ArkUI cues subtitles to media time and the language of each playback request. The two languages share each video. The [public playtest](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.7) supplies an unsigned HAP. Local signing tests use a separate copy.
+
+[Build an ARM64 HAP from UE 5.8](Port.md) · [Local verification history](Build.md) · [Mainland China submission preparation](store/)
+
+Thanks to **[panedioic for OHUnrealEngine](https://github.com/panedioic/OHUnrealEngine)**, including the OHOS platform, deployment template and native bridge. The upstream repository requires Unreal Engine source access.
+
+The ARM64 version shares C++ levels, companions, saves and art with the desktop game and retains landscape touch controls. Local test status and published builds are recorded separately. This directory contains no Epic source code, developer certificates or SDKs.
+
+### Preparation
+
+- The standard Windows UE 5.8 installation used for the project lacked the OHOS target. The community UE 5.8.4 OHOS branch used here is experimental. Obtain Epic source access independently and keep its source out of the public project.
+- Prepare the branch and GitDependencies separately, retaining LinuxArm64 dependencies. Follow README_OHOS.md upstream for the OHOS SDK, Clang 20, mixed runtime and third-party static libraries. Tests used DevEco Studio SDK 6.1.1 API 24 and Clang 20.1.8. End the SDK path with the API number. Avoid spaces on Windows and normalize to forward slashes for CMake.
+- [Build notes](Build.md) and scripts concern the game only. Use an independent working copy for mobile settings to keep desktop and Android builds unaffected. Test the ARM64 runtime on an ARM64 device. An x86_64 emulator can only check the UI here.
+- [Mainland China preparation](store/) covers draft listing copy, qualifications, privacy checks and test steps. No store review has been requested. Android APK and HarmonyOS HAP are separate builds.
+
+### Availability
+
+The [0.0.5 release](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.5) includes an experimental ARM64 HAP marked unsigned. Read the [signing and device notes](Port.md#签名与真机) before installation. Debug credentials and device-specific packages stay local. There is no app store release.
+
+For another UE project, start with [PPAudioOHOS](Native/PPAudioOHOS/), the [native player](Native/ColdCinema.ets) and [resource installer](Native/StageFiles.hpp). Adapt model names, bundle name, directories and device quality profiles to the new game.

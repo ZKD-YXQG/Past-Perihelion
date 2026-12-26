@@ -17,7 +17,7 @@ def ground(x,y):
     ridge=2.64*(np.sin(.031*y+.16*np.sin(.174*x))+.71*np.sin(.07*x+.086*y))
     land=band+scar+drift+bulge+(ridge+grain)*st(26,162,area)
     # Grooved ice is polished at the actual points of contact.
-    if shot!='fall':
+    if shot not in ('fall','bowshock'):
         fract=abs(y+41.3+.23*x+1.23*np.sin(.47*x)+.39*np.sin(1.9*x))
         land+=.52*g((fract-2.)/1.03)-1.63*g(fract/.92)
     return land
@@ -44,13 +44,21 @@ def surface():
     rough=n('Bump',{'Height':sandstone,'Strength':.49,'Distance':1.57})
     drift=n('Bump',{'Normal':rough.outputs[0],'Height':sastrugi,'Strength':.53,'Distance':.62})
     wire(n('Bump',{'Normal':drift.outputs[0],'Height':crystal,'Strength':.566,'Distance':.12}).outputs[0],bs.inputs['Normal'])
-    count=935 if shot!='fall' else 1181
+    count=935 if shot not in ('fall','bowshock') else 1181
     if selection.startswith('draft='):
-        count=535 if shot!='fall' else 673
+        count=535 if shot not in ('fall','bowshock') else 673
     t=np.linspace(-1,1,count,dtype=np.float32)
-    u=t*(158+843*t**2+1500*t**6) if shot!='fall' else t*(1134+1367*t**4)
+    u=t*(158+843*t**2+1500*t**6) if shot not in ('fall','bowshock') else t*(1134+1367*t**4)
     x,y=np.meshgrid(u,u)
     z=ground(x,y)
+    if shot in ('fall','bowshock'):
+        # Fold the playable survey into the much larger circumpolar terrain.
+        margin=np.clip((np.maximum(abs(x),abs(y))-1840.)/659.,0.,1.)
+        if shot=='bowshock':
+            alpha=(abs(x)**6+abs(y)**6)**(1./6.)+131*np.sin(.00361*y+1.329*np.sin(.0039*x))+37*np.cos(.0127*x-.0082*y)
+            margin=np.clip((alpha-1541.)/774.,0.,1.)
+        z-=margin*margin*(3.-2.*margin)*(z+109.)
+
     m0=bpy.data.meshes.new('The ice divide')
     verts=np.stack([x,y,z],axis=2).astype('f')
     m0.vertices.add(count*count);m0.vertices.foreach_set('co',verts.reshape(-1))

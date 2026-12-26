@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MIT
+// Surface UVs are in 2.18-metre units. Fold the frost rows along the drift
+// field before sampling the powder. All passes use one world-locked domain.
+float2 u=float2(Grid);
+float2 warp=float2(sin(.193*u.x+.106*u.y),sin(.109*u.x-.208*u.y))*.72;
+warp+=float2(sin(.041*u.x-.027*u.y),sin(.038*u.y+.052*u.x))*2.4;
+return u+warp;

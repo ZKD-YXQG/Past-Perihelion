@@ -1,4 +1,5 @@
 #include "PPShip.h"
+#include "PPIndexedSurface.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -15,7 +16,7 @@ void APPShip::BuildPods(){
         if(!FFileHelper::LoadFileToArray(Bytes,*File)||!Bytes.Num()||Bytes.Num()%40){
             UE_LOG(LogTemp,Error,TEXT("Missing geometry %s"),*File);continue;
         }
-        FPanel Panels[5];
+        FPanel Panels[5];FPPIndexedSurface cache(Bytes.Num()/40);
         for(int32 Offset=0;Offset<Bytes.Num();Offset+=40){
             uint32 Slot;float Coords[9];
             FMemory::Memcpy(&Slot,Bytes.GetData()+Offset,4);
@@ -24,13 +25,17 @@ void APPShip::BuildPods(){
             auto& P=Panels[Slot];
             FVector Points[3];
             for(int i=0;i<3;i++)Points[i]=FVector(Coords[3*i],Coords[3*i+1],Coords[3*i+2]);
+            // The pole of each old berth cap has coincident export vertices.
+            // Drop the zero-area face before reusing vertices across triangles.
+            if(Points[0]==Points[1]||Points[1]==Points[2]||Points[0]==Points[2])continue;
             const FVector Normal=FVector::CrossProduct(Points[2]-Points[0],Points[1]-Points[0]).GetSafeNormal();
             for(const FVector& Point:Points){
-                P.I.Add(P.V.Add(Point));P.N.Add(Normal);
+                if(!cache.Emit(int32(Slot),Point,Normal,P.V,P.N,P.I))continue;
                 const FVector Axis=Normal.GetAbs();
                 P.UV.Add((Axis.Z>.7?FVector2D(Point.X,Point.Y):FVector2D(Axis.X>Axis.Y?Point.Y:Point.X,-Point.Z))/195.);
             }
         }
+        cache.Report(TEXT("Cryo"));
         for(int Index=0;Index<(Terminal?2:3);++Index){
             auto* Part=NewObject<UProceduralMeshComponent>(this);
             AddInstanceComponent(Part);Part->SetupAttachment(DeckRoot);

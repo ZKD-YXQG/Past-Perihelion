@@ -77,15 +77,15 @@ void FRiftBreak::Form(APPShip& Ship,const TCHAR* Id,const FTransform& Frame,FVec
         M->SetCollisionResponseToChannel(ECC_Pawn,Blocks?ECR_Block:ECR_Ignore);
         M->SetCollisionResponseToChannel(ECC_Camera,ECR_Ignore);
         M->SetCollisionEnabled(Blocks?ECollisionEnabled::QueryAndPhysics:ECollisionEnabled::NoCollision);
-        TArray<FVector> Hull,Pos,Normal;
+        TArray<FVector> ShardPoints,Pos,Normal;
         TArray<int32> Tris;
         TArray<FVector2D> UV;
         for(double Sign:{-.5,.5})for(const auto& V:P)
-            Hull.Add(FVector(V.X-Center.X,V.Y-Center.Y,Gauge*Sign)*.986);
+            ShardPoints.Add(FVector(V.X-Center.X,V.Y-Center.Y,Gauge*Sign)*.986);
         auto Tri=[&](int a,int b,int c){
-            FVector Norm=((Hull[b]-Hull[a])^(Hull[c]-Hull[a])).GetSafeNormal();
+            FVector Norm=((ShardPoints[b]-ShardPoints[a])^(ShardPoints[c]-ShardPoints[a])).GetSafeNormal();
             for(auto index:{c,b,a}){
-                FVector V=Hull[index];
+                FVector V=ShardPoints[index];
                 Tris.Add(Pos.Add(V));Normal.Add(Norm);
                 UV.Add(FVector2D(V.X+Offset.X,V.Y+Offset.Y+V.Z*.57)/291.);
             }
@@ -93,7 +93,7 @@ void FRiftBreak::Form(APPShip& Ship,const TCHAR* Id,const FTransform& Frame,FVec
         for(int j=1;j<N-1;++j){Tri(0,j+1,j);Tri(N,N+j,N+j+1);}
         for(int j=0;j<N;++j){const int k=(j+1)%N;Tri(j,k,k+N);Tri(j,k+N,j+N);}
         M->CreateMeshSection(0,Pos,Tris,Normal,UV,TArray<FColor>(),{},false);
-        M->AddCollisionConvexMesh(Hull);
+        M->AddCollisionConvexMesh(ShardPoints);
         if(Ice)M->SetMaterial(0,i%5==1?Ship.Snowfield.Get():Ship.Ice.Get());
         else {
             auto* Material=UMaterialInstanceDynamic::Create(Ship.HullSkin,&Ship);
