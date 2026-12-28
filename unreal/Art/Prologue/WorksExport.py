@@ -14,7 +14,7 @@ from ServicePlan import Yard,rounded_route
 from Propulsion import data as loadout
 root=arts.parents[1]
 s=bpy.context.scene
-assert s.frame_end==4080
+assert s.frame_end==2160
 s.frame_set(s.frame_end)
 plan=Yard().build()
 assert json.loads(bpy.data.texts['Services.json'].as_string())['routes']==json.loads(json.dumps(plan.lines))

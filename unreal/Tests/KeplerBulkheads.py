@@ -13,7 +13,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Art/Prologue'))
 from FramesPlan import RISER,STATIONS
 from ServicePlan import BLOCKS
 s=bpy.context.scene
-s.frame_set(4080)
+s.frame_set(2160)
 ports=json.loads(bpy.data.texts['Services.json'].as_string())['doors']
 probes=[]
 def flat(category,x1,x2,y,z):probes.append((category,x1,x2,y,z))

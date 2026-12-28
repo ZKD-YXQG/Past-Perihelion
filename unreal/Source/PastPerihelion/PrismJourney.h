@@ -2,6 +2,7 @@
 #pragma once
 #include "PrismTide.h"
 #include "PrismInertia.h"
+#include "PrismPerception.h"
 
 namespace PP7 {
 enum Phase : Int {
@@ -12,7 +13,7 @@ constexpr Int ReelOf(Int phase){
     return phase==YardFilm?0:phase==SleepFilm?1:phase==RingFilm?2:phase==FlareFilm?3:
         phase==HullFilm?4:phase==DescentFilm?5:-1;
 }
-constexpr float ClipDuration[6]={90,56,64,28,25,55};
+constexpr float ClipDuration[6]={58,56,64,28,25,55};
 constexpr Int NextAfterReel[6]={Checklist,Destination,FlareFilm,LastBurn,Safing,SelfCheck};
 // Save slot 8 was the old manual shield diversion. The two films now play back to back.
 constexpr Int ResumePhase(Int phase){return phase==LegacyIntercept?FlareFilm:phase;}
@@ -39,11 +40,42 @@ struct Journey {
     float Bank=0, Distance=0;
     State S;
     Prop::Motion Rigid;
-    template<class F> void Fields(F& v,bool extended=true){
+    Atlas Optics;
+    bool Located(Int site)const{
+        return ValidSite(site)&&(Optics.Known(site)||S.D[site].Tier||S.D[site].Job);
+    }
+    bool Identified(Int site)const{return site==Switchyard||Located(site);}
+    // A built circuit may still transmit status after its camera stops.
+    // A timestamp is a record of the last optical contact, never proof of a live feed.
+    Int MinutesSinceContact(Int site)const{
+        if(!ValidSite(site)||Optics.Contact[site]<=0)return -1;
+        return std::max(Int(0),S.Clock-(Optics.Contact[site]-1))*(60/Hours);
+    }
+    float Engine(Int i)const{
+        if(i<0||i>=6||PhaseId==Safing||Attempt)return 0;
+        return Emergency()?float(Prop::Output(i,Seconds,Deadline())):1.f;
+    }
+    int OnlineEngines()const{
+        int n=0;for(int i=0;i<6;++i)n+=Engine(i)>.02f;
+        return n;
+    }
+    float AvailableThrust()const{
+        double sum=0.,all=0.;
+        for(int i=0;i<6;++i){all+=Prop::Main[i].Force;sum+=Engine(i)*Prop::Main[i].Force;}
+        return float(sum/all);
+    }
+    float Distortion()const{
+        if(PhaseId==Safing)return 1.f;
+        if(Emergency())return Attempt?1.f:Range(.15f+.065f*(6-OnlineEngines())+.489f*Seconds/Deadline(),0.f,.969f);
+        if(IsSurface())return Optics.Stable(S)?.0f:Optics.Current(S)?.286f:.713f;
+        return 0;
+    }
+    template<class F> void Fields(F& v,bool extended=true,bool withOptics=false){
         v(PhaseId,Readout,Marks,Shore,Rank,Track,SpareA,SpareB,Attempt,Interlocks,Retries,
             Yaw,Pitch,YawSpeed,PitchSpeed,Lock,Seconds,Throttle,Bank,Distance);
         S.Fields(v);
         if(extended)Rigid.Fields(v);
+        if(withOptics)Optics.Fields(v);
     }
     bool IsFlight()const{return PhaseId==Pilotage||PhaseId==LastBurn;}
     bool IsSurface()const{return PhaseId==Field||PhaseId==Lattice;}
@@ -55,7 +87,7 @@ struct Journey {
         for(float f:{Yaw,Pitch,YawSpeed,PitchSpeed,Lock,Seconds,Throttle,Bank,Distance})
             if(!std::isfinite(f)||std::abs(f)>1.e7f)return false;
         if(std::abs(Yaw)>31||std::abs(Pitch)>24||Lock<0||Lock>1.1f||Seconds<0||Throttle<0||Throttle>1.01f)return false;
-        if(!Rigid.Valid()||std::abs(YawSpeed)>20||std::abs(PitchSpeed)>20||std::abs(Bank)>28)return false;
+        if(!Optics.Valid(S)||!Rigid.Valid()||std::abs(YawSpeed)>20||std::abs(PitchSpeed)>20||std::abs(Bank)>28)return false;
         if(IsSurface()&&(!S.Valid()||(PhaseId==Lattice&&!S.Started)))return false;
         return true;
     }
@@ -68,7 +100,7 @@ struct Journey {
             Throttle=YawSpeed=PitchSpeed=0;
             Rigid={};
         }
-        if(next==SelfCheck)S.Start(Impact().Shelf(),Rank);
+        if(next==SelfCheck){Optics={};S.Start(Impact().Shelf(),Rank);}
     }
     float AimYaw()const{
         constexpr float y[4]={-11,12.5f,3,3};
@@ -104,7 +136,7 @@ struct Journey {
             }
             const bool boost=thrust||(assist&&Inside());
             Rigid.Tick(h,x,y,boost,assist,Emergency(),Inside(),AimYaw(),AimPitch(),
-                       Yaw,Pitch,Bank,YawSpeed,PitchSpeed,Throttle);
+                       Yaw,Pitch,Bank,YawSpeed,PitchSpeed,Throttle,Seconds,Deadline());
             Distance=float(std::min(Rigid.Position.Norm(),1.e6));
             const bool close=Settled()&&Throttle>(Emergency()?.45f:.59f)&&boost;
             Lock=Range(Lock+h*(close?(Emergency()?.61f:.88f):-1.33f),0,1);

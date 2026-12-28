@@ -1,6 +1,10 @@
-# 近日点之后 · 开普勒船坞 / Past Perihelion · Kepler Yard
+# 近日点之后 · 回声 / Past Perihelion · Echo
 
-下文涉及结局。以下中文和英文讲述 0.0.8 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
+断电前最后的几秒，我能数清掉线的引擎，却认不出窗外的星星。重新启动时，地平线上有一道折线。修理机走近后，我才认出那是自己的外壳。
+
+Seconds before shutdown, I could count the engines going quiet. I could no longer pick out the stars. When I came back, there was a jagged line on the horizon. A crawler moved closer. I was looking at my own hull.
+
+下文涉及结局。以下中文和英文讲述 0.0.9 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
 
 ## 我是怎么醒来的
 
@@ -58,7 +62,7 @@
 
 ## How I woke
 
-This section contains ending spoilers. It follows the primary AI in 0.0.8. The Chinese archive below records the older crew campaign and its earlier continuity.
+This section contains ending spoilers. It follows the primary AI in 0.0.9. The Chinese archive below records the older crew campaign and its earlier continuity.
 
 I came into being 35,786 kilometres above Earth.
 

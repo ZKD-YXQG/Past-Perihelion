@@ -57,7 +57,7 @@ void APrismPawn::BeginPlay(){
     }
     // Keep the field suit parent resident with the other shared materials.
     // Otherwise the first crew member loads its package on the cut from Land.
-    for(const TCHAR* name:{TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")}){
+    for(const TCHAR* name:{TEXT("Echo"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")}){
         const FString path=FString::Printf(TEXT("/Game/Prism/M_%s.M_%s"),name,name);
         if(auto* shader=LoadObject<UMaterialInterface>(nullptr,*path))Materials.Add(FName(name),shader);
     }
@@ -71,7 +71,7 @@ void APrismPawn::BeginPlay(){
 #if WITH_EDITOR
     // Complete the uncommon surface and cabin permutations before the first
     // dynamic instance. A cold editor can otherwise show the default shader.
-    if(FApp::CanEverRender())for(const TCHAR* plate:{TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("LandingIce"),TEXT("Expedition")}){
+    if(FApp::CanEverRender())for(const TCHAR* plate:{TEXT("Echo"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("LandingIce"),TEXT("Expedition")}){
         if(auto* ready=Materials.Find(plate);ready&&*ready){
             (*ready)->EnsureIsComplete();
             UE_LOG(LogTemp,Display,TEXT("KEPLER_LAMINATE complete=%d %s"),int32((*ready)->IsComplete()),plate);
@@ -90,10 +90,10 @@ void APrismPawn::BeginPlay(){
     TouchTest=Capture&&FParse::Param(FCommandLine::Get(),TEXT("PrismTouch"));
     if(Capture)TickCount=-41;
 #endif
-    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.0.8 textures=%d"),Art.Num());
+    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.0.9 textures=%d"),Art.Num());
 }
 void APrismPawn::EndPlay(const EEndPlayReason::Type Reason){
-    CloseReel();CinemaMode(false);
+    ClearEcho();CloseReel();CinemaMode(false);
     for(UAudioComponent* SoundLayer:Music)if(IsValid(SoundLayer))SoundLayer->Stop();
     for(UAudioComponent* loop:Ambience)if(IsValid(loop))loop->Stop();
     for(UAudioComponent* voice:NozzlePickups)if(IsValid(voice))voice->Stop();
@@ -139,6 +139,7 @@ void APrismPawn::Go(int32 phase,bool fromSave){
     const int32 stage=clip||phase==PP7::Atrium?0:
         phase==PP7::Lattice?2:
         phase==PP7::Field||phase==PP7::SelfCheck?3:1;
+    ResetEcho(fromSave);
     PrepareScene(stage);
     if(phase==PP7::Field){
         if(!J.S.Started)Open(PrismUI::Crew);
@@ -239,6 +240,7 @@ void APrismPawn::Back(){
 void APrismPawn::TaskHint(){
     namespace P=PP7;
     if(!J.S.Started){Open(PrismUI::Crew);return;}
+    if(RelayPending()){MoveTo(PP7::Switchyard);return;}
     const int32 g=J.S.Goal();
     if(g>=0||g<=-100){MoveTo(g>=0?g:-100-g);return;}
     if(g==-9){Open(PrismUI::Ending);return;}
@@ -264,6 +266,11 @@ int32 APrismPawn::Preferred(int32 target)const{
     return best;
 }
 void APrismPawn::SortCrew(int32 target){
+    if(target==PP7::Switchyard&&J.S.Started&&!J.Optics.ClosedBy){Unit=J.S.First;return;}
+    if(!Located(target)){
+        for(int i:{int(PP7::Rook),int(PP7::Wren),int(PP7::Kite),int(PP7::Geologist),int(PP7::Mechanic),int(PP7::Pilot)})
+            if(PP7::CanScout(J.S,i,target)==PP7::Accepted){Unit=i;return;}
+    }
     const int32 best=Preferred(target);
     if(best>=0)Unit=best;
     else if(!J.S.Running(Unit))Unit=PP7::Rook;
@@ -289,9 +296,9 @@ void APrismPawn::News(int32 last){
         }
         if(keep<0&&rec->Code!=PP7::Deployed&&rec->Code!=PP7::Returned)keep=j;
     }
-    if(keep>=0)Tell(EosText::LogLine(*s.Entry(keep)),false,4.47f);
+    if(keep>=0)Tell(EosText::LogLine(*s.Entry(keep),J),false,4.47f);
     else if(last!=s.HistoryHead&&s.Entry(0)&&s.Entry(0)->Code==PP7::Returned)
-        Tell(EosText::LogLine(*s.Entry(0)),false,1.8f);
+        Tell(EosText::LogLine(*s.Entry(0),J),false,1.8f);
 }
 void APrismPawn::Advance(float dt){
     auto& s=J.S;
@@ -301,6 +308,7 @@ void APrismPawn::Advance(float dt){
     while(SimRemainder>=1.f&&!s.Finish&&!s.Command&&Pace){
         const int32 head=s.HistoryHead;
         s.Tick();SimRemainder-=1.f;
+        if(Scene==3)ReadCameras(false);
         if(s.HistoryHead>head)News(head);
         if(s.Finish){
             Pace=0;Open(PrismUI::EndConfirm);
@@ -337,5 +345,6 @@ void APrismPawn::Tick(float dt){
         else Activity(dt);
     }
     if(Scene>0)SceneTick(dt);
+    UpdateEcho(dt);
     Mix(dt);
 }

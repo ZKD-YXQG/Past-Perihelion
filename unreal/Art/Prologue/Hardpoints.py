@@ -60,5 +60,5 @@ def hardpoints10(shop):
             ob=shop.attach(kit,label+' / '+purpose,'line-'+label,'POD',.032)
             ob['Hardpoint']=label
             kv(ob,'hide_render',True,1)
-            kv(ob,'hide_render',False,1+round(49.4*60))
+            kv(ob,'hide_render',False,1+round(21.6*60))
 hardpoints10(shop)

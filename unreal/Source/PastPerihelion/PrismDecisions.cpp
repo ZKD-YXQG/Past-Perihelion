@@ -110,7 +110,7 @@ void Frame::command(){
         rect(left,top,412,66,A(c,over?.19f:.053f));
         icon(i==P::Power?0:i==P::Life?6:i==P::Navigation?11:i==P::Deflection?8:5,left+29,top+33,13,c);
         label(N::Node(i),left+59,top+7,17,White,177,Strong);
-        label(N::Region(P::Link[i]),left+59,top+35,14,Mute,198);
+        label(contactName(P::Link[i]),left+59,top+35,14,Mute,198);
         end(S.Has(i)?PP_WORD("连接完成","Linked"):ready?PP_WORD("前往重连","Reconnect"):PP_WORD("定位故障","Locate"),left+395,top+21,15,c,141,Strong);
     }
     line(x,y+466,x+838,y+466,Border);

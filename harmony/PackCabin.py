@@ -78,7 +78,7 @@ def collect(opt):
     # The launch shell can outlive the cook. Pull the version and title from
     # the current project while retaining the OpenHarmony cook format.
     settings=opt.geometry.resolve().parents[1]/'Config'/'DefaultGame.ini'
-    if not settings.is_file() or b'ProjectVersion=0.0.8' not in settings.read_bytes():raise ValueError('Prepare a 0.0.8 project copy')
+    if not settings.is_file() or b'ProjectVersion=0.0.9' not in settings.read_bytes():raise ValueError('Prepare a 0.0.9 project copy')
     files[GAME+'/Config/DefaultGame.ini']=settings
     current=settings.parents[1]
     # Never ship the name/version or obsolete module list of a previous staged build.
@@ -133,8 +133,8 @@ def write(opt):
                 if name==GAME+"/Config/DefaultGame.ini":
                     data=data.replace(b'bUseIoStore=True',b'bUseIoStore=False')
                 if name==GAME+"/Config/DefaultEngine.ini":
-                    data=re.sub(rb'(?m)^VersionDisplayName=.+$',b'VersionDisplayName=0.0.8',data)
-                    data=re.sub(rb'(?m)^StoreVersion=.+$',b'StoreVersion=8',data)
+                    data=re.sub(rb'(?m)^VersionDisplayName=.+$',b'VersionDisplayName=0.0.9',data)
+                    data=re.sub(rb'(?m)^StoreVersion=.+$',b'StoreVersion=9',data)
                 if name=="Engine/Config/Unix/UnixEngine.ini":
                     data=data.replace(b'AudioMixerModuleName=AudioMixerSDL',b'AudioMixerModuleName=PPAudioOHOS')
                     if b'AudioMixerModuleName=PPAudioOHOS' not in data:raise ValueError('Audio profile')

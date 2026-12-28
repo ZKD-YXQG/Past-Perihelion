@@ -11,7 +11,7 @@ if(QA&&FParse::Param(FCommandLine::Get(),TEXT("PrismWatch"))){
     }
     if(!pair&&(s.Lina||s.Auto||s.LinaEver)){fail(TEXT("unrequested companion"));return;}
     if(s.Finish){
-        if(s.Finish!=route||s.AwakeCount()!=3||s.Stage!=2||s.LinaEver!=int(pair)){
+        if(s.Finish!=route||s.AwakeCount()!=3||s.Stage!=2||s.LinaEver!=int(pair)||!J.Optics.ClosedBy){
             fail(TEXT("route failed"));return;
         }
         UE_LOG(LogTemp,Display,TEXT("PRISM_COMPLETE ending=%d first=%d t=%d links=%d choice=%d auto=%d flights=%d trusts=%.1f"),
@@ -71,9 +71,22 @@ if(QA&&FParse::Param(FCommandLine::Get(),TEXT("PrismWatch"))){
         Act(U::PickPage,U::Bill);Act(U::PickVote,P::Reserve);Act(U::ConfirmVote);
         if(Page==U::Bill)Act(U::Close);
     }
+    // Use the same camera gate as the field UI. If a robot completes
+    // the generator, a separate human visit still has to close its breaker.
     bool problem=false;
+    if(RelayPending()&&P::CanScout(s,s.First,P::Switchyard)==P::Accepted){
+        Act(U::SelectSite,P::Switchyard);Act(U::PickUnit,s.First);Act(U::ScanSector);
+        if(s.A[s.First].Duty!=P::Recon){fail(TEXT("breaker visit rejected"));return;}
+    }
     P::ReferenceOrders(s,pair,[&](int who,int site,int kind){
-        Act(U::SelectSite,site);Act(U::PickUnit,who);Act(U::Work,kind);
+        const bool survey=!Located(site)&&site!=P::Switchyard;
+        if(site==P::Switchyard&&RelayPending())return false;
+        if(survey){
+            if(P::CanScout(s,who,site)!=P::Accepted)return false;
+            for(const auto& a:s.A)if(a.Duty==P::Recon&&a.Target==site)return false;
+        }
+        Act(U::SelectSite,site);Act(U::PickUnit,who);
+        if(survey){Act(U::ScanSector);kind=P::Recon;}else Act(U::Work,kind);
         if(s.A[who].Target!=site||s.A[who].Duty!=kind)problem=true;
         return true;
     });

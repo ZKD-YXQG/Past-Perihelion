@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: MIT
+// Field of a damaged optical bus, at native scene resolution. The interface is
+// drawn later, so reading a command never depends on image restoration.
+float3 rgb=BaseRGB.rgb;
+if(Mode<.5) return rgb;
+float2 uv=GetViewportUV(Parameters);
+float2 dim=max(View.ViewSizeAndInvSize.xy,1);
+float2 px=uv*dim;
+float3 p=(World.xyz-Datum.xyz)*.01;
+float3 eye=(Optic.xyz-Datum.xyz)*.01;
+float2 cc=(uv-.5)*float2(dim.x/dim.y,1.);
+float d=length(cc);
+float pix=1./dim.y;
+float noiseT=floor(GlitchTime*13.);
+float seed=dot(floor(px/max(dim.y/1120.,1.)),float2(.06711056,.00583715));
+float n=frac(52.982*frac(seed+.7341*noiseT));
+float scan=frac(52.982*frac(floor(px.y*540./dim.y)*.1796+noiseT*.01167));
+float glitch=saturate(Instability);
+float3 cold=float3(.016,.034,.052);
+float3 ice=float3(.313,.858,.871);
+float3 warm=float3(1.,.758,.451);
+float luma=dot(rgb,float3(.25,.65,.10));
+float3 display=rgb;
+float3 slope=fwidth(p);
+float pixelSpan=max(.02,length(slope.xz));
+float jump=length(slope)/max(.002,length(eye-p)*pix);
+if(Mode<1.5){
+    // The pulse discovers the actual hull. Freestanding flight geometry is
+    // distinguished from distant bodies by depth, not a screen-space matte.
+    float t=Startup;
+    float nearHull=1.-smoothstep(295.,321.,length(p));
+    float heading=(p.x+271.)/561.;
+    float sweep=(t-.74)/2.62;
+    float reveal=1.-smoothstep(sweep-.023,sweep+.018,heading);
+    float front=exp(-abs(heading-sweep)*79.);
+    float surface=smoothstep(2.95,4.01,t+heading*.74);
+    float painted=smoothstep(3.82,4.94,t-heading*1.07);
+    float night=smoothstep(5.38,7.73,t-uv.x*.412);
+    float3 stepM=float3(16.,9.,5.8);
+    float3 cells=abs(frac((p+float3(3.,1.7,.095))/stepM+.5)-.5)*stepM;
+    float3 edge=1.-smoothstep(.0,max(.083,slope*1.285),cells);
+    float rib=saturate(max(edge.x,max(edge.y,edge.z)))*.39;
+    float rim=smoothstep(3.2,10.,jump);
+    float3 wire=ice*(.08+rib+rim*.735+luma*.43)+float3(.01,.047,.11)+warm*front;
+    float3 uncoated=lerp(wire,lerp(wire*.43,float3(.51,.724,.78),luma*.87),surface);
+    float3 map=lerp(uncoated,rgb,painted);
+    float3 back=lerp(cold*(.44+.4*(1.-d)),rgb,night);
+    float pulse=frac((t+.07)*.411)*.89;
+    float ring=exp(-abs(pulse-d)*296.);
+    float echo=saturate(1.-abs(uv.y-.5)*1.24);
+    float3 signal=back+ice*(ring*.31+exp(-abs(pulse-d)*34.)*.041)*echo*(1.-night);
+    display=lerp(signal,map,nearHull*reveal);
+    display+=.009*(n-.5)*(1.-night);
+    display*=smoothstep(.012,.39,t);
+}else if(Mode>2.5){
+    // The cached bathymetry is independent of scene depth. R is a current
+    // uplink, G a ten-minute contact log, B the 15 m altimeter survey, A the
+    // coarse as-built hull. Coordinates are in the wreck's tangent plane.
+    float3 dir=-SightLine.xyz;
+    float2 surveyUV=float2(.5,.5+100./720.);
+    float2 atUV=p.xy/720.+surveyUV;
+    float inside=step(0.,min(atUV.x,atUV.y))*step(max(atUV.x,atUV.y),1.);
+    float4 footprint=Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(atUV),0);
+    float sensed=footprint.r*inside;
+    float live=DirectView>.5?1.:smoothstep(.008,.932,sensed);
+    if(DirectView<.5){
+        // During the brownout the altimeter returns are displaced, but the
+        // line used to test *live* sight is never expanded by the fault.
+        dir.xy+=float2(n-.5,scan-.5)*(.0033*glitch*glitch);
+        float slopeZ=min(-.054,dir.z);
+        float plane=max(0.,-eye.z/slopeZ);
+        float2 q=eye.xy+dir.xy*plane;
+        float4 elevation=Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(q/720.+surveyUV),0);
+        float h=elevation.b*192.-64.;
+        plane=max(0.,(h-eye.z)/slopeZ);
+        q=eye.xy+dir.xy*plane;
+        float2 coord=saturate(q/720.+surveyUV);
+        elevation=Texture2DSampleLevel(EchoTex,EchoTexSampler,coord,0);
+        h=elevation.b*192.-64.;
+        float memory=elevation.g;
+        float4 adj=192.*float4(
+          Texture2DSampleLevel(EchoTex,EchoTexSampler,coord+float2(.007,0),0).b,
+          Texture2DSampleLevel(EchoTex,EchoTexSampler,coord-float2(.007,0),0).b,
+          Texture2DSampleLevel(EchoTex,EchoTexSampler,coord+float2(0,.007),0).b,
+          Texture2DSampleLevel(EchoTex,EchoTexSampler,coord-float2(0,.007),0).b);
+        float2 grad=float2(adj.x-adj.y,adj.z-adj.w);
+        float slopeLight=saturate(dot(normalize(float3(-grad*3.,10.)),normalize(float3(.6,-.8,.59))));
+        float2 small=abs(frac(q/15.+.5)-.5)*15.;
+        float2 large=abs(frac(q/60.+.5)-.5)*60.;
+        float2 aa=clamp(fwidth(q),.026,1.65);
+        float2 sm=1.-smoothstep(0.,aa*1.13,small);
+        float2 lg=1.-smoothstep(0.,aa*1.43,large);
+        // Isolines exist only on slopes. Quantized plateaux cannot turn
+        // a zero-height contour into a filled rectangle.
+        float filtered=h+.174*sin(q.x*.073+cos(q.y*.021))+.13*cos(q.y*.113-q.x*.031);
+        float contour=abs(frac(filtered*.31666+.379)-.5);
+        float level=(1.-smoothstep(.002,clamp(fwidth(filtered)*.426,.013,.138),contour))
+                   *smoothstep(.4,1.647,length(grad));
+        float mesh=sm.x*.054+sm.y*.054+lg.x*.096+lg.y*.096+level*.145;
+        float r=frac(52.982*frac(dot(floor(q/15.),float2(.06711056,.00583715))));
+        float above=smoothstep(.021,.17,-dir.z);
+        float3 raw=float3(.031,.059,.085)+float3(.032,.047,.071)*saturate(.5-dir.y*.3);
+        float3 table=raw+float3(.09,.173,.204)*(.23+slopeLight*.669+.074*r);
+        table+=ice*(mesh*(.87+memory*.48)+.18*memory+.057*level*memory);
+        table+=float3(.175,.224,.249)*smoothstep(.01,.47,memory)*saturate(1.-memory)*.428;
+        // A ray march through the *registered* shell. A camera-free area
+        // cannot reveal a live building, a roving unit or a resource deposit.
+        float top=max(0.,(128.-eye.z)/slopeZ);
+        float bottom=plane;
+        float hitHull=0.;
+        float height0=0.;
+        float stepLen=max(.4,(bottom-top)/18.);
+        float along=top;
+        if(dir.z<-.04&&abs(q.y)<310.+128.*abs(dir.y/slopeZ)){
+            [loop] for(int k=0;k<19;k++){
+                float3 t0=eye+dir*along;
+                float2 at=t0.xy/720.+surveyUV;
+                float hh=Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(at),0).a*132.;
+                if(hh>2. && t0.z<=hh && t0.z>h-.9){
+                    hitHull=1.;height0=hh;break;
+                }
+                along+=stepLen;
+            }
+            if(hitHull>.5){
+                [unroll]for(int j=1;j<=3;j++){
+                    float trial=max(top,along-stepLen*exp2(-float(j)));
+                    float3 t0=eye+dir*trial;
+                    float hh=Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(t0.xy/720.+surveyUV),0).a*132.;
+                    if(hh>2.&&t0.z<=hh){along=trial;height0=hh;}
+                }
+            }
+        }
+        float3 address=eye+dir*along;
+        float2 trace=address.xy/720.+surveyUV;
+        float2 dx=float2(.0069,0.);
+        float2 dy=dx.yx;
+        float2 dh=132.*float2(
+            Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(trace+dx),0).a-Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(trace-dx),0).a,
+            Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(trace+dy),0).a-Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(trace-dy),0).a);
+        float key=saturate(dot(normalize(float3(-dh,9.9)),normalize(float3(-.61,-.44,.63))));
+        float3 pitch=float3(14.,9.,5.);
+        float3 divisions=abs(frac(address/pitch+.5)-.5)*pitch;
+        float3 edged=1.-smoothstep(0.,clamp(fwidth(address)*1.36,.08,1.18),divisions);
+        float beam=max(edged.z*.57,max(edged.y*.77,edged.x));
+        float3 prior=float3(.06,.144,.189)+float3(.119,.271,.307)*key;
+        prior+=ice*(.32*beam+.063*height0/96.)+warm*.062*edged.x;
+        float3 terrain=lerp(raw,lerp(table,prior,hitHull),above*(1.-smoothstep(526.,1084.,plane)));
+        terrain+=ice*.171*exp(-abs(sensed-.283)*19.);
+        display=lerp(terrain,rgb,live);
+        glitch*=.79+.21*live;
+    }
+}else if(ChartOnly>.5){
+    // A synthetic ranging view. Suppress photographic planets and stars
+    // outside the current return volume.
+    float coarse=smoothstep(3.,8.,jump);
+    float bar=abs(frac(p.x/11.+.5)-.5);
+    float wire=1.-smoothstep(.0,max(.012,slope.x*.112),bar);
+    float within=1.-smoothstep(672.,810.,length(p));
+    float3 schematic=rgb*.71+ice*(.036+.18*wire+.217*coarse);
+    display=lerp(cold*(.53+.21*n),schematic,within);
+}
+if(glitch>.003){
+    float slice=frac(33.49*frac(floor(uv.y*54.)*.4628+noiseT*.137));
+    float cut=smoothstep(.905,.987,slice)*glitch*glitch;
+    float tear=(scan-.5)*1.91*glitch+cut*13.*(n-.51);
+    // Late orbital faults corrupt groups of scan lines. The slow loss of
+    // sync sweeps down the image while individual packets fail in bursts.
+    // A ground reconstruction must never read a displaced, unseen sector.
+    float orbital=1.-step(2.5,Mode);
+    float roll=abs(frac(uv.y+.36-GlitchTime*.231)-.5);
+    float sweep=1.-smoothstep(.004,.047,roll);
+    float fatal=orbital*smoothstep(.66,.963,glitch);
+    float row=floor(uv.y*42.);
+    float epoch=floor(GlitchTime*4.);
+    float slip=frac(58.71*frac(row*.7548777+epoch*.1371));
+    float band=smoothstep(.63,.93,slip);
+    float island=floor(uv.x*23.+slip*3.6);
+    float salt=frac(53.481*frac(.7419*island+.289*row+epoch*.357));
+    float missing=smoothstep(.936-.46*fatal,.974-.38*fatal,salt)*(.19+.81*band);
+    tear+=fatal*((slip-.43)*band*64.+sweep*(7.+26.*sin(uv.y*341.2+GlitchTime*2.7)));
+    float2 stepUV=float2(tear,0.)*(dim.y/1080.);
+    float radius=glitch*glitch*dim.y*.0086;
+    float3 soft=display;
+    // Do not pull full-resolution RGB from behind the reconstruction. A
+    // second footprint test gates even the blur kernel at the live boundary.
+    float optical=1.;
+    if(Mode>2.5 && DirectView<.5){
+        float2 spot=p.xy/720.+float2(.5,.5+100./720.);
+        optical=step(.97,Texture2DSampleLevel(EchoTex,EchoTexSampler,saturate(spot),0).r)
+              *step(0.,min(spot.x,spot.y))*step(max(spot.x,spot.y),1.);
+    }else if(ChartOnly>.5)optical=1.-smoothstep(560.,650.,length(p));
+    if(optical>.5){
+        soft=0.;
+        [unroll] for(int i=0;i<8;i++){
+            float theta=(i+n*.79)*2.399963;
+            float2 at=stepUV+radius*sqrt((i+.421)*.125)*float2(cos(theta),sin(theta));
+            soft+=SceneTextureFetchFunc(Parameters,14,at).rgb*.125;
+        }
+        soft=lerp(display,soft,saturate(1.36*glitch));
+    }
+    float y0=dot(soft,float3(.262,.628,.11));
+    float loss=glitch*(.29+.57*glitch);
+    display=lerp(soft,y0*float3(.71,.993,1.06),loss)*(1.-.47*glitch);
+    display+=ice*(scan-.5)*.029*glitch;
+    display+=float3(.816,.944,1.)*(n-.42)*glitch*(.156+glitch*.206);
+    display+=float3(.089,.125,.154)*cut;
+    display*=1.-.331*cut;
+    // Hold the HUD outside this pass. Rows with failed checksums contain
+    // no scene samples, including in the last seconds before safing.
+    float grain=frac(51.43*frac(.698*floor(uv.x*541.)+.241*floor(uv.y*309.)+noiseT*.231));
+    float3 blank=cold*.53+float3(.81,.89,1.)*(.115*grain+.048*scan);
+    display=lerp(display,blank,saturate(fatal*(missing*1.18+cut*.77)));
+    display+=ice*(.024+.026*scan)*sweep*glitch;
+    display+=float3(.27,.48,.49)*(.05*grain+.027*scan)*glitch*glitch;
+    display=lerp(display,blank*.81,smoothstep(.877,.996,glitch)*.82);
+}
+return max(0.,display*(1.-.105*saturate(d*d)));

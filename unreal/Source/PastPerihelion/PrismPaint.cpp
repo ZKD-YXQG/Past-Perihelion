@@ -461,7 +461,7 @@ void Frame::heading(float x,float y,float w,FString name,FString sub,C key)const
 void Frame::logline(int j,float x,float y,float w)const{
     if(auto* item=S.Entry(j)){
         label(N::At(item->Tick),x,y,14,A(Jade,.86f),55,Mono);
-        label(N::LogLine(*item),x+71,y-3,16,j?Mute:White,w-75);
+        label(N::LogLine(*item,J),x+71,y-3,16,j?Mute:White,w-75);
     }
 }
 void Frame::corner(bool dark)const{
@@ -483,10 +483,12 @@ void Frame::paint(){
     if(Q.Page==U::Works){Modal=true;works();}
     else if(J.PhaseId==P::Atrium)menu();
     else if(Q.InFilm())movie();
+    else if(Q.Detecting())perception();
     else if(J.PhaseId==P::SelfCheck)descent();
     else if(J.PhaseId==P::Field)map();
     else if(J.PhaseId==P::Lattice)space();
     else orbit();
+    if(!Q.Page&&(J.Emergency()||J.PhaseId==P::Safing))failures();
     if(Q.Page&&Q.Page!=U::Works)sheets();
     if(Q.ToastTime>0&&!Q.Message.IsEmpty()&&(!Q.Page||Q.ShowFailure)){
         const C hue=Q.ShowFailure?Red:Jade;

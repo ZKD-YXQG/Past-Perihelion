@@ -1,78 +1,152 @@
-"""Captured hoists and hard stops. Lifting beams clear the pressure spine."""
+"""Kepler installation tooling. A tool may pull away. It may not pass through
+the payload to do it. Each lifting shoe is picked off the deck actually below
+it at its own X,Y, so the slings do not finish at an arbitrary deck height."""
 # SPDX-License-Identifier: MIT
-def putbridge10():
-    for y in (-32.,-9.,9.,32.):
-        truss((-227.,y,109.),(254.,y,109.),4.1,54,steel).put('Crown / beam',dock)
-    bridge=Parts()
-    for j,x in enumerate((-227.,-105.,14.,143.,254.),1):
-        truss((x,-42.,109.),(x,38.,109.),4.52,10,D).put('Crown / bearer',dock)
-        bridge.rod((x,-35.,109.),(x,21.,CROWN8+7*(j%3)),.982,steel)
-        bridge.rod((x,11.,109.),(x,16.,CROWN8+7*(j%3)),1.21,D)
-        bridge.rod((x,33.,109.),(x,36.,CROWN8+7*(j%3)),.942,steel)
-    bridge.put('Gantry / block transfers',dock)
-    def lift(node,cx,cy,height,span,spacing):
-        a,b=node['Move in'],node['Seated']
-        hook=Parts();trolley=Parts();ropes=Parts()
-        for j in (-1,1):
-            for k in (-1,1):
-                x=cx+span*j;y=cy+k*spacing
-                hanger=9.*k if not cy else math.copysign(32.,cy)
-                trolley.box((x,y,104.),(3.219,2.78,2.33),F[0])
-                trolley.rod((x,hanger,108.),(x,y,104.),.851,F[8],thick=1.531)
-                trolley.rod((x-1.812,y,103.87),(x+1.812,y,103.87),1.05,ochre,16)
-                for v in (-1.,1.):
-                    ropes.rod((x+.687*v,y,0.),(x+.687*v,y,1.),.081,F[8],7)
-                hook.box((x,y,1.783),(2.39,1.66,2.46),F[0])
-                hook.box((x,y,.666),(3.73,1.849,1.273),ochre)
-                hook.box((x,y,2.121),(2.475,1.699,.293),F[1])
-                hook.box((x,y,1.712),(2.483,1.91,.134),reveal)
-            hook.rod((cx+j*span,cy-spacing,1.42),(cx+j*span,cy+spacing,1.42),.683,F[2],thick=.63)
-        for k in (-1,1):
-            hook.rod((cx-span,cy+spacing*k,1.27),(cx+span,cy+spacing*k,1.27),.788,F[8],thick=.643)
-            for v in (-1.,1.):
-                hook.rod((cx,cy+spacing*k,2.419),(cx+v*span,cy+spacing*k,1.27),.324,F[0],thick=.348)
-        trolley.put(node.name+' • drums',dock,.041)
-        q=hook.put(node.name+' • cradle',dock,.043)
-        wire=ropes.put(node.name+' • slings',dock)
-        bag=node.animation_data.action.layers[0].strips[0].channelbags[0]
-        curve=next(fc for fc in bag.fcurves if fc.data_path=='location' and fc.array_index==2)
-        for frame,h in [(pt.co.x,pt.co.y+height) for pt in curve.keyframe_points]+[(1+60*(b+.43),height),
-                (1+60*(b+.81),height+1.649),(1+60*(b+3.318),96.35),(1+60*(b+3.731),99.94)]:
-            pos(q,(0,0,h),frame)
-            pos(wire,(0,0,h+2.56),frame)
-            kv(wire,'scale',(1.,1.,103.87-h-2.56),frame)
-    for j,(i,end,tag,_) in enumerate(BLOCKS):
-        length=STATIONS[end]-STATIONS[i]
-        lift(mounts10[tag],(STATIONS[i]+STATIONS[end])*.5,0.,
-             (21.41,17.78,21.47,21.963,18.938,24.226,19.58,17.14,21.34)[j],length*.24,7.49)
-    for side in 'PS':
-        q=sign(side)
-        lift(mounts10['RX-'+side],-147.8,32*q,8.794,9.44,2.713)
-        lift(mounts10['HX-'+side],-117.2,27.42*q,21.134,5.217,1.47)
-        lift(mounts10['GROW-'+side],99.71,27.8*q,8.54,12.821,1.711)
-        for j,cx in enumerate((-83.,-36.7),1):lift(mounts10['T%d-'%j+side],cx,28*q,8.269,11.,2.362)
-    # Each drive rides four drawbars. Keep their forward tips captive while
-    # the exposed length shortens by exactly the displacement of the engine.
-    for m in drive10.MAIN:
-        key=m['id']
-        x,y,z=m['at'];face=x+52.8;radial=m['radius']*.682
+def tool11(g,name,parent,a,b,r=0):
+    o=g.put(name,parent,r);timed11(o,a,b);return o
+
+def install_beds11():
+    for y in (-35.,-10.,10.,35.):
+        truss((-227.,y,103.),(259.,y,103.),3.78,58,steel).put('Crown / beam',dock)
+    g=Parts()
+    for j,x in enumerate((-227.,-105.,14.,143.,254.)):
+        truss((x,-42.,103.),(x,43.,103.),4.36,12,D).put('Crown / bearer',dock)
+        for y in (-35.,10.,35.):
+            g.rod((x,y,103.),(x,max(12.,y),CROWN8+7*(j%3)),.98,steel)
+            g.rod((x-4.,y,103.),(x,11.+max(10.,y),CROWN8+7*(j%3)),.544,H)
+    g.put('Crown / clevises',dock)
+
+def rack11():
+    # Six separately timed axial pushers seat on the *aft* lips. The tie bars
+    # are behind the motor throughout the move, then free the nozzles.
+    w=shop.tint
+    bars=Parts()
+    for i,u in enumerate(drive10.MAIN):
+        key=u['id']
         carriage=mounts10[key]
-        bag=carriage.animation_data.action.layers[0].strips[0].channelbags[0]
-        motion=next(fc for fc in bag.fcurves if fc.data_path=='location' and fc.array_index==0)
-        tips=Parts()
-        for j in range(4):
-            t=tau*(j+.5)/4
-            v,w=y+radial*cos(t),z+radial*sin(t)
-            for phase,offset,size,color in [(1.,-6.8,.793,F[2]),(.515,-3.41,1.032,F[8]),(.256,-1.83,1.307,F[0])]:
-                obj=Parts()
-                obj.rod((-1.,0,0),(0.,0,0),size,color,14)
-                obj.rod((-.947,.97*size,0.),(-.242,.97*size,0.),size*.089,F[3],7)
-                rail=obj.put(key+' • retractable drawbar',dock)
-                rail.location=(face+.146,v,w)
-                for point in motion.keyframe_points:
-                    frame,dx=point.co
-                    kv(rail,'scale',(abs(offset)-phase*dx,1.,1.),frame)
-            tips.rod((face-7.62,v,w),(face-5.88,v,w),1.334,F[2],12)
-            tips.ring((face-6.22,v,w),X,1.422,.77,.39,ochre,16)
-        tips.put(key+' • seating stops',carriage,.043)
-putbridge10()
+        x,y,z=u['at'];r=u['radius'];a=carriage['Move in'];b=carriage['Seated']
+        p=Parts();jig=axis(key+' / axial mandrel',parent=dock);rings=Parts()
+        def here(X,R,T):return (x+X,y+R*cos(T),z+R*sin(T))
+        # Offset the two return pistons on each second spider, retain the
+        # visible chevron stamping, split the hub for access to the throat.
+        for k in range(6):
+            t=tau*k/6.+i*.38
+            for dx,off,h,m in [(-6.74,.39,.721,F[8]),(-6.321,.647,.379,ochre),(-5.94,.38,.363,reveal)]:
+                p.rod(here(dx,3.04,t),here(dx+off,r*.982,t),h,m,thick=h*1.543)
+            p.rod(here(-6.77,r*.53,t),here(-1.04,r*.985,t),.512,F[2],thick=.60)
+            p.rod(here(-6.86,r*.985,t),here(-1.63,r*.985,t),.797,F[8],14)
+            p.rod(here(-1.67,r*.985,t),here(-.877,r*.985,t),.494,w['Brass'],14)
+            rings.box(here(-13.,r*.804,t),(2.1,1.3,1.3),F[0])
+            rings.rod(here(-13.,r*.804,t),here(-6.21,r*.897,t),.573,F[2],12)
+            rings.rod(here(-13.,r*.804,t),here(-18.71,3.4,t),.89,F[0],thick=.612)
+        for dx,rad,thick,length,m in [(-16.,4.31,2.04,6.43,F[2]),(-13.,4.57,.98,.88,F[0]),
+                (-12.38,4.39,.43,.16,bay),(-6.157,r*.99,.398,.433,steel),
+                (-12.8,r*.841,.653,.591,ochre),(-1.196,r*1.025,.97,.633,F[8])]:
+            p.ring(here(dx,0,0),X,rad,thick,length,m,48)
+        for i2 in range(23):
+            t2=tau*i2/23.
+            p.rod(here(-18.81,4.17,t2),here(-13.4,4.17,t2),.165,steel,9)
+            p.rod(here(-1.78,r*.997,t2),here(-.891,r*.997,t2),.126,w['Brass'],8)
+        for j in range(5):
+            p.ring(here(-19.19-.497*j,0,0),X,3.339,.663,.381,steel if j%3 else w['Saffron'],36)
+        tool11(p,key+' / six-lobe tool',jig,3.6,9.6,.033)
+        tool11(rings,key+' / return web',jig,3.6,9.6,.028)
+        base=-334.
+        bars.rod((base-9.,y,z),(base,y,z),4.71,H,28)
+        bars.ring((base,y,z),X,5.03,1.61,1.71,ochre,32)
+        bars.rod((base-6.,y,z),(base-6.,y,-62.),1.71,steel,thick=2.61)
+        bars.rod((base-6.,y,-62.),(base-6.,math.copysign(10.,y),-62.),1.727,H,thick=1.176)
+        piston=Parts()
+        piston.rod((0.,0.,0.),(1.,0.,0.),2.68,steel,24)
+        piston.rod((0.,2.81,0.),(1.,2.81,0.),.09,reveal,8)
+        ram=tool11(piston,key+' / captive ram',dock,3.6,9.6)
+        ram.location=(base,y,z)
+        dx=carriage['Travel (m)'][0]
+        frames=[(a+(b-a)*j/48,dx*(1.-slide11(j/48))) for j in range(49)]
+        frames+=[(b+.223,0.),(b+.34,-.41),(b+.56,-1.23),(b+1.63,-18.),(b+2.,-20.)]
+        fits11(jig,[(t,(d,0.,0.)) for t,d in frames])
+        for t,d in frames:
+            assert x-16.+d>base
+            kv(ram,'scale',(x-16.+d-base,1.,1.),1+60*t)
+    tool11(bars,'Stern / axial press',dock,3.6,9.6,.047)
+
+def lift11():
+    s.frame_set(N)
+    from mathutils.bvhtree import BVHTree
+    lookup={}
+    for obj in tuple(s.objects):
+        if obj.type!='MESH':continue
+        c=route11(obj)
+        if not c or c.get('Stage') not in ('Plant','Cell','Ecology','Storage'):continue
+        # Prefer pressure-shell steel and load-bearing frames to an antenna.
+        lookup.setdefault(c,[]).append(obj)
+    def survey(nodes,sites):
+        hits=[-90. for _ in sites]
+        for r in sum((lookup.get(n,[]) for n in nodes),[]):
+            box=[r.matrix_world@V(b) for b in r.bound_box]
+            xx=[v.x for v in box];yy=[v.y for v in box]
+            valid=[i for i,(x,y) in enumerate(sites) if min(xx)<=x<=max(xx) and min(yy)<=y<=max(yy)]
+            if not valid:continue
+            data=r.data
+            v=np.empty(len(data.vertices)*3,np.float32)
+            data.vertices.foreach_get('co',v)
+            m=np.array(r.matrix_world)
+            verts=v.reshape(-1,3)@m[:3,:3].T+m[:3,3]
+            data.calc_loop_triangles()
+            fs=np.empty(len(data.loop_triangles)*3,np.int32)
+            data.loop_triangles.foreach_get('vertices',fs)
+            if not len(fs):continue
+            tree=BVHTree.FromPolygons(verts,fs.reshape(-1,3),all_triangles=True)
+            for i in valid:
+                h=tree.ray_cast(V((*sites[i],80.)),V((0,0,-1)))[0]
+                if h:hits[i]=max(h.z,hits[i])
+        return hits
+
+    def hooks(nodes,x,y,sx,sy,a,b,rail):
+        node=nodes[0]
+        sites=[(x+j*sx,y+k*sy) for j in (-1,1) for k in (-1,1)]
+        h=survey(nodes,sites)
+        assert min(h)>-30.,(node.name,sites,h)
+        collar=max(h)+5.41
+        if not y:collar=max(collar,29.51)
+        if len(nodes)>1:collar=max(collar,24.122)
+        frame=Parts();slings=Parts();top=Parts()
+        for i,(cx,cy) in enumerate(sites):
+            H=h[i]
+            # Small pads take load on an undercut lug welded to the roof.
+            frame.rod((cx,cy,H+.284),(cx,cy,collar),.228,steel,10)
+            frame.rod((cx,cy,H+.006),(cx,cy,H+.561),.53,ochre,14)
+            frame.ring((cx,cy,H+.626),Z,.343,.127,.167,bay,12)
+            frame.box((cx,cy,collar),(2.56,1.741,1.66),F[0])
+            frame.box((cx,cy,collar+.471),(2.73,1.82,.32),ochre)
+            frame.box((cx,cy,collar+.19),(2.77,1.921,.099),reveal)
+            for k in (-1,1):
+                slings.rod((cx+.51*k,cy,0.),(cx+.51*k,cy,1.),.068,F[8],7)
+                top.rod((cx+.51*k,cy-1.,99.),(cx+.51*k,cy+1.,99.),.68,ochre)
+            top.rod((cx,rail if y else math.copysign(10.,cy),102.),(cx,cy,99.),.829,F[8],thick=1.92)
+            top.box((cx,cy,99.),(3.,2.42,1.57),F[0])
+            for other in ((i^1),(i^2)):
+                if i<other:frame.rod((cx,cy,collar),(*sites[other],collar),.664,steel,thick=.693)
+            frame.rod((cx,cy,collar),(x,cy,collar+1.63),.29,F[0],thick=.336)
+        cradle=tool11(frame,node.name+' / grip',dock,a,b,.046)
+        chains=tool11(slings,node.name+' / slings',dock,a,b)
+        trol=tool11(top,node.name+' / winders',dock,a,b,.063)
+        curves=node.animation_data.action.layers[0].strips[0].channelbags[0].fcurves
+        path=next(fc for fc in curves if fc.array_index==2)
+        for pt in path.keyframe_points:
+            f=pt.co.x
+            v=V(tuple(fc.evaluate(f) for fc in sorted(curves,key=lambda x:x.array_index)))
+            pos(cradle,v,f);pos(chains,v+V((0,0,collar+.821)),f)
+            pos(trol,(v.x,v.y,0.),f)
+            kv(chains,'scale',(1.,1.,98.821-collar-v.z),f)
+    for i,j,k,_ in BLOCKS:
+        x=(STATIONS[i]+STATIONS[j])*.5
+        hooks([mounts10[k]],x,0.,.217*(STATIONS[j]-STATIONS[i]),7.173,9.6,15.6,10.)
+    for side,label in [(-1,'P'),(1,'S')]:
+        for keys,x,y,dx,dy in [(('RX','HX','aux'),-146.4,32.,10.6,3.17),(('T1',),-83.,28.,10.,3.72),
+                (('T2',),-36.7,28.,10.,3.72),(('GROW',),99.71,27.5,11.,1.44)]:
+            hooks([mounts10[k+'-'+label] for k in keys],x,side*y,dx,dy,15.6,18.6,35.*side)
+    s.frame_set(1)
+install_beds11()
+rack11()
+lift11()

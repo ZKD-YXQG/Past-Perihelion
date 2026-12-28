@@ -96,10 +96,22 @@ def build_decks9():
                     # Each room opens off the service route. The observation
                     # band above desk height is continuous between the jambs.
                     jamb=a+5.21 if i in SHAFTS and side==1 else a+1.54
-                    for u,v in [(a+.29,jamb),(jamb+2.29,b)]:
+                    # The D07 leaves retract through twin slots. Preserve
+                    # the lintel above them and box in each blind end.
+                    pocket=d9==7 and i==7
+                    panels=([(a+.29,a+.522),(a+.815,jamb)] if pocket else [(a+.29,jamb)])
+                    for u,v in panels+[(jamb+2.29,b)]:
                         g.box(((u+v)/2,ys,z+.631),(v-u,.193,1.22),porcelain)
                         g.box(((u+v)/2,ys,z+2.046),(v-u,.141,1.59),sensor)
-                    g.box((xc,ys,z+3.524),(w-.029,.232,1.34),kit)
+                    if pocket:
+                        for u,v,bottom in [(a+.0145,a+.522,2.854),(a+.522,a+.815,3.133),(a+.815,b-.0145,2.854)]:
+                            g.box(((u+v)*.5,ys,z+(4.194+bottom)*.5),(v-u,.232,4.194-bottom),kit)
+                        for lip in (.484,.851):
+                            g.box((a+lip,side*2.393,z+1.585),(.072,1.264,3.132),steel)
+                        g.box((a+.666,side*3.042,z+1.585),(.382,.064,3.132),kit)
+                        for v in (1.987,2.531,2.91):
+                            g.box((a+.873,side*v,z+1.5),(.083,.057,2.972),ochre)
+                    else:g.box((xc,ys,z+3.524),(w-.029,.232,1.34),kit)
                     for x in (jamb,jamb+2.29):g.box((x,ys,z+1.424),(.14,.27,2.852),steel)
             # Leave real twin duct clearances above the dogged hatch.
             for mid,rise,span,height in ((0.,3.282,3.17,.29),(0.,4.077,3.17,.201),(0.,3.704,.872,.551),

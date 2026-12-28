@@ -20,7 +20,7 @@ assert yard['nodes']==canonical(live.nodes) and yard['routes']==canonical(live.l
 assert yard['doors']==canonical(live.doors) and yard['propulsion']==engines
 assert yard['counts']==live.check()
 print('CONNECTED',verify(sheet),len(live.nodes),len(live.lines))
-assert s.frame_end==span9['assembly']*60==4080 and s.render.fps==60
+assert s.frame_end==span9['assembly']*60==2160 and s.render.fps==60
 assert len(s.view_layers)==4 and sum(l.use for l in s.view_layers)==1
 print('IMAGES',[(im.name,bool(im.packed_file),im.filepath[:12]) for im in bpy.data.images if im.source=='FILE'])
 assert not [im.name for im in bpy.data.images if im.source=='FILE' and (not im.packed_file or not im.filepath.replace(chr(92),'/').startswith('//Textures/'))]
@@ -29,7 +29,7 @@ assert set(rooms)==set(sheet['rooms'])
 nodes=[o for o in s.objects if 'Travel (m)' in o]
 cells=[o for o in nodes if o['Stage']=='Cell']
 assert len(nodes)==73 and len(cells)==len(BLOCKS)
-s.frame_set(4080)
+s.frame_set(2160)
 for key,obj in rooms.items():
     r=sheet['rooms'][key]
     assert obj['Restore']==r['restore'] and obj.parent['Stage']=='D%02d'%r['deck']
@@ -98,35 +98,46 @@ def curve(o,k=2,ch='location'):
     bag=o.animation_data.action.layers[0].strips[0].channelbags[0]
     return next(fc for fc in bag.fcurves if fc.data_path==ch and fc.array_index==k)
 for obj in nodes:
-    if obj['Stage']=='Keel': continue
+    if not any(obj['Travel (m)']):
+        assert obj.location.length<.0001
+        continue
     for k,distance in enumerate(obj['Travel (m)']):
         fc=curve(obj,k)
         values=[p.co.y for p in fc.keyframe_points]
         assert abs(values[0]-distance)<.0001 and abs(values[-1])<.0001
         assert all(abs(p)>=abs(q)-.0001 for p,q in zip(values,values[1:]))
-        if obj in cells:assert not (k<2 and distance!=0)
+        if obj in cells:assert not (k==1 and distance!=0)
+# Axial reservation is monotonic during the lift. Verify all nine shoes
+# clear before the opposing flanges cross the 0.6 m separation threshold.
+cells.sort(key=lambda c:c['Centreline'])
+for frame in range(562,938):
+    for p,q in zip(cells,cells[1:]):
+        dx=curve(q,0).evaluate(frame)-curve(p,0).evaluate(frame)
+        assert dx>=-.0001,(p.name,q.name,frame,dx)
+        if dx<.6:assert max(curve(c).evaluate(frame) for c in [p,q])<.001
+print('LIFT LANES',len(cells),'pressure modules clear to pull in')
 leaves=[o for o in s.objects if o.name.startswith('07-08-X / pressure leaf')]
 assert len(leaves)==2
-for frame in (1,2461,2568,2671,2774,2851,3001,4080):
+for frame in (1,1129,1206,1268,1352,1436,1513,2160):
     s.frame_set(frame)
     count=sum(o.location.length<.001 for o in nodes)
-    if frame==4080:assert count==len(nodes)
-    if frame==3001:assert all(o.location.length<.001 for o in cells)
-    if frame==2461:assert all(o.location.length<.001 for o in leaves)
-    if frame==2568:assert sorted(round(o.location.y,2) for o in leaves)==[-1.54,1.54]
+    if frame==2160:assert count==len(nodes)
+    if frame==1513:assert all(o.location.length<.001 for o in cells)
+    if frame==1352:assert all(o.location.length<.001 for o in leaves)
+    if frame==1436:assert sorted(round(o.location.y,2) for o in leaves)==[-1.54,1.54]
     slide=s.objects['CP171 / transfer stem']
     lock=s.objects['CP171 / keyed dogs']
-    if frame==2671:assert slide.location.x<-1.4
-    if frame>=2774:assert abs(slide.location.x)<.001
-    if frame>=2851:assert abs(lock.rotation_euler.x-.702)<.001
+    if frame==1129:assert slide.location.x<-1.4
+    if frame>=1206:assert abs(slide.location.x)<.001
+    if frame>=1268:assert abs(lock.rotation_euler.x-.702)<.001
 # At every pair of consecutive exposures in a given shot the camera must
 # advance at fixed speed. Cuts do not count as a velocity.
 camera=np.array([[p.co.y for p in curve(s.camera,j).keyframe_points] for j in range(3)]).T
-assert camera.shape==(4080,3)
-cuts=sorted(k.frame-1 for k in s.timeline_markers if k.name[0].isnumeric())+[4080]
-assert len(cuts)==11
+assert camera.shape==(2160,3)
+cuts=sorted(k.frame-1 for k in s.timeline_markers if k.name[0].isnumeric())+[2160]
+assert len(cuts)==13
 for a,b in zip(cuts,cuts[1:]):
     speed=np.linalg.norm(np.diff(camera[a:b],axis=0),axis=1)
     assert speed.min()>0 and speed.max()-speed.min()<.00034,(a,speed.min(),speed.max())
-print('CAMERA',len(cuts)-1,'constant speed moves, 4080 samples')
+print('CAMERA',len(cuts)-1,'constant speed moves, 2160 samples')
 print('WORKS_OK',len(rooms),len(s.objects),sum(len(o.data.polygons) for o in s.objects if o.type=='MESH'))

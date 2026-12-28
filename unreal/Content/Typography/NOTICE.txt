@@ -1,6 +1,9 @@
-近日点之后 / Past Perihelion 0.0.8 · 开普勒船坞 · Kepler Yard  /  Local playtest
+近日点之后 / Past Perihelion 0.0.9 · 回声 · Echo  /  Local playtest
 ZKD-YXQG 与项目贡献者  |  开发辅助 OpenAI GPT（Codex）
 https://github.com/ZKD-YXQG/Past-Perihelion
+
+OpenAI Sound 协助生成本次总装配乐《光的龙骨》、主控语音、撞击和干扰声。录音清单见 Audio/PrismStage/recordings.json。
+OpenAI Sound assisted the new yard cue Keel of Light, the system voice, impacts and interference. See Audio/PrismStage/recordings.json for individual credits.
 
 自有游戏代码 MIT。原创美术、音乐及已公开的脱敏对话 CC BY 4.0。
 https://creativecommons.org/licenses/by/4.0/
@@ -23,7 +26,7 @@ https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae
 
 本项目提供自有适配代码和构建说明。上游引擎及第三方组件各自保留原有授权。
 
-开普勒船坞 / KEPLER YARD   •   0.0.8
+开普勒船坞 / KEPLER YARD   •   0.0.9
 Original game code by ZKD-YXQG and project contributors, MIT. Original art,
 story, music and published redacted dialogue, CC BY 4.0. Development assistance
 from OpenAI GPT (Codex). This applies to material the authors control.

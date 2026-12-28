@@ -30,7 +30,7 @@ def check(path, master=None, public=False, bundle='com.pastperihelion.firstlight
         if len(libs)!=1:raise ValueError('Expected a single game runtime')
         runtime=libs[0]
         if app['bundleName']!=bundle:raise ValueError('Bundle mismatch')
-        if app.get('versionName')!='0.0.8' or app.get('versionCode')!=8:raise ValueError('Wrong application version')
+        if app.get('versionName')!='0.0.9' or app.get('versionCode')!=9:raise ValueError('Wrong application version')
         for n in ('libentry.so','libc++_shared.so',runtime):
             with z.open('libs/arm64-v8a/'+n) as lib:
                 head=lib.read(8*1024*1024)
@@ -72,7 +72,7 @@ def check(path, master=None, public=False, bundle='com.pastperihelion.firstlight
                 if len(data)!=size:raise ValueError(name)
                 if name.endswith('.ini') and NO.search(data):raise ValueError('Local config')
                 if name=='Engine/Config/Unix/UnixEngine.ini' and b'AudioMixerModuleName=PPAudioOHOS' not in data:raise ValueError('Mixer')
-                if name==GAME+'/Config/DefaultGame.ini' and b'ProjectVersion=0.0.8' not in data:raise ValueError('Game version mismatch')
+                if name==GAME+'/Config/DefaultGame.ini' and b'ProjectVersion=0.0.9' not in data:raise ValueError('Game version mismatch')
                 seen[name]=[size,hashlib.sha256(data).hexdigest()]
             if f.read(1):raise ValueError('trailing bytes')
             actual=hashlib.sha256(json.dumps(seen,sort_keys=True,separators=(',',':')).encode()).digest()

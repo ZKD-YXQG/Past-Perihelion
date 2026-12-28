@@ -86,15 +86,15 @@ def kepler_checks(folder):
     notes = json.loads((folder/'exposures.json').read_text('utf8'))
     masters = json.loads((folder/'masters.json').read_text('utf8'))
     program = [(name, seconds) for (name, _), seconds in zip(segments, times)]
-    assert [seconds for _, seconds in program] == [90, 56, 64, 28, 25, 55]
+    assert [seconds for _, seconds in program] == [58, 56, 64, 28, 25, 55]
     assert set(notes) == set(masters) == {name for name, _ in program}
     ecg = (45.635, 46.671, 47.913, 48.949, 50.191)
     timing(notes, [
-        ('Yard','socket draw',[10.16,11.38,12.89,13.43,13.91,14.41]),
-        ('Yard','deck contact',[20.793,23.097,27.14,28.93,34.91,36.25,38.031]),
-        ('Yard','aisle door',[40.33,41.0,42.76]),
-        ('Yard','pipe mate',[44.28,46.123,46.263,47.328]),
-        ('Yard','carrier lock',[55.68,60.82,67.19])])
+        ('Yard','socket draw',[6.119,7.19,7.839,8.153,8.427,8.837]),
+        ('Yard','deck contact',[11.97,12.731,13.186,14.993,15.49,17.856,18.315]),
+        ('Yard','aisle door',[22.26,22.63,23.87]),
+        ('Yard','pipe mate',[18.894,20.040,20.132,20.787]),
+        ('Yard','carrier lock',[29.916,30.492,30.983,33.17])])
     old_cues=[
         ('Yard', 'weld', [12.0, 12.02, 14.226]),
         ('Yard', 'self-test', [16.30, 17.30, 19.60, 21.60]),
@@ -115,9 +115,11 @@ def kepler_checks(folder):
     ecg=tuple(v+4 for v in ecg)
     music = [(name, cue['at'], cue['at']+cue['length'])
              for name, _ in program for cue in notes[name] if cue.get('bus') == 'score']
-    assert music[0] == ('Yard', 85.3, 90.), music
+    assert music[:2]==[('Yard',0.,40.),('Yard',53.3,58.)],music
+    timing(notes,[('Front','receiver drift',[11.31,15.5,19.28,22.9]),('Front','radiation warning',[10.789]),
+                  ('Yard','arc pickup',[.13,6.081,14.991,30.42])])
     assert {name for name, _, _ in music} == {'Yard','Berth','Approach'}, music
-    bounds = {'Yard':(-30.,-26.), 'Berth':(-29.,-25.), 'Approach':(-29.5,-25.5),
+    bounds = {'Yard':(-23.,-19.), 'Berth':(-29.,-25.), 'Approach':(-29.5,-25.5),
               'Front':(-27.,-23.), 'Strike':(-24.,-20.), 'Land':(-26.,-22.)}
     for name, seconds in program:
         path = folder/(name+'.wav')
@@ -139,7 +141,8 @@ def kepler_checks(folder):
         assert tp < -3., (name,tp)
         if name == 'Front':
             assert rms(x, 9, 12) > 2.4*rms(x, 0, 5)
-            assert rms(x, 26, 27.8) < .03*rms(x, 9, 12)
+            # The backup receiver is now audible as the reference is lost.
+            assert .035*rms(x, 9, 12)<rms(x,26,27.45)<.61*rms(x,9,12)
         elif name == 'Strike':
             assert rms(x, 18.43, 20.4) > 4*rms(x, 14, 18.2)
             assert rms(x, 23.6, 24.9) < .01*rms(x, 18.43, 20.4)
@@ -171,7 +174,7 @@ def muxed(label,duration,dry,mp4,ff):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('mix',type=Path)
-    p.add_argument('--film',type=Path,help='Verify 318 s masters in this separate directory')
+    p.add_argument('--film',type=Path,help='Verify 286 s masters in this separate directory')
     p.add_argument('--installed',action='store_true',help='Verify the HD and optional UHD reel soundtracks')
     p.add_argument('--ffmpeg',default='ffmpeg')
     a=p.parse_args()

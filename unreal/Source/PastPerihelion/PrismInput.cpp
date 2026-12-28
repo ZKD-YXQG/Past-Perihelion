@@ -187,6 +187,7 @@ void APrismPawn::Handle(float dt){
         if(InPrism())Act(U::GoPortal,n);
         if(Surface()&&n<4&&Remote<0)Act(U::Speed,1<<n);
     }
+    if(Detecting()&&tap(EKeys::SpaceBar)){Act(U::SkipEcho);return;}
     if(J.PhaseId==PP7::SelfCheck&&tap(EKeys::SpaceBar)){Act(U::FastForward);return;}
     ControlAxis+=FVector2D(int(on(EKeys::D)||on(EKeys::Right))-int(on(EKeys::A)||on(EKeys::Left)),
         int(on(EKeys::W)||on(EKeys::Up))-int(on(EKeys::S)||on(EKeys::Down)));

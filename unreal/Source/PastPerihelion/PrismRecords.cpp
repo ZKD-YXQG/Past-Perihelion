@@ -25,19 +25,20 @@ bool Temporary(){
 #endif
 }
 FString Key(int32 n){
-    return FString::Printf(TEXT("%s_%d"),Temporary()?TEXT("PrismVerificationOnly"):TEXT("PerihelionPrism007"),n);
+    return FString::Printf(TEXT("%s_%d"),Temporary()?TEXT("PrismVerificationOnly"):TEXT("PerihelionPrism009"),n);
 }
 bool Decode(const UPrismRecord* r,PP7::Journey& j){
-    if(!r||(r->Schema!=701&&r->Schema!=702)||r->Bytes.Num()<64||r->Bytes.Num()>16384||r->Stamp.Len()>40||
+    if(!r||(r->Schema!=701&&r->Schema!=702&&r->Schema!=703)||r->Bytes.Num()<64||r->Bytes.Num()>16384||r->Stamp.Len()>40||
         int32(FCrc::MemCrc32(r->Bytes.GetData(),r->Bytes.Num()))!=r->Checksum)return false;
     FMemoryReader stream(r->Bytes,true);
     auto f=[&](auto&... values){((stream<<values),...);};
-    j.Fields(f,r->Schema==702);
+    j.Fields(f,r->Schema>=702,r->Schema>=703);
     if(stream.IsError()||stream.Tell()!=stream.TotalSize()||!j.Valid()||j.PhaseId==PP7::Atrium||r->Phase!=j.PhaseId)return false;
-    if(r->Schema==701&&j.PhaseId==PP7::YardFilm){
+    if(r->Schema<703&&j.IsSurface())j.Optics.Migrate(j.S);
+    if(r->Schema<703&&j.PhaseId==PP7::YardFilm){
         // 701 originally used two fixed site codes and a 12 s yard scene.
         // The later HD study stored a coordinate and 40 s of assembly.
-        const float original=j.Shore<2?12.f:40.f;
+        const float original=r->Schema==702?68.f:(j.Shore<2?12.f:40.f);
         const float now=PP7::ClipDuration[0]-22.f;
         j.Seconds=j.Seconds<original?j.Seconds*now/original:
             FMath::Min(j.Seconds-original+now,PP7::ClipDuration[0]);
@@ -54,8 +55,12 @@ bool Decode(const UPrismRecord* r,PP7::Journey& j){
     return true;
 }
 UPrismRecord* Fetch(int32 n){
-    if(n<0||n>4||!UGameplayStatics::DoesSaveGameExist(Key(n),0))return nullptr;
-    return Cast<UPrismRecord>(UGameplayStatics::LoadGameFromSlot(Key(n),0));
+    if(n<0||n>4)return nullptr;
+    FString key=Key(n);
+    if(!Temporary()&&!UGameplayStatics::DoesSaveGameExist(key,0))
+        key=FString::Printf(TEXT("PerihelionPrism007_%d"),n);
+    if(!UGameplayStatics::DoesSaveGameExist(key,0))return nullptr;
+    return Cast<UPrismRecord>(UGameplayStatics::LoadGameFromSlot(key,0));
 }
 // Both the main voyage and the helmet archive consult the same preference.
 bool& Captions(){
@@ -94,12 +99,12 @@ bool APrismPawn::StoreSlot(int32 n,bool quiet){
     if(InFilm())snapshot.Seconds=FrameLive?MediaTime:ResumeAt;
     if(InPrism())snapshot.PhaseId=PP7::Field; // no pending prism action is paid twice
     auto* r=NewObject<UPrismRecord>();
-    r->Schema=702; // 701 stays the UObject default for unversioned prior slots.
+    r->Schema=703; // 701 stays the UObject default for unversioned prior slots.
     r->Phase=snapshot.PhaseId;r->Clock=snapshot.S.Clock;r->Count=snapshot.S.AwakeCount();
     r->Stamp=FDateTime::Now().ToString(TEXT("%Y-%m-%d  %H:%M"));
     FMemoryWriter stream(r->Bytes,true);
     auto write=[&](auto&... values){((stream<<values),...);};
-    snapshot.Fields(write);
+    snapshot.Fields(write,true,true);
     r->Checksum=int32(FCrc::MemCrc32(r->Bytes.GetData(),r->Bytes.Num()));
     PP7::Journey check;
     const bool ok=!stream.IsError()&&PrismFiles::Decode(r,check)&&UGameplayStatics::SaveGameToSlot(r,PrismFiles::Key(n),0);

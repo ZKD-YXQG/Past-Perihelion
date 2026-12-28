@@ -48,6 +48,16 @@ inline double SetRate(double input,double angle,double edge,double error,double 
     const double ahead=std::max(0.,room);
     return Bound(demand,std::sqrt(1.12*brake*ahead));
 }
+// Seconds since the failed shield transfer. Cooling and fuel pressure
+// collapse separately on each main feed. Keep M1 until the last instant.
+// Socket order is that of the flight mesh, not the order of the strikes.
+inline constexpr double TripAt[6]={35.,14.02,9.28,3.51,1.24,5.87};
+inline double Output(int i,double age,double limit=35.){
+    if(age<0.)return 1.;
+    const double cutoff=i?TripAt[i]:limit;
+    const double x=std::clamp((age-cutoff+.196)/.196,0.,1.);
+    return 1.-x*x*(3.-2.*x);
+}
 struct Motion {
     // Translation is accumulated in the local orbital frame in metres.
     V3 Position{},Velocity{};
@@ -62,9 +72,9 @@ struct Motion {
         for(float v:Valve)if(!std::isfinite(v)||v<0||v>1.00001f)return false;
         return true;
     }
-    Loads Read(double throttle)const{
+    Loads Read(double throttle,double age=-1.,double limit=35.)const{
         Loads all;
-        for(const auto& socket:Main)all.Add(socket,throttle);
+        for(int i=0;i<6;++i)all.Add(Main[i],throttle*Output(i,age,limit));
         for(int j=0;j<Count;++j)all.Add(Trim[j],Valve[j]);
         return all;
     }
@@ -93,7 +103,7 @@ struct Motion {
     }
     void Tick(double h,double x,double y,bool boost,bool assist,bool emergency,bool inside,
               double yawTarget,double pitchTarget,float& yaw,float& pitch,float& bank,
-              float& yawRate,float& pitchRate,float& throttle){
+              float& yawRate,float& pitchRate,float& throttle,double age=-1.,double deadline=35.){
         const double available=Authority(emergency);
         const double cy=std::cos(yaw*D2R),sy=std::sin(yaw*D2R);
         const double cp=std::cos(pitch*D2R),sp=std::sin(pitch*D2R);
@@ -121,12 +131,16 @@ struct Motion {
         const double localZ=cp*cb*yCmd-sb*pCmd+D2R*(-sp*cb*yawRate*pitchRate-cp*sb*yawRate*RollSpeed-cb*pitchRate*RollSpeed);
         const double localY=-cp*sb*yCmd-cb*pCmd+D2R*(sp*sb*yawRate*pitchRate-cp*cb*yawRate*RollSpeed+sb*pitchRate*RollSpeed);
         const double localX=sp*yCmd-rCmd+D2R*cp*yawRate*pitchRate;
-        Feed((localZ+gyro.Z/Izz/D2R)/MaxYaw,-(localY+gyro.Y/Iyy/D2R)/MaxPitch,
+        // Feed-forward demand goes to the same rate-limited attitude valves.
+        // A cascading engine loss produces an actual transient yaw/pitch kick.
+        Loads residual;
+        if(emergency)for(int i=0;i<6;++i)residual.Add(Main[i],throttle*Output(i,age,deadline));
+        Feed((localZ+(gyro.Z-residual.Moment.Z)/Izz/D2R)/MaxYaw,-(localY+(gyro.Y-residual.Moment.Y)/Iyy/D2R)/MaxPitch,
              (localX+gyro.X/Ixx/D2R)/MaxRoll,available,h);
         const double drive=boost?(emergency?.72:1.):0.;
         throttle=float(throttle+(drive-throttle)*(1.-std::exp(-h/(drive>throttle?.69:.42))));
         if(throttle<.00005f&&drive==0.)throttle=0;
-        const Loads now=Read(throttle);
+        const Loads now=Read(throttle,emergency?age:-1.,deadline);
         const V3 force=forward*now.Force.X+(right*cb-up*sb)*now.Force.Y+(up*cb+right*sb)*now.Force.Z;
         Position=Position+Velocity*h+force*(.5*h*h/Mass);
         Velocity=Velocity+force*(h/Mass);

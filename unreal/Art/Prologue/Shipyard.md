@@ -2,6 +2,8 @@
 
 ## 简体中文
 
+**0.0.9 回声 · 36 秒总装**　观察移动焊车、六台推进器托架和分段吊装。早期配图用于说明舱位。新版镜头见母工程和审片页。总装动画与舱内自检共 58 秒。
+
 ![合壳前的两舷设备、龙骨与耐压舱](../../../docs/kepler/BeforeCloseout.jpg)
 
 [船坞验收时的完整外形](../../../docs/kepler/Assembly.jpg)
@@ -26,11 +28,11 @@
 
 母工程视图层 03 按 11 类管路分组，04 按甲板和肋位分组。在对象自定义属性中查找 Address 和 Socket，可在内嵌的 Services.json 与 Propulsion.json 中找到首末端和喷口数据。九段耐压舱的八个接口由相邻舱段分别携带半副接头。检查时可隐藏界面外侧的一个集合，看另一半的压紧面。
 
-试航按 V 切视角，WASD 控制姿态。小金菱形预示松手后的朝向，待转速下降再按空格点火。主机与姿态喷口按模型上的位置和朝向计算力矩。质量、惯量、推力与阀门时间均为游戏参数。碎石由值守程序处理。读到旧版拦截阶段的存档时，游戏从辐射前沿续播。
+试航按 V 切换传感器，WASD 控制姿态。小金菱形预示松手后的朝向，待转速下降再按空格点火。主机与姿态喷口按模型上的位置和朝向计算力矩。质量、惯量、推力与阀门时间均为游戏参数。碎石由值守程序处理。读到旧版拦截阶段的存档时，游戏从辐射前沿续播。
 
 在主菜单或暂停菜单打开 **舰体图册**。上方纵剖面按实际分段长度绘制，下方按钮等宽，方便在小屏幕上选舱。先选 D05 至 D10，再选左舷 P 或右舷 S。图册会标出舱号、纵向范围和附近的梯井。坠毁后的设备状态取自主控当前读数。只有已映射到据点的设备才显示通断情况。
 
-打开 `Asteria-Assembly.blend`，第 3001 帧在合壳之前，第 4080 帧为合拢状态。视图层 **02 / Cutaway** 隐藏外壳、散热翼、船坞和天体。按甲板和肋位展开集合即可单独查看舱室。全舰坐标采用米，艏向为 +X，左舷为 −Y，D07 地板为 Z=0。394 米指中央耐压段的长度。外部推进器与艏部整流结构另计。
+打开 `Asteria-Assembly.blend`，第 1513 帧在合壳之前，第 2160 帧为合拢状态。视图层 **02 / Cutaway** 隐藏外壳、散热翼、船坞和天体。按甲板和肋位展开集合即可单独查看舱室。全舰坐标采用米，艏向为 +X，左舷为 −Y，D07 地板为 Z=0。394 米指中央耐压段的长度。外部推进器与艏部整流结构另计。
 
 | 位置 | 建造用途和剧情入口 |
 | --- | --- |
@@ -45,6 +47,8 @@
 每局在曙光北纬 48° 至 71°59′ 范围内产生一个随机坠点。预定目标是赤道附近的无冰温带。航向确认不会选择坠点。同一航程的存档与重试沿用原坐标，旧存档按原始环境类型匹配北侧坐标。当前地表仍为同一张手工布局的冰原地图。
 
 ## English
+
+**0.0.9 Echo · 36-second assembly**　Look for the rail welder, six drive cradles and pressure drum lifts. Earlier stills illustrate the layout. Use the Blender master and viewer for the new shots. The first reel, including boot, runs 58 seconds.
 
 ![Machinery, keel and pressure hulls before closeout](../../../docs/kepler/BeforeCloseout.jpg)
 
@@ -70,11 +74,11 @@ Assembly removes the outer shell. Other pages isolate components and service lin
 
 View layer 03 separates 11 circuits. Layer 04 groups interiors by deck and frame. Match the Address and Socket properties with the embedded Services.json and Propulsion.json files. At all eight interfaces, each pressure section carries its own half of the coupling. Hide a neighbouring section to inspect the mating face.
 
-V changes camera during the trial. Steer with WASD. The small gold diamond predicts the heading after release. Wait for rotation to settle before holding Space. Forces and torques use the actual outlet positions and normals. Mass, inertia, thrust and valve timing are fictional gameplay values. Guidance handles the debris. A save from the retired interception phase resumes at the radiation front.
+V switches between sensor feeds during the trial. Steer with WASD. The small gold diamond predicts the heading after release. Wait for rotation to settle before holding Space. Forces and torques use the actual outlet positions and normals. Mass, inertia, thrust and valve timing are fictional gameplay values. Guidance handles the debris. A save from the retired interception phase resumes at the radiation front.
 
 Open **Deck plans** from the title or pause menu. The profile is scaled by frame length. The controls underneath use evenly sized targets for touch screens. Pick D05 through D10, then port (P) or starboard (S). The readout shows the room address, longitudinal extent and nearby ladder trunk. Only equipment mapped to a field order reports live power state after the crash.
 
-Open `Asteria-Assembly.blend` at frame 3001 before closeout or 4080 to see the assembled ship. The **02 / Cutaway** view layer hides both outer hulls, radiators, gantry and sky. Collections branch by deck and frame. Distances are in metres. The bow faces +X, port is −Y, and the floor of D07 is at Z=0. The pressure core spans 394 m, excluding the propulsion section and nose.
+Open `Asteria-Assembly.blend` at frame 1513 before closeout or 2160 to see the assembled ship. The **02 / Cutaway** view layer hides both outer hulls, radiators, gantry and sky. Collections branch by deck and frame. Distances are in metres. The bow faces +X, port is −Y, and the floor of D07 is at Z=0. The pressure core spans 394 m, excluding the propulsion section and nose.
 
 | Address | Equipment and story connection |
 | --- | --- |
@@ -90,12 +94,12 @@ The planned destination is the temperate, ice-free equator. Each new voyage roll
 
 ## Rebuild / 复现
 
-在 `unreal` 目录运行。使用 PowerShell 7、Blender 5.1、FFmpeg、项目的 Python 环境和本地 Kepler 输入。给新剪辑指定独立工作目录。快速重建时，`--reuse-hd` 只读取先前 14 个未经改动的高清镜头。没有旧版高清缓存时，另渲染 crossing、vault、stasis、nova，去掉该参数。其余镜头使用归档中已有的摄影底片。不同时间轴的影片包请分开安装。
+在 `unreal` 目录运行。使用 PowerShell 7、Blender 5.1、FFmpeg、项目的 Python 环境和本地 Kepler 输入。给新剪辑指定独立工作目录。快速重建时，`--reuse-hd` 从 0.0.8 的 Work/Picture 取回总装以外的 24 个高清镜头。重做其中失效与断联的信号处理。以下命令需要相应的制作底片。试玩包和源码里已包含可直接播放的六卷成片。不同时间轴的影片包请分开安装。
 
-Run from `unreal` with PowerShell 7, Blender 5.1, FFmpeg, the project's Python environment and the local Kepler inputs. Give each cut its own directory. `--reuse-hd` reads 14 unchanged HD shots. Without the earlier HD cache, also render crossing, vault, stasis and nova and omit this flag. The other retained shots are read from the original camera archive. The two edits have different timings.
+Run from `unreal` with PowerShell 7, Blender 5.1, FFmpeg and the project Python environment. Use a new studio directory. The example needs the 24 non-assembly HD camera clips from the 0.0.8 Work/Picture folder. The failure and disconnect clips are reprocessed. The game and source already contain the six finished reels.
 
 ```powershell
-$w='D:/Studio/Systems'
+$w='D:/Studio/Echo009'
 $archive='D:/Studio/Kepler008'
 $master="$w/Review/Asteria-Assembly.blend"
 $blender='D:/Blender/blender.exe'
@@ -105,8 +109,8 @@ python Art/Prologue/CircuitBook.py
 python Art/Prologue/PrismReel.py
 python Art/Prism/TypeCase.py
 & $blender -b --factory-startup --disable-autoexec --offline-mode --python-exit-code 1 -P Art/Prologue/BuildPorts.py
-./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List assembly -Proof study -Quality 7
-foreach ($check in 'Art/Prologue/VerifyWorks.py','Tests/KeplerLens.py','Tests/KeplerBulkheads.py','Art/Prologue/WorksExport.py') {
+./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List assembly -Proof study -Quality 10
+foreach ($check in 'Art/Prologue/VerifyWorks.py','Tests/KeplerLens.py','Tests/KeplerBulkheads.py','Tests/EchoFits.py','Art/Prologue/WorksExport.py') {
     & $blender -b --factory-startup --disable-autoexec --offline-mode $master --python-exit-code 1 -P $check
     if ($LASTEXITCODE) { throw $check }
 }
@@ -115,9 +119,7 @@ python Tests/KeplerFeeder.py
 python Tests/NozzleAudit.py
 python Tests/KeplerContinuity.py
 ./Tests/PrismRules.ps1
-./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List assembly -Quality 7 -Block 510
-./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List 'burn,limb,wake,shield' -Quality 8 -Block 540
-./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List 'graze,corehit,coast,bowshock,strikeice,hush' -Quality 8
+& $blender -b --factory-startup --disable-autoexec --offline-mode $master --python-exit-code 1 -P Art/Prologue/ExposeAssembly.py -- "$w/Frames/1920_60/assembly" 1 2160 10
 python Audio/KeplerMix.py "$w/Work/Mix"
 python Art/Prologue/PrismPrint.py $w --study --archive "$archive/Reels" --reuse-hd 'D:/Studio/Previous/Work/Picture' --sound-dir "$w/Work/Mix" --screening --deploy
 python Tests/PrismPresentation.py "$w/Review" --study --reels Content/Movies
@@ -128,13 +130,13 @@ python Tests/PrismAssets.py
 ./Tests/PrismPlay.ps1 -Mode PrismServiceProof -Gallery WorksOverview -Compact
 ./Tests/PrismPlay.ps1 -Mode PrismShipTouch -Gallery WorksTouch -Compact
 ./Tests/ShipHandling.ps1 -Gallery ShipTrial
-./Package.ps1 -Platform Win64 -Study
-./Bundle.ps1 -Study
+./Package.ps1 -Platform Win64 -HDOnly
+./Bundle.ps1 -HD
 ```
 
-The mesh audit checks the two end rings of every run. The clearance test measures line radii along the rounded route outside shared junctions. The lens test samples the 4,080 camera positions. A separate set of 2,511 rays checks the main passages, open pressure doorways, rescue bypass and selected duct and data penetrations at the installed pose. These checks do not cover every moving mesh pair or every decorative bracket.
+The mesh audit checks the two end rings of every run. The clearance test measures line radii along the rounded route outside shared junctions. The lens test samples the 2,160 camera positions. A separate set of 2,511 rays checks the main passages, open pressure doorways, rescue bypass and selected duct and data penetrations at the installed pose. EchoFits samples 2,940 positions across 81 assembly checks. These include both sides of the ship, the draw between drums and 85 samples of the opening D07 doors. These checks do not cover every moving mesh pair or every decorative bracket.
 
-端面检查覆盖每条管路的两端。间隙检查覆盖圆弧转角和管径，排除共同接入设备内部的部分。镜头检查覆盖 4,080 帧。另用 2,511 条检测射线抽查组装完成后的主走廊、开敞舱门、救援通道、通风孔和信号线穿舱孔。检查范围未覆盖所有运动部件和装饰支架之间的碰撞。
+端面检查覆盖每条管路的两端。间隙检查覆盖圆弧转角和管径，排除共同接入设备内部的部分。镜头检查覆盖 2,160 帧。另用 2,511 条检测射线抽查组装完成后的主走廊、开敞舱门、救援通道、通风孔和信号线穿舱孔。EchoFits 另测 81 组装配关系、2,940 个位置，涵盖左右两舷、相邻耐压舱收紧和舱门开启的 85 帧。检查范围未覆盖所有运动部件和装饰支架之间的碰撞。
 
 ## 设计参考 / Design reference
 

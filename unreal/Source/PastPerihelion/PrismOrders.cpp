@@ -18,7 +18,7 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
     auto plan=[&](int32 n){Pace=n;if(Pace)LastPace=Pace;};
     auto model=[&](P::Result rc){
         if(!Feedback(rc))return false;
-        if(auto* rec=s.Entry(0))Tell(EosText::LogLine(*rec),false,2.8f);
+        if(auto* rec=s.Entry(0))Tell(EosText::LogLine(*rec,J),false,2.8f);
         return true;
     };
     if(op==U::Nothing)return;
@@ -108,7 +108,11 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
             break;
         case U::SkipClip:if(InFilm())EndReel();break;
         case U::RetryClip:if(InFilm()){CloseReel();BeginReel(true);}break;
+        case U::SkipEcho:
+            if(Detecting()){PhaseAge=8.81f;VoiceCues|=7;ClearEcho();}
+            break;
         case U::Inspect:
+            if(Detecting()){PhaseAge=8.81f;VoiceCues|=7;ClearEcho();}
             if(arg>=0&&arg<=2&&J.PhaseId==P::Checklist){
                 J.Marks|=(1<<arg);J.Readout=arg;FeedbackTime=.73f;Sound(TEXT("P7_Scan"),.53f);
             }break;
@@ -119,7 +123,7 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
         case U::Chart:if(J.PhaseId==P::Destination)Go(P::Handoff);break;
         case U::Standby:if(J.PhaseId==P::Handoff)Go(P::RingFilm);break;
         case U::PilotCamera:if(J.IsFlight())PilotPlan=!PilotPlan;break;
-        case U::RetryBurn:if(J.Emergency()){++J.Retries;J.Change(P::LastBurn);PhaseAge=0;}break;
+        case U::RetryBurn:if(J.Emergency()){++J.Retries;J.Change(P::LastBurn);PhaseAge=0;ResetEcho(false);}break;
         case U::SetLatch:
             if(J.PhaseId==P::Safing&&(arg==0||arg==1)){
                 J.Interlocks|=1<<arg;Sound(TEXT("P7_Lock"),.6f);FeedbackTime=.54f;
@@ -128,7 +132,7 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
             if(J.PhaseId==P::Safing&&J.Interlocks==3){Sound(TEXT("P7_Cut"),.73f);Go(P::DescentFilm);}
             break;
         case U::Boot:if(J.PhaseId==P::SelfCheck&&PhaseAge>4.31f){J.S.Start(J.Impact().Shelf(),J.Rank);Go(P::Field);}break;
-        case U::FastForward:if(J.PhaseId==P::SelfCheck)PhaseAge=7.19f;break;
+        case U::FastForward:if(J.PhaseId==P::SelfCheck){PhaseAge=8.19f;VoiceCues|=16;}break;
         case U::Speed:
             if(Surface()&&!Page&&s.Started&&!s.Finish)plan(arg<0?(Pace?0:LastPace):arg);
             break;
@@ -145,10 +149,22 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
         case U::FocusAgent:
             if(arg<3&&arg!=s.First&&!s.Intact(P::Passage)){Feedback(P::CutOff);break;}
             if(P::ValidUnit(arg)){
-                Unit=arg;Follow=arg;FlightCamera=false;Selected=-1;MapZoom=.286f;FeedbackTime=.61f;
+                Unit=arg;Follow=arg;FlightCamera=false;MapAngle=CamAngle=0;Selected=-1;MapZoom=.286f;FeedbackTime=.61f;
                 if(Page)dismiss();
             }break;
+        case U::ScanSector:
+            if(RelayPending()&&Selected==P::Switchyard&&!P::ValidHuman(Unit)){Feedback(P::NoCrew);break;}
+            if(Surface()&&P::ValidSite(Selected)&&model(P::ScoutTo(s,Unit,Selected))){
+                if(!Pace)plan(1);
+                Tell(Selected==P::Switchyard&&P::ValidHuman(Unit)&&s.On(P::Switchyard)?
+                    PP_WORD("已派人去合上发电机隔离开关。","Crew sent to close the generator breaker."):
+                    PP_WORD("勘察已开始。画面将沿途更新。","Survey dispatched. Updating the map along the route."));
+                LastClock=-1;Stamp();
+            }break;
         case U::Work:
+            if(Surface()&&P::ValidSite(Selected)&&!Located(Selected)&&Selected!=P::Switchyard){
+                Tell(PP_WORD("先安排勘察。","Survey this echo first."),true);break;
+            }
             if(Surface()&&P::ValidSite(Selected)&&model(s.Send(Unit,Selected,arg,RunningLoop))){
                 if(!Pace)plan(1);
                 StageHint=0;

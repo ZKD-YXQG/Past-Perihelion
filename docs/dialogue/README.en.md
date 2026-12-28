@@ -18,6 +18,7 @@ Earlier ideas remain where they first appeared. The first meeting moved from Cha
 | 0.0.6 | 24 · Bound for Eos |
 | 0.0.7 | 25–33 · AI perspective, prism, ice, spare rack, picture and sound revisions, tablet testing and playtest feedback |
 | 0.0.8 | 34–40 · Service rover, watch authority, orbital assembly and model inspection |
+| 0.0.9 | 41–44 · Local preview, assembly, perception, signal loss and surveys |
 
 ## 01 · Waking from stasis
 
@@ -526,3 +527,43 @@ A crash site cannot be selected in advance. The equator on Eos is mild and ice f
 **GPT (Codex)**
 
 The planned destination is temperate. After the failure, the impact site is drawn in the northern ice field and persists on load. Captions start off in both languages and C toggles them.
+
+## 41 · Building in orbit
+
+**Creator**
+
+The drives and hull sections intersect during assembly. Pick up the pace a little. Show how the machinery builds a ship, and give the score more layers.
+
+**GPT (Codex)**
+
+The assembly went from 68 seconds to 36. The welder travels the keel, tooling holds the drives and the hoists lower the pressure sections before eight seams draw tight. The score makes room for those changes in load. A clearance check caught a door face striking a sleeve, so the two leaves now slide into wall pockets.
+
+## 42 · First sight
+
+**Creator**
+
+You are the ship’s AI. After the cutscene, let an English boot message lead into a sonar-like sweep of the ship. Colour and stars should come later.
+
+**GPT (Codex)**
+
+The game starts with ranging data. Returns draw the hull, the plating develops texture and Earth comes into view. During the trial you can use the dorsal lens or inspect the ship and jets in a range reconstruction.
+
+## 43 · The last burn
+
+**Creator**
+
+Where did the rocks go just before shutdown? As systems fail one after another, it should get harder to make out the picture and the sound.
+
+**GPT (Codex)**
+
+Debris keeps hitting during the last correction. All six drives contribute thrust separately. Scan lines slip and groups of pixels fall away until little remains but blurred light. A separate circuit carries the timer and switches.
+
+## 44 · Eyes on the ice
+
+**Creator**
+
+After the crash, the AI depends on rover cameras and helmet feeds. Use diagnostics to introduce the watch indicators. Someone needs to restart a generator before the view stabilises.
+
+**GPT (Codex)**
+
+Send a crew member to close the breaker, then reconnect Power in the Prism. Rovers transmit as they travel. Snow and power affect their survey radius. Unvisited sites have only outlines and echo IDs. Lost feeds show the age of the last observation.

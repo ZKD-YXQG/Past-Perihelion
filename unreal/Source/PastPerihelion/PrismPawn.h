@@ -39,7 +39,7 @@ enum Action : int32 {
     PickVote, ConfirmVote, Override, AcceptOrder, Offer, AssignLina, LinaOff, AutoPolicy, Chat, Decide,
     Destination, CommitEnding, OpenEnding, FocusHome, Zoom, Visibility, View, PageLog, Fold, NavPad, Zero,
     SetAudio, SetQuality, ToggleAuto, IntroNext, Rewind, InspectWork, RestartChapter, SwitchAgent, Hint, ReadCover, TimeAdjust, SetAutoLina, SectorPage, ResetMap, FlightAid, Briefing, ToggleFeed, ViewCrew, SoundCheck, LoadAuto, Triage, Project, GoLina, JackIn, JackOut, ConnectTool, FlightCam,
-    PickCell, RouteCell, FlipContact, CloseBus, TrialHeat, AdoptHeat, ManualBurn, EndShot, ReplayShot, VideoMode, ReadLog, LogAdvance, TextPreset, ToggleCaptions, PickDeck, PilotCamera, WorksLayer, WorksMark, WorksAdjust
+    PickCell, RouteCell, FlipContact, CloseBus, TrialHeat, AdoptHeat, ManualBurn, EndShot, ReplayShot, VideoMode, ReadLog, LogAdvance, TextPreset, ToggleCaptions, PickDeck, PilotCamera, WorksLayer, WorksMark, WorksAdjust, ScanSector, SkipEcho
 };
 struct Button {
     FBox2D Rect;
@@ -143,6 +143,35 @@ public:
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> WorkParts;
     void BuildFlight();
     void FlightTick(float dt);
+    void ResetEcho(bool resume);
+    void ClearEcho();
+    void UpdateEcho(float dt);
+    void ViewFromSensors(float dt,const FVector& centre,const FQuat& pose);
+    void SetUpImpacts();
+    void TrackImpacts(const FVector& centre,const FQuat& pose);
+    void ReadCameras(bool upload);
+    void EchoAudio(float dt);
+    FVector DronePosition(float fraction)const;
+    void PlaySignal(const TCHAR* name,float gain,bool line=false);
+    bool Detecting()const{return J.PhaseId==PP7::Checklist&&PhaseAge<8.78f&&J.Marks==0;}
+    bool Live(int32 site)const{return PP7::ValidSite(site)&&(LiveSites&(1<<site));}
+    bool Located(int32 id)const{return J.Located(id);}
+    bool RelayPending()const{return J.S.On(PP7::Switchyard)&&!J.Optics.ClosedBy;}
+    float SensorLoss=0,SensorFlash=0,PlaneAge=0,ScanInterval=0,ImpactAge=100,FeedbackStatic=0;
+    int32 LiveSites=0,Feeds=0,VoiceCues=0,LastCollision=-1;
+    bool EchoReady=false,DirectSource=false;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Optical;
+    UPROPERTY() TObjectPtr<UTexture2D> SightMap;
+    UPROPERTY() TObjectPtr<UAudioComponent> CarrierNoise;
+    UPROPERTY() TObjectPtr<UAudioComponent> EchoVoice;
+    UPROPERTY() TObjectPtr<UAudioComponent> EchoPing;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spall;
+    UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> StrikeLamps;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> EngineJets;
+    TArray<FColor> SurveyBase;
+    TArray<FVector> ImpactPoints;
+    FVector Dorsal=FVector::ZeroVector;
+    PP7::OpticalSource FeedsNow[PP7::Units+2]{};
     void BuildCore();
     void CoreTick(float dt);
     void BuildTown();

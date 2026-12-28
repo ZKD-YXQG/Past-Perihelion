@@ -16,7 +16,7 @@ enum Site : Int {
 };
 enum Unit : Int {Mechanic, Geologist, Pilot, Rook, Wren, Kite, Units};
 enum Bus : Int {Navigation, Power, Deflection, Compute, Life, Memory, Buses};
-enum Order : Int {Idle, Build, Expand, Collect, Reinforce, Patch, Return};
+enum Order : Int {Idle, Build, Expand, Collect, Reinforce, Patch, Return, Recon};
 enum Pending : Int {NoDecision, Wires, Buried, SeedCase, Algorithm, Promise, LostCrew, Signal, GreySky, LastWatch, Crises};
 enum Mandate : Int {Rested, Overtime, Rations, Reserve, MutualAid, Charters};
 enum End : Int {Playing, Shelter, PassageSouth, Cold, Hunger, Mutiny, Drain, Expired};

@@ -203,7 +203,7 @@ Result State::Send(Int unit,Int site,Int kind,bool cycle){
 Result State::RemoteReady(Int i)const{
     if(!Started||Command||Finish||i<Rook||i>=Units||!Running(i))return NoUnit;
     const auto& u=A[i];
-    if(u.Duty==Idle||u.Duty==Return||u.Out||!ValidSite(u.Target))return TooSoon;
+    if(u.Duty==Idle||u.Duty>=Return||u.Out||!ValidSite(u.Target))return TooSoon;
     if(D[u.Target].Assisted)return Already;
     if(Charge<2.f)return NoEnergy;
     return Accepted;
@@ -539,6 +539,7 @@ void State::Tick(){
         if(a.Duty==Idle)continue;
         if(a.Duty==Return){if(--a.Home<=0)Land(i);continue;}
         if(a.Out>0){--a.Out;continue;}
+        if(a.Duty==Recon){ReturnUnit(i,true);continue;}
         const Int site=a.Target;
         auto& d=D[site];
         if(d.Job==a.Duty)d.Work+=Step*Pace(i,site);
@@ -624,10 +625,11 @@ bool State::Valid()const{
            ||!real(d.Shield,96)||!real(d.Work,32)||!real(d.Need,24)||d.Batches<0||d.Batches>1000)return false;
     }
     for(const auto& a:A){
-        if(a.Duty<0||a.Duty>Return||!bit(a.Awake)||!bit(a.Loop)||!real(a.Fatigue,100)||!real(a.Stress,100))return false;
+        if(a.Duty<0||a.Duty>Recon||!bit(a.Awake)||!bit(a.Loop)||!real(a.Fatigue,100)||!real(a.Stress,100))return false;
         if(a.Out<0||a.Out>a.OutMax||a.OutMax>100||a.Home<0||a.Home>a.HomeMax||a.HomeMax>100||a.Jobs<0||a.Jobs>10000)return false;
         if(a.Duty==Idle){if(a.Target!=-1)return false;continue;}
-        if(!a.Awake||!ValidSite(a.Target)||a.Target==Berths||(a.Duty!=Return&&a.Duty!=D[a.Target].Job))return false;
+        if(a.Duty==Recon && (a.Loop||a.OutMax<=0||a.Home||a.HomeMax))return false;
+        if(!a.Awake||!ValidSite(a.Target)||a.Target==Berths||(a.Duty<Return&&a.Duty!=D[a.Target].Job))return false;
     }
     if(Started?(!ValidHuman(First)||!A[First].Awake):(First!=-1||AwakeCount()!=0))return false;
     if(Lina&&(!LinaEver||!Has(Compute)||!On(Array)||A[Kite].Duty!=Idle))return false;

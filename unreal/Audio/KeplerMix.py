@@ -52,38 +52,45 @@ def score(stage, at, source, a, b, level, *, edges, bandwidth, stereo=.8, role):
 
 
 def yard(s):
-    # Contact-mic perspective outside, pressure and motor detail in the aisle.
-    # These are absolute onsets on the new negative. Preserve pitch across cuts.
+    # Keel of Light was performed to the 36 s works cut and the following
+    # four-second weld. Keep the natural tail, let the seat clicks through
+    # and make room for a drastic change of scale in the pressure vestibule.
+    score(s,34.-DURATIONS["Yard"],'KeelOfLight',0.,40.,-10.32,edges=(.093,1.07),
+          bandwidth=(29,15500),stereo=1.038,role='Keel of Light')
+    s.music=ride(s.music,[(0.,-1.),(2.,0.),(5.84,-1.),(6.41,-2.7),(7.33,-.65),
+                          (12.24,.47),(15.,-.91),(16.6,.12),(18.35,-.61),(18.72,-3.26),
+                          (20.85,-3.06),(21.66,-7.23),(23.71,-7.12),(25.17,-.4),(27.3,.65),
+                          (31.61,0.),(34.65,1.11),(36.56,-.14),(39.93,-5.2),(40.,-6.)])
+    # Vacuum exteriors heard through the tool mounts. Brakes travel with the
+    # crane, transients land on the actual mechanical stops.
     for t,a,b,pan,rate in [(0.,38.42,48.98,-.16,.89),(9.26,13.41,24.83,.16,.921),
-        (19.27,1.661,12.54,.04,.879),(29.18,38.26,48.61,-.08,1.061),
-        (37.33,88.375,96.48,-.152,1.11),(43.04,28.23,36.02,.07,.93),
-        (49.56,7.28,17.41,-.15,.85),(59.81,33.288,41.77,.14,.852)]:
-        Stage.put(s,t,'Airframe',a,b,-34.8 if t!=37.33 else -31.4,pan,rate,1640,39,(.83,1.52),True)
-    for k,(t,pan,rate) in enumerate([(1.31,-.52,.95),(7.91,.11,.79),(15.73,-.17,1.12),
-               (22.41,.28,.82),(30.67,.47,.892),(50.28,-.21,1.03),(55.1,.48,.73),(62.01,-.23,1.121)]):
+                           (19.42,1.661,12.54,.04,.879),(29.18,38.26,48.61,-.08,1.061)]:
+        Stage.put(s,t,'Airframe',a,b,-36.4,pan,rate,1640,39,(.76,1.32),True)
+    for k,(t,pan,rate) in enumerate([(0.,-.33,.91),(3.57,.51,1.11),(9.54,-.23,.942),
+                                      (15.57,-.31,1.18),(24.53,.36,.95),(27.51,-.49,1.14),(31.19,.23,1.21)]):
         a=(19.09,22.44,15.73)[k%3]
-        Stage.put(s,t,'Dock',a,a+6.18,-25.5 if t<40 else -23.,(pan,-pan),rate,1720,49,
-                  (.71,1.36),mark='guide rails')
-    for k,t in enumerate((10.16,11.38,12.89,13.43,13.91,14.41)):
-        Stage.put(s,t-.011,'Dock',13.326,14.16,-18.7-(k%3)*1.42,
-                  (.03,-.04,.52,-.54,.39,-.41)[k],(.71,.84,1.06,.93,.85,1.17)[k],
-                  1720,41,(.006,.37),mark='socket draw')
-    for k,t in enumerate((20.793,23.097,27.14,28.93,34.91,36.25,38.031)):
-        Stage.put(s,t-.013,'Stress',9.33,10.49,-19.8+(k%3)*.93,(-.47+.137*k,.04),
-                  (.847,.772,1.13)[k%3],1410,40,(.006,.43),mark='deck contact')
-    Stage.put(s,29.51,'Airframe',28.05,32.59,-27.,(.21,-.29),1.22,1490,72,
-              (.13,.88),mark='spreader clears')
+        Stage.put(s,t,'Dock',a,a+4.18,-26.4,(pan,-pan),rate,2270,39,(.32,.92),mark='guide rails')
+    for t,level,p in [(.13,-23.,-.41),(6.081,-20.4,-.1),(14.991,-22.6,.07),(30.42,-26.,.34)]:
+        duration=2.81 if t<1 else .593
+        Stage.put(s,t,'Contacts',30.921,30.921+duration,level,(p,-p),1.017,5123,121,(.052,.105),mark='arc pickup')
+    for k,t in enumerate((6.119,7.19,7.839,8.153,8.427,8.837)):
+        Stage.put(s,t-.011,'Dock',13.326,14.16,-18.7-(k%3)*1.51,
+                  (-.43,.03,.39,-.04,.47,-.41)[k],(.71,.84,1.06,.93,.85,1.17)[k],
+                  2030,41,(.006,.37),mark='socket draw')
+    for k,t in enumerate((11.97,12.731,13.186,14.993,15.49,17.856,18.315)):
+        Stage.put(s,t-.013,'Stress',9.33,10.49,-20.7+(k%3)*.89,(-.45+.131*k,.04),
+                  (.847,.772,1.13)[k%3],1430,40,(.006,.43),mark='deck contact')
     for t,clip,first,last,gain,rate,pan,lp,role in [
-        (40.33,'Contacts',18.99,19.42,-24.9,1.01,.08,2510,'aisle door interlock'),
-        (41.,'Dock',.581,2.451,-22.8,1.057,(.01,-.34),3390,'aisle door slide'),
-        (42.76,'Contacts',16.812,17.41,-20.1,.77,-.25,2840,'aisle door end stop'),
-        (44.28,'Airframe',89.08,91.12,-23.7,1.04,(-.62,.07),2760,'pipe mate actuator'),
-        (46.123,'Dock',6.76,7.51,-17.3,.946,.04,2440,'pipe mate face seal'),
-        (46.263,'Contacts',27.99,29.08,-23.4,.985,(.27,-.28),3010,'pipe mate collar'),
-        (47.328,'Contacts',11.99,12.34,-16.9,.791,.17,2450,'pipe mate locked')]:
+        (18.894,'Airframe',89.08,90.39,-22.73,1.06,(-.62,.07),2630,'pipe mate actuator'),
+        (20.040,'Dock',6.76,7.23,-18.5,.986,.04,2440,'pipe mate face seal'),
+        (20.132,'Contacts',27.99,28.78,-23.2,1.12,(.27,-.28),3040,'pipe mate collar'),
+        (20.787,'Contacts',11.99,12.34,-17.3,.791,.17,2450,'pipe mate locked'),
+        (22.26,'Contacts',18.99,19.32,-23.1,1.03,.08,2620,'aisle door interlock'),
+        (22.63,'Dock',.581,2.201,-22.3,1.25,(.01,-.34),3390,'aisle door slide'),
+        (23.87,'Contacts',16.812,17.41,-20.1,.77,-.25,2840,'aisle door end stop')]:
         Stage.put(s,t,clip,first,last,gain,pan,rate,lp,57,(.012,.138),mark=role)
-    for t,pan,level in [(55.68,.46,-17.1),(60.82,-.26,-15.7),(67.19,-.12,-20.7)]:
-        Stage.put(s,t-.014,'Stress',9.33,10.49,level,(pan,0.),.84+pan*.16,1820,35,
+    for t,pan,level in [(29.916,.46,-18.43),(30.492,-.26,-17.61),(30.983,.13,-19.4),(33.17,-.12,-20.4)]:
+        Stage.put(s,t-.014,'Stress',9.33,10.49,level,(pan,0.),.84+pan*.16,1950,35,
                   (.011,.38),mark='carrier lock')
     # Electronic-beam welding heard as pickup and chassis buzz.
     s.put(12.02, 'Airframe', 14.69, 18.59, -26.6, (-.1, .1), .99, 3130, 168,
@@ -191,6 +198,13 @@ def approach(s):
 
 
 def front(s):
+    # A single English status call, followed by unstable radio noise as the
+    # reference clock falls out of step. Times are local to the edited reel.
+    Stage.put(s,10.789,'Perception',9.64,12.11,-15.4,-.045,1.,9410,82,(.026,.114),mark='radiation warning')
+    for t,dx,rate,gain,pan in [(11.31,5.02,.84,-32.,-.34),(15.5,4.71,.94,-29.,.31),
+                               (19.28,5.84,.88,-25.8,-.04),(22.9,4.76,.96,-21.9,.12)]:
+        Stage.put(s,t,'TraceSignals',dx,9.42,gain,(pan,-pan),rate,5840,162,(.43,.29),mark='receiver drift')
+
     # No score at the flash. The radiation front is heard when the bus surges.
     s.bed(.09, 38.51, 46.08, -36.6, 1.04, 890)
     s.put(6.624, 'Stress', 16.029, 23.189, -8.9, (-.118, .124), .884, 5150, 27,

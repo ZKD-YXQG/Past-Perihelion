@@ -6,6 +6,11 @@
 
 Dates use China Standard Time (UTC+8). Public editions have Git tags. Local previews are marked separately.
 
+## [0.0.9 · 回声 / Echo](unreal/RELEASE-009.md) · 本地预览 / Local preview
+
+- 船坞缩至 36 秒，重做推进器工装、分段吊装和焊接节拍。进入主控后从回波重建开始，失推和撞击会破坏信号。船员合闸、棱镜供电和现场勘察决定可见范围。新版独立保存。
+- The 36-second assembly revises drive tooling, lifting, welding and timing. The first handoff builds vision from ranging returns. Thrust loss and strikes disrupt the feed. Crew intervention, routing and local cameras govern recovery. New saves use separate slots.
+
 ## [0.0.8 · 开普勒船坞 / Kepler Yard](unreal/RELEASE-008.md) · 2026-12-28
 
 - 68 秒总装镜头，9 段耐压舱、六层甲板、179 个舱室。系统剖视可以沿舱门切换舱室并追查供电与通风。附 Blender 工程和设备表。

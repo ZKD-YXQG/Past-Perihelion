@@ -70,7 +70,7 @@ const TCHAR* Sector(int32 i){
 }
 const TCHAR* Process(int32 i){
     static const Pair a[]={P7PAIR("待命","Standby"),P7PAIR("施工","Assembly"),P7PAIR("扩建","Expansion"),
-        P7PAIR("采收","Collection"),P7PAIR("加固","Insulation"),P7PAIR("除冰","De-icing"),P7PAIR("返航","Returning")};
+        P7PAIR("采收","Collection"),P7PAIR("加固","Insulation"),P7PAIR("除冰","De-icing"),P7PAIR("返航","Returning"),P7PAIR("勘察","Scouting")};
     return Pick(a,i);
 }
 const TCHAR* Act(int32 i){
@@ -224,11 +224,16 @@ const TCHAR* Chapter(int32 i){
 }
 
 
-FString LogLine(const PP7::Log& record){
+FString Contact(const PP7::Journey& journey,int32 id){
+    if(!PP7::ValidSite(id))return TEXT("—");
+    if(journey.Identified(id))return FString(Region(id));
+    return PP_FORMAT("回波  %02d","Echo  %02d",id);
+}
+FString LogLine(const PP7::Log& record,const PP7::Journey& journey){
     auto a=record.A,b=record.B;
     switch(record.Code){
         case PP7::Awakened:return PP_FORMAT("%s 已复苏  /  %d 人值班","%s awake  /  %d on duty",Name(a),b);
-        case PP7::Deployed:return FString::Printf(TEXT("%s   →   %s"),Name(a),Region(b));
+        case PP7::Deployed:return FString::Printf(TEXT("%s   →   %s"),Name(a),*Contact(journey,b));
         case PP7::Recalled:return PP_FORMAT("召回 %s","Recalled %s",Name(a));
         case PP7::Built:return PP_FORMAT("%s 恢复运行","%s online",Region(a));
         case PP7::Returned:return PP_FORMAT("%s 已回舱","%s returned",Name(a));
@@ -247,9 +252,9 @@ FString LogLine(const PP7::Log& record){
         case PP7::Recovered:return PP_WORD("供电恢复","Power restored");
         case PP7::VoteLost:return PP_FORMAT("以主控权限通过 %s","Override approved  /  %s",Rule(a));
         case PP7::Front:return b==1?PP_FORMAT("第 %d 次寒潮抵达","Storm %d arriving",a+1):PP_FORMAT("第 %d 次寒潮结束","Storm %d passed",a+1);
-        case PP7::BroughtBack:return b==0?PP_FORMAT("无人机带回 %s 的物资","Drone returned from %s",Region(a)):
-            PP_FORMAT("%s 回收 %d 份合金","%s returned %d alloy",Region(a),b);
-        case PP7::Flown:return PP_FORMAT("无人机前往 %s","Flight to %s",Region(a));
+        case PP7::BroughtBack:return b==0?PP_FORMAT("无人机带回 %s 的物资","Drone returned from %s",*Contact(journey,a)):
+            PP_FORMAT("%s 回收 %d 份合金","%s returned %d alloy",*Contact(journey,a),b);
+        case PP7::Flown:return PP_FORMAT("无人机前往 %s","Flight to %s",*Contact(journey,a));
         case PP7::Disaster:case PP7::Settled:return Finale(a);
         case PP7::Pledge:return b==0?PP_WORD("承诺在 17 小时内打通走廊","Corridor promised within 17 h"):
             b==1?PP_WORD("如期会合。信任上升。","Promise kept. Trust increased."):PP_WORD("承诺落空。信任下降。","Missed deadline. Trust fell.");
@@ -259,7 +264,7 @@ FString LogLine(const PP7::Log& record){
         case PP7::Harvest:return PP_FORMAT("回收 %d 份口粮和淡水","Recovered %d meals and water",b);
         case PP7::ReserveUsed:return b==1?PP_FORMAT("应急匣 %02d 送入主电网","Cell %02d discharged to the bus",a+1):
             PP_FORMAT("应急匣 %02d 转入供暖","Cell %02d routed to heating",a+1);
-        case PP7::Piloted:return PP_FORMAT("%s 已接驳  /  %s","%s linked  /  %s",Name(a),Region(b));
+        case PP7::Piloted:return PP_FORMAT("%s 已接驳  /  %s","%s linked  /  %s",Name(a),*Contact(journey,b));
         case PP7::PassageOpen:return PP_WORD("走廊气压平衡。通往对方的门开了。","Pressure equalised. They can finally meet.");
         default:return TEXT("");
     }

@@ -1,5 +1,5 @@
 """Non-destructive edit of the new Sound performances for Past Perihelion.
-The 13 lossless inputs are complete recordings. This edit never plays MIDI,
+The lossless inputs are complete recordings. This edit never plays MIDI,
 runs an instrument, creates oscillators or constructs missing performance.
 FFmpeg, scipy, numpy and pyloudnorm are required. Run from unreal/.
 """
@@ -110,7 +110,7 @@ class Desk:
         v.flags.writeable=False
         return v
     def clip(self,stem,a,b,speed=1.,hp=25,lp=15500):
-        assert stem not in ('Asteria','FirstWatch','BlueHour','Kepler','GroundContact','Aegir')
+        assert stem not in ('Asteria','FirstWatch','BlueHour','Kepler','GroundContact','Aegir','KeelOfLight')
         x=cut(self.source(stem),a,b)
         if speed!=1.:
             x=resample_poly(x,100,round(100*speed),axis=0).astype('f')

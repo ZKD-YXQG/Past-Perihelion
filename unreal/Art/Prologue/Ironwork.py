@@ -184,8 +184,8 @@ class Ironwork:
                 if part=='frame' or pa!=pb:
                     if part in names and t==self.stages[part].get('Seated',0.):continue
                     if part=='tight' or part.startswith('line-'):continue
-                    cue=next(c for c in (0.,7.8,15.,23.8,31.5,38.25,43.8,49.4,55.3,62.1,68.1) if c>=t-.00001)
-                    if cue and cue<68.:
+                    cue=(18.6 if t<=18.6 else 21.6 if t<=21.6 else 31.2)
+                    if cue:
                         kv(obj,'hide_render',True,1)
                         kv(obj,'hide_render',False,1+round(60*cue))
         # Covers are level-specific. The service door opens on the aisle,
@@ -457,7 +457,7 @@ class Ironwork:
         w=self.tint
         g=Parts();b=Parts();f=Parts()
         for side in (-1.,1.):
-            for y,z in [(7.44,-24.58),(14.61,-20.17),(16.11,-14.287)]:
+            for y,z in [(7.44,-24.58),(14.61,-20.17),(16.11,-17.559)]:
                 g.box((13.,y*side,z),(396.,1.227,1.326),F[2])
                 g.box((13.,y*side,z+.731),(396.,1.812,.241),F[8])
                 g.box((13.,y*side,z-.731),(396.,1.812,.241),F[0])
@@ -465,36 +465,37 @@ class Ironwork:
                 x=min(210.2,v+.22)
                 def t(y,z,dx=0.):return (x+dx,y*side,z)
                 g.rod(t(7.44,-24.58),t(14.61,-20.17),.934,F[8],thick=1.298)
-                g.rod(t(14.61,-20.17),t(16.11,-14.287),.87,F[0],thick=1.104)
-                g.rod(t(7.44,-24.58),t(7.44,-13.462),1.078,F[0],thick=1.269)
-                g.box(t(7.44,-13.643),(2.72,3.449,.541),w['Saffron'])
+                g.rod(t(14.61,-20.17),t(16.11,-17.559),.87,F[0],thick=1.104)
+                g.rod(t(7.44,-24.58),t(7.44,-17.329),1.078,F[0],thick=1.269)
+                g.box(t(7.44,-17.51),(2.72,3.449,.541),w['Saffron'])
                 g.rod(t(14.61,-20.17),t(0,-20.17),.898,F[2],thick=1.044)
                 if j<15:
                     a=STATIONS[j+1]-STATIONS[j]
-                    b.rod(t(7.44,-24.58,.22),t(7.44,-13.8,a*.5),.516,F[8],thick=.764)
-                    b.rod(t(7.44,-13.8,a*.5),t(7.44,-24.58,a-.4),.516,F[8],thick=.764)
-                    b.box(t(7.44,-13.7,a*.5),(2.91,2.54,.54),F[2])
+                    b.rod(t(7.44,-24.58,.22),t(7.44,-17.39,a*.5),.516,F[8],thick=.764)
+                    b.rod(t(7.44,-17.39,a*.5),t(7.44,-24.58,a-.4),.516,F[8],thick=.764)
+                    b.box(t(7.44,-17.44,a*.5),(2.91,2.54,.54),F[2])
                     if not self.fast:
                         for dx in np.arange(3.,a-1.1,3.76):
-                            b.rod(t(16.08,-17.4,dx),t(16.08,-14.27,dx),.233,F[0],thick=.34)
-                            b.box(t(16.37,-17.429,dx),(1.752,.784,.387),w['Nickel'])
-                            b.box(t(16.815,-17.429,dx),(.777,.179,.167),w['Arc'])
-            # Ring suspensions have a route to the keel even with all
-            # pressure cassettes and outboard skin taken away.
-            for x,width,z in [(-160.21,42.,-11.),(-135.39,42.,-11.),
-                 (-124.51,34.,-10.3),(-117.2,32.,-17.77),(-110.68,33.,-18.78),
-                 (-97.419,36.,-8.627),(-68.581,36.,-8.627),(-52.119,36.,-8.627),(-21.281,36.,-8.627),
-                 (21.923,34.,-7.61),(31.137,34.,-7.61),(44.,33.,-12.6),(61.2,36.,-7.61),
-                 (85.,34.,-7.5),(108.,32.,-7.5),(132.,32.,-7.5)]:
+                            b.rod(t(16.08,-19.2,dx),t(16.08,-17.19,dx),.233,F[0],thick=.34)
+                            b.box(t(16.37,-18.973,dx),(1.752,.784,.387),w['Nickel'])
+                            b.box(t(16.815,-18.973,dx),(.777,.179,.167),w['Arc'])
+            # Outriggers sit *below* the lowest fitting on the incoming skid.
+            # Height here is the upper surface of an installed bearing pad.
+            for x,width,limit in [(-160.21,42.,-16.49),(-135.39,42.,-16.49),
+                 (-124.51,34.,-18.75),(-117.2,32.,-22.24),(-110.68,33.,-22.24),
+                 (-97.419,36.,-13.99),(-68.581,36.,-13.99),(-52.119,36.,-13.99),(-21.281,36.,-13.99),
+                 (21.923,34.,-12.14),(31.137,34.,-12.14),(44.,33.,-12.14),(61.2,36.,-12.14),
+                 (85.,34.,-10.78),(108.,32.,-10.78),(132.,32.,-10.78)]:
                 def pp(y,h):return V((x,y*side,h))
-                # Drop a service carrying outrigger beneath the payload.
-                g.rod(pp(14.61,-20.),pp(width-2.,-20.),1.016,F[0],thick=1.31)
-                g.rod(pp(width-2.,-20.),pp(width,z),.888,F[0],thick=1.13)
-                g.rod(pp(20.,-20.),pp(20.,z),.78,F[8],thick=.92)
-                g.rod(pp(19.,z),pp(width,z),.88,F[2],thick=1.09)
+                z=limit-1.36
+                low=min(z-1.71,-23.96)
+                g.rod(pp(14.61,low),pp(width-2.,low),1.016,F[0],thick=1.31)
+                g.rod(pp(width-2.,low),pp(width,z),.888,F[0],thick=1.13)
+                g.rod(pp(20.04,low),pp(20.04,z),.78,F[8],thick=.92)
+                g.rod(pp(20.04,z),pp(width,z),.88,F[2],thick=1.09)
                 for k in (0.,.5):
-                    g.rod(pp(20.+k*(width-20.),-19.7),pp(20.+(k+.5)*(width-20.),z),.426,F[8],thick=.611)
-                g.rod(pp(7.44,-24.58),pp(width-2.,-20.),.561,F[8],thick=.92)
+                    g.rod(pp(20.+k*(width-20.),low),pp(20.+(k+.5)*(width-20.),z),.426,F[8],thick=.611)
+                g.rod(pp(7.44,-24.58),pp(width-2.,low),.561,F[8],thick=.92)
                 b.box(pp(width,z),(2.131,1.834,1.524),w['Saffron'])
             # A galley and laboratory cargo truss projects from the core.
             for x in (74.,121.98,141.,185.):
@@ -509,23 +510,26 @@ class Ironwork:
             x,y,z=r['at'];end=x+52.8;radius=r['radius']
             g=Parts();b=Parts()
             # Axial pair and wing pods have independent load pickups.
-            g.ring((end+.312,y,z),X,radius*.773,1.83,1.93,F[0],36)
+            g.ring((end+.843,y,z),X,radius*.836,1.46,1.623,F[0],56)
+            g.ring((end+.235,y,z),X,radius*.692,1.71,.044,w['Brass'],56)
+            g.ring((end+1.72,y,z),X,radius*.804,.815,.237,F[3],56)
             for k in range(8):
                 t=tau*k/8.
-                root=(end+.118,y+radius*.69*cos(t),z+radius*.69*sin(t))
+                root=(end+(2.273 if j>=4 else 1.14),y+radius*.69*cos(t),z+radius*.69*sin(t))
                 # Tangent struts attach to the two radial force collectors.
                 if y:
-                    seat=(-178.39,(1 if y>0 else -1)*(17.585+6.*abs(cos(t))),min(19.,z*.55+5.*sin(t)))
+                    seat=(max(end+2.49,-183.172),(1 if y>0 else -1)*(21.35+4.*abs(cos(t))),min(19.,z*.55+5.*sin(t)))
                 else:
                     seat=(-182.63,(1 if cos(t)>=0 else -1)*(9.22+5.*abs(cos(t))),14.91 if z>0 else -17.89)
                 g.rod(root,seat,.75,F[8],thick=.969)
-                g.rod(seat,(-176.86,(1 if seat[1]>0 else -1)*16.,-19.87),.61,F[0],thick=.8)
-                g.rod((end-1.,root[1],root[2]),(end+1.411,root[1],root[2]),.657,w['Saffron'],10)
+                if not y:g.rod(seat,(-182.65,seat[1],-23.73),.91,F[2],thick=.87)
+                g.rod(seat if y else (-182.65,seat[1],-23.73),(-177.86,(1 if seat[1]>0 else -1)*(21.04 if y else 12.2),-23.73),.61,F[0],thick=.8)
+                g.rod((end+.47,root[1],root[2]),(end+1.411,root[1],root[2]),.657,w['Saffron'],10)
             for k in range(4):
                 t=2*pi*k/4+pi*.25
                 uy=radius*.646*cos(t);uz=radius*.646*sin(t)
-                b.rod((end,y,z),(end-.55,y+uy,z+uz),.536,w['Brass'],8)
-                b.rod((end-.55,y+uy,z+uz),(end-13.,y+uy*1.613,z+uz*1.613),.429,F[2],10)
+                b.rod((end-.61,y,z),(end-.82,y+uy,z+uz),.536,w['Brass'],8)
+                b.rod((end-.82,y+uy,z+uz),(end-13.,y+uy*1.613,z+uz*1.613),.429,F[2],10)
             for p0 in (.18,.63,.97):
                 b.ring((end-4.716*p0,y,z),X,radius*(.74+p0*.18),.764,.631,F[8] if p0>.21 else w['Saffron'],34)
             self.attach(g,r['id']+' / radial force collector','frame','FRAME',.096)
@@ -625,7 +629,7 @@ class Ironwork:
             if closing:
                 for half in (-1.,1.):
                     panel=Parts()
-                    panel.box(pt(0.,hw*.482*half,height*.497),thick(.095,hw*.975,height*.986),F[2])
+                    panel.box(pt(0.,hw*(.489 if hall else .482)*half,height*.497),thick(.095,hw*.975,height*.986),F[2])
                     if not self.fast:
                         panel.box(pt(.053,hw*.485*half,height*.345),thick(.052,hw*.847,height*.58),w['Ceramic'])
                         panel.box(pt(.056,hw*.485*half,height*.73),thick(.075,hw*.79,height*.116),F[5])
@@ -635,10 +639,14 @@ class Ironwork:
                         for h in (.09,.874):
                             panel.box(pt(.091,hw*h*half,height*.487),thick(.078,.046,height*.848),F[8])
                     if hall:
-                        # The paired service leaves withdraw into wall pockets.
+                        # Keep the sliding cassette on the dry side of the
+                        # pressure web. The panels clear the service rail by
+                        # 17 mm. Only their lateral stroke is animated.
+                        if label=='07-08-X':
+                            panel.pts=[V(p)+V((.505,0,.06)) for p in panel.pts]
                         leaf=self.attach(panel,label+' / pressure leaf',base,'HATCH',.014)
                         if not self.fast:
-                            for t,amp in [(41.,0),(41.34,.045),(42.47,.942),(42.76,1.)]:
+                            for t,amp in [(22.63,0),(22.83,.045),(23.72,.942),(23.87,1.)]:
                                 pos(leaf,edge*(amp*half*hw*1.061),1+60*t)
                     else:
                         offset=len(g.pts)

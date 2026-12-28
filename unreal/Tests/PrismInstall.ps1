@@ -2,7 +2,7 @@
 # A self-test of a Windows build. Runs its own offscreen render and creates
 # a fresh profile. No keyboard events, real save slots, desktop or mic access.
 [CmdletBinding()]
-param([string]$Root="$PSScriptRoot/../ReleaseBuild/0.0.8/Win64",
+param([string]$Root="$PSScriptRoot/../ReleaseBuild/0.0.9/Win64",
       [string]$Engine,[switch]$Compact,[switch]$English,[switch]$RequireMaster)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/.."
@@ -27,18 +27,19 @@ if(!$task.WaitForExit(210000)){
     if(!$task.WaitForExit(12000)){$task.Kill($true)}
     throw 'Offscreen test timed out'
 }
-$r=@(Get-ChildItem -LiteralPath $path -Filter 'Check.txt' -File -Recurse|Where-Object {$_.Directory.Name -eq 'Install008'})
+$r=@(Get-ChildItem -LiteralPath $path -Filter 'Check.txt' -File -Recurse|Where-Object {$_.Directory.Name -eq 'Install009'})
 if($r.Count -ne 1){throw "Install report not found. Exit $($task.ExitCode)"}
 $report=Get-Content $r[0].FullName
 $report
-if($task.ExitCode -ne 0 -or $report[-1] -ne 'INSTALL_OK step=11'){
-    $labels=@('Menu','Yard','Pilotage','Berth','Approach','Front','LastBurn','Strike','Land','Diagnostics','Survivors')
+if($task.ExitCode -ne 0 -or $report[-1] -ne 'INSTALL_OK step=15'){
+    $labels=@('Menu','Yard','Ranging','Pilotage','Berth','Approach','Front','LastBurn','Strike','Land','Diagnostics','Survivors','Unseen','Acquired','Lost')
     if($report[-1] -match 'step=([0-9]+)' -and [int]$Matches[1] -lt $labels.Count){
         throw "Runtime check failed at $($labels[[int]$Matches[1]])"
     }
     throw 'Runtime check failed'
 }
 if(@($report|Where-Object {$_ -match '^ASSETS_OK textures=[1-9][0-9]* materials=[1-9][0-9]*$'}).Count -ne 1){throw 'Missing asset verification'}
+if($report -notcontains 'ECHO_OK clips=11'){throw 'Missing cooked signals'}
 if(@($report|Where-Object {$_ -like '*audio=1*'}).Count -ne 6){throw 'Missing audio track'}
 if($Compact -and @($report|Where-Object {$_ -like '*1920x804*'}).Count -ne 6){throw 'Missing HD'}
 if($RequireMaster -and @($report|Where-Object {$_ -like '*3840x1608*'}).Count -ne 6){throw 'Missing 4K'}
@@ -46,8 +47,11 @@ if(Get-ChildItem -LiteralPath $path -Recurse -File -Filter '*.sav'){throw 'Unexp
 Add-Type -AssemblyName System.Drawing
 if(@($report|Where-Object {$_ -like 'WORKS_OK layer=*'}).Count -ne 3){throw 'Check the loaded 3D ship catalogue'}
 if(@($report|Where-Object {$_ -like 'ROOM_OK circuit=*'}).Count -ne 3){throw 'Check the power and ventilation cutaway'}
-for($n=0;$n -lt 17;++$n){
-    $name=if($n -lt 11){'Frame-{0:d2}.png' -f $n}else{'Plate-{0:d2}.png' -f ($n-10)}
+foreach($marker in @(' ranging$',' unknown$',' camera$',' stored=[1-9]')) {
+    if(!($report -match $marker)){throw "Missing receiver stage $marker"}
+}
+for($n=0;$n -lt 21;++$n){
+    $name=if($n -lt 15){'Frame-{0:d2}.png' -f $n}else{'Plate-{0:d2}.png' -f ($n-14)}
     $picture=Join-Path $r[0].DirectoryName $name
     $full=[Drawing.Image]::FromFile($picture)
     try{

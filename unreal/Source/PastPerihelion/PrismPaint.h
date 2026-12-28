@@ -54,6 +54,12 @@ struct Frame {
     void grain(float x,float y,float w,float h,float opacity)const;
     void rose(float x,float y,float r,C ink,C highlight,float angle)const;
     void loading(int reel)const;
+    void perception()const;
+    void failures()const;
+    void sensors()const;
+    void firstLight()const;
+    void surveyOrder(float x,float y,bool breaker);
+    FString contactName(int id)const;
     void icon(int code,float x,float y,float r,C c)const;
     void panel(float x,float y,float w,float h,C key=Jade,float opacity=.886f)const;
     void img(const TCHAR* key,float x,float y,float w,float h,float opacity=1.f,bool cover=false)const;

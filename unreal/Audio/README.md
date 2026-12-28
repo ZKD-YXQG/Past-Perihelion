@@ -1,12 +1,18 @@
-# 开普勒船坞 · 0.0.8 Kepler Yard
+# 回声 · 0.0.9 Echo
+
+**回声新增录音**　《光的龙骨》40 秒，冲击和信号 21 秒，主控语音 28 秒。总装配乐跟随焊车、主机入座、舱段收紧与外壳封合。系统启动时让出空间给三句英文提示。六卷共 286 秒。[实机声音处理](EchoMix.py)导出 11 个声音，按扫描、受损、触地和供电状态触发。以下保留早期版本的配乐制作记录。
+
+**Echo sessions**　Keel of Light runs 40 seconds, impact and signal textures 21 seconds and the system voice 28 seconds. The score follows the welding pass, engine seating, pressure hull preload and panel closure. It leaves room for three English lines at boot. The six reels total 286 seconds. [EchoMix](EchoMix.py) prepares eleven game sounds triggered by ranging, damage, ground contact and power. Earlier production notes follow.
+
+### 早期录音与混音 · Earlier production notes
 
 [录音清单 / Recordings](PrismStage/recordings.json) · [游戏音效 / Effects](StageFoley.py) · [配乐剪辑 / Music edit](StageScore.py) · [影片混音 / Dub](KeplerMix.md) · [测试 / Tests](../Tests/PrismSound.py)
 
 ## 简体中文
 
-本版保留上版的原始录音和独立组曲，展开为 240 秒的[交互影片混音](KeplerMix.md)。清洁车的轮毂电机、气压确认、插销与门轨分别对齐机位时间。值守程序接管时的电气声跟随双重风险的时间戳。最后一卷在 24.32 秒触地。
+早期版本保留前作的原始录音和独立组曲，展开为 240 秒的[交互影片混音](KeplerMix.md)。清洁车的轮毂电机、气压确认、插销与门轨分别对齐机位时间。值守程序接管时的电气声跟随双重风险的时间戳。最后一卷在 24.32 秒触地。
 
-新版使用 OpenAI Sound 生成的 6 段器乐和 7 组音效。共 16 分 42 秒，48 kHz、16 位、双声道。所有无损音频保存在 [PrismStage](PrismStage/)。文件校验值和解码后 PCM 的校验值分别记录，便于检查剪辑输入。项目文件中只放音频，不含账号数据、签名链接或续作状态。
+早期版本使用 OpenAI Sound 生成的 6 段器乐和 7 组音效。共 16 分 42 秒，48 kHz、16 位、双声道。所有无损音频保存在 [PrismStage](PrismStage/)。文件校验值和解码后 PCM 的校验值分别记录，便于检查剪辑输入。项目文件中只放音频，不含账号数据、签名链接或续作状态。
 
 游戏里的 89 个音频资产全部更新。11 段配乐中有 7 个主控循环与 4 个头盔记录片段。其余 78 个用于交互、脚步、环境和设备。音效随动作触发。悬停保持安静，按键、转动开关、接通电源有不同反馈。三台检修机、无人机、风机、断路站、地热井、船壳和应急回路共有九个定位声源，受距离与遮挡影响。积雪脚步有六段独立录音。寒潮来临时，日常配乐先降到风声以下，再逐渐带入紧张的乐段。
 
@@ -16,9 +22,9 @@
 
 ## English
 
-This edition retains the original recordings and standalone suite. The expanded 240-second [interactive film mix](KeplerMix.md) times wheel motors, pressure confirmation, latches and the door track to K-04. The handover sound follows the combined hazard trigger. Ground contact occurs at 24.32 seconds in the last reel.
+An earlier edition retained the original recordings and standalone suite. The expanded 240-second [interactive film mix](KeplerMix.md) times wheel motors, pressure confirmation, latches and the door track to K-04. The handover sound follows the combined hazard trigger. Ground contact occurs at 24.32 seconds in the last reel.
 
-The current version uses six instrumental recordings and seven effects sessions generated with OpenAI Sound. [PrismStage](PrismStage/) contains 16 minutes 42 seconds of lossless 48 kHz, 16-bit stereo audio. The manifest includes separate hashes for each file and the decoded PCM. It contains no account details, signed download links or continuation state.
+The earlier cut used six instrumental recordings and seven effects sessions generated with OpenAI Sound. [PrismStage](PrismStage/) contains 16 minutes 42 seconds of lossless 48 kHz, 16-bit stereo audio. The manifest includes separate hashes for each file and the decoded PCM. It contains no account details, signed download links or continuation state.
 
 All 89 game audio assets have been replaced. The eleven music cues comprise seven primary AI loops and four helmet archive cues. The other 78 cover controls, movement, ambience and machinery. Hover is silent. Key presses, switch rotation and power restoration have different tactile cues. Nine mono emitters track three rigs, the drone, wind rotor, switchyard, borehole, hull and reserve circuit. Distance and obstruction shape their sound. Snow footsteps draw from six independent transients. As a cold front approaches, the calm performance recedes into wind before the storm performance takes over.
 

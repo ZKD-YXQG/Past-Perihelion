@@ -3,7 +3,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="pp-cut-room" content="0.0.8">
+<meta name="pp-cut-room" content="0.0.9">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: 'self' file:; media-src file: 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
@@ -121,6 +121,17 @@ dd{font-family:var(--mono);color:var(--teal)}
 @media(max-width:920px){main{grid-template-columns:1fr}aside{position:static;max-height:none}#shots{display:grid;grid-template-columns:1fr 1fr;gap:2px 9px;max-height:70vh}.marker{grid-column:1/-1}.row{margin:0;padding-block:6px}.row img{width:40%}#player:fullscreen .opts{gap:7px}}
 @media(max-width:650px){body{padding-inline:12px}header .right{gap:9px}header{min-height:63px;margin-bottom:13px}.brand strong{font-size:16px}.brand .eyebrow{font-size:9px}.brand .logo{width:37px}.brand{gap:7px}#controls{padding-bottom:7px}.opts{margin-left:0;flex-basis:100%}.volume{width:62px}.opts .key:first-of-type{margin-left:auto}#cc{margin-left:auto}#editor{gap:7px}#editor button{min-width:74px;padding-inline:8px}#editor textarea{font-size:14px}#shots{display:block;max-height:65vh}#viewer.compare{flex-direction:column}#viewer.compare .pane{width:100%}#player:fullscreen #viewer.compare .pane{height:50%}#caption{font-size:12px}#identity{gap:10px;padding-block:12px}#identity .buttons{font-size:13px}#identity h2{font-size:19px}footer{flex-wrap:wrap}.note{gap:7px}.note p{font-size:14px}#duration{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.row{transition:color .1s,background .15s,border-color .15s}}
+#edits{display:flex;flex-wrap:wrap;gap:clamp(14px,2vw,32px);align-items:center;margin:-6px 0 16px;border-bottom:1px solid var(--hair)}
+#edits[hidden]{display:none}
+#edits button{padding:9px 0 11px;display:flex;align-items:baseline;gap:9px;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);font-size:15px}
+#edits button[aria-pressed=true]{border-color:var(--teal);color:var(--ink)}
+#edits button[aria-pressed=true] time{color:var(--teal)}
+#edits time{font:12px var(--mono);letter-spacing:.07em}
+#edits .notice{margin-left:auto;color:var(--muted);font-size:12px}
+body.feed #player:not(:fullscreen) .pane{aspect-ratio:16/9}
+body.feed .row img{aspect-ratio:16/9}
+@media(max-width:845px){#edits .notice{display:none}}
+@media(max-width:440px){#edits button{font-size:13px;gap:5px}#edits{gap:13px;margin-top:0}}
 </style>
 </head>
 
@@ -128,7 +139,7 @@ dd{font-family:var(--mono);color:var(--teal)}
 <header class="flex space">
   <div class="brand flex">
     <svg class="logo" viewBox="0 0 54 50" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="26" cy="25" r="15.2"/><ellipse cx="26" cy="25" rx="27" ry="7.1" transform="rotate(-30 26 25)"/><path d="M18 30l9-17 7 18-7-5z" fill="currentColor" stroke-width=".7"/><circle cx="45" cy="10" r="2.3" stroke="#0d1114" fill="currentColor"/></svg>
-    <div><strong data-zh="近日点之后" data-en="PAST PERIHELION">近日点之后</strong><div class="eyebrow">KEPLER YARD &nbsp; / &nbsp; 0.0.8</div></div>
+    <div><strong data-zh="近日点之后" data-en="PAST PERIHELION">近日点之后</strong><div class="eyebrow">ECHO &nbsp; / &nbsp; 0.0.9</div></div>
     <span class="rule minor"></span><h1 class="dim minor" style="font-size:15px" data-zh="片头审阅" data-en="Film review"></h1>
   </div>
   <div class="right flex small">
@@ -137,6 +148,11 @@ dd{font-family:var(--mono);color:var(--teal)}
     <button id="language" class="chip">English</button>
   </div>
 </header>
+<nav id="edits" hidden aria-label="Echo">
+  <button id="filmTab" aria-pressed="true"><span data-zh="过场影片" data-en="Cinematics"></span><time>04:46</time></button>
+  <button id="gameTab" aria-pressed="false"><span data-zh="实机演示" data-en="Gameplay"></span><time>01:15</time></button>
+  <span class="notice" id="sourceInfo"></span>
+</nav>
 <main>
   <section id="workspace">
     <div id="player">
@@ -192,18 +208,22 @@ dd{font-family:var(--mono);color:var(--teal)}
 <p class="dim small" data-zh="双击时间码输入分、秒、帧，例如 02:03:09。播放器受浏览器解码精度影响，精确核对请打开原始帧。" data-en="Enter minutes, seconds and frames, e.g. 02:03:09. Browser seeking can vary. Use the source link for a precise frame when available."></p></dialog>
 <script>
 'use strict';
-const data=/*CUT_DATA*/null;
+const library=/*CUT_DATA*/null;
+let data=library;
 if(!data){document.body.textContent='Run CutRoom.py to build the review page.  请先运行 CutRoom.py 生成审片页。';}
 else {
-const $=id=>document.getElementById(id),v=$('movie'),fixed=$('reference'),fps=data.fps,last=data.frames-1;
-const cuts=data.shots.map(([key,reel,num,start,n,zh,en,jpg,offset=0,roll=n])=>({key,reel,num,start,n,zh,en,jpg,offset,roll}));
+const $=id=>document.getElementById(id),v=$('movie'),fixed=$('reference'),fps=data.fps;
+let last=data.frames-1;
+const readCuts=()=>data.shots.map(([key,reel,num,start,n,zh,en,jpg,offset=0,roll=n])=>({key,reel,num,start,n,zh,en,jpg,offset,roll}));
+let cuts=readCuts();
 const sourceNumber=(c,n)=>n-c.start+c.offset+1;
 const pad=(x,n=2)=>String(x).padStart(n,'0');
 const tc=f=>[Math.floor(f/3600),Math.floor(f/60)%60,f%60].map(x=>pad(x)).join(':');
 const sourceFrame=(f)=>Math.min(last,Math.max(0,Math.round(f)));
 const index=f=>cuts.findIndex(c=>f>=c.start&&f<c.start+c.n);
 const time=f=>(f+.18)/fps;
-const tracks=[['地球同步轨道','Orbit'],['入眠','Stasis'],['埃吉尔','Aegir'],['辐射前沿','The front'],['最后的点火','Last burn'],['曙光','Eos']];
+const filmTracks=[['地球同步轨道','Orbit'],['入眠','Stasis'],['埃吉尔','Aegir'],['辐射前沿','The front'],['最后的点火','Last burn'],['曙光','Eos']];
+let tracks=filmTracks;
 const hotkeys=[['播放或暂停','Play or pause','Space'],['逐帧后退或前进','One frame','←  →'],['后退或前进一秒','One second','Shift + ←  →'],['上一镜或下一镜','Previous or next shot','[  ]'],['固定或收起对照','Compare','A'],['添加修改意见','Write note','N'],['保存当前笔记','Add this note','Ctrl + Enter'],['全屏','Fullscreen','F'],['字幕','Captions','C'],['静音','Mute','M']];
 let en=false,pos=0,quality=0,hold=null,captions=false,cursor=-1,lastRow=-1,notes=[],task=0,queued=0,isReady=false;
 const txt=(zh,eng)=>en?eng:zh;
@@ -234,7 +254,7 @@ function list(){
     number++;
     const b=make('button','','row');b.dataset.index=i;
     const img=document.createElement('img');img.src=shot.jpg;img.alt='';img.loading='lazy';
-    const div=make('span','','desc');div.append(make('b',txt(shot.zh,shot.en)),make('time',tc(shot.start)+' · '+shot.n/fps+' s'));
+    const div=make('span','','desc');div.append(make('b',txt(shot.zh,shot.en)),make('time',tc(shot.start)+' · '+Number((shot.n/fps).toFixed(2))+' s'));
     b.append(img,div,make('span',pad(shot.num),'no'));
     b.onclick=()=>go(shot.start);
     nav.append(b);
@@ -275,7 +295,7 @@ function go(n){
 function loadFilm(q){
  const resume=!v.paused;v.pause();queued=pos;isReady=false;
  if(data.sources.length===1){q=0;$('quality').hidden=true;}
- quality=q;$('quality').textContent=q?'4K':'HD';$('format').textContent=(q?'3840 × 1608':'1920 × 804')+'  ·  60 FPS';
+ quality=q;$('quality').textContent=q?'4K':'HD';$('format').textContent=(q?'3840 × 1608':data===library?'1920 × 804':'1920 × 1080')+'  ·  60 FPS';
  $('alert').hidden=true;
  v.onloadedmetadata=()=>{
     if(Math.abs(v.duration-data.frames/fps)>.02){failure(txt('影片长度与镜头表不符。','Movie length differs from the edit.'));return;}
@@ -371,7 +391,7 @@ function add(){
  $('draft').value='';draftChanged();noteList();
 }
 function report(){
- const rows=['Past Perihelion · 0.0.8  /  Kepler Yard','60 fps    MM:SS:FF    '+tc(last+1),''];
+ const rows=['Past Perihelion · 0.0.9  /  Echo · '+(data===library?'Cinematics':'Gameplay'),'60 fps    MM:SS:FF    '+tc(last+1),''];
  for(const n of notes){
     const c=cuts[index(n.at)];
     rows.push(tc(n.at)+'   '+pad(c.num)+'   '+c.key+'   '+(en?c.en:c.zh)+'   '+pad(sourceNumber(c,n.at),4)+'.jpg');
@@ -386,12 +406,13 @@ function report(){
 function download(){
  if(!notes.length)return;
  const url=URL.createObjectURL(new Blob(['\ufeff',report()],{type:'text/plain;charset=utf-8'}));
- const file=document.createElement('a');file.href=url;file.download='Kepler-008-notes.txt';
+ const file=document.createElement('a');file.href=url;file.download=data===library?'Echo-009-film.txt':'Echo-009-gameplay.txt';
  document.body.append(file);file.click();file.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function localise(){
  document.documentElement.lang=en?'en':'zh-Hans';
- document.title=txt('近日点之后 · 片头审阅','Past Perihelion · Film review');
+ document.title=txt('近日点之后 · 回声审阅','Past Perihelion · Echo review');
+ $('sourceInfo').textContent=data===library?txt('六卷连映　/　含强光与撞击声','Six reels   /   Flashes and impact sounds'):txt('UE 实录　/　含跳切与游戏内加速','UE capture   /   Checkpoint cuts and time compression');
  document.querySelectorAll('[data-zh]').forEach(el=>el.textContent=el.dataset[en?'en':'zh']);
  $('language').textContent=txt('English','简体中文');
  $('filter').placeholder=txt('查找镜头或台词','Search shots or captions');
@@ -424,15 +445,34 @@ $('time').onkeydown=e=>{if(e.key==='Enter')e.target.blur();if(e.key==='Escape'){
 $('draft').onfocus=()=>v.pause();
 $('draft').oninput=draftChanged;
 $('draft').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();add();}};
-$('raw').hidden=!data.raw;$('raw').onclick=()=>v.pause();
-$('duration').textContent='/ '+tc(last+1);
-$('seek').max=last;$('seek').oninput=e=>go(Number(e.target.value));
-for(const c of cuts){const elt=make('i','');elt.style.flex=c.n+' 1 0';$('rail').append(elt);}
+$('raw').onclick=()=>v.pause();
+$('seek').oninput=e=>go(Number(e.target.value));
+const pages=new Map();
+function openReel(next,first=false){
+ if(!next||(!first&&next===data))return;
+ v.pause();
+ if(!first)pages.set(data,{pos,hold,notes,draftAt,draftRef,draft:$('draft').value,filter:$('filter').value});
+ const page=pages.get(next);
+ data=next;last=data.frames-1;cuts=readCuts();tracks=data.tracks||filmTracks;
+ pos=page?.pos??0;hold=page?.hold??null;notes=page?.notes??[];
+ draftAt=page?.draftAt??null;draftRef=page?.draftRef??null;
+ $('draft').value=page?.draft||'';$('filter').value=page?.filter||'';
+ const isFilm=next===library;
+ $('filmTab').setAttribute('aria-pressed',String(isFilm));$('gameTab').setAttribute('aria-pressed',String(!isFilm));
+ document.body.classList.toggle('feed',!isFilm);
+ $('raw').hidden=!data.raw;$('duration').textContent='/ '+tc(last+1);$('seek').max=last;
+ $('rail').replaceChildren();
+ for(const c of cuts){const elt=make('i','');elt.style.flex=c.n+' 1 0';$('rail').append(elt);}
+ isReady=false;cursor=-1;lastRow=-1;v.poster=data.poster;localise();loadFilm(0);
+}
+$('edits').hidden=!library.demo;
+$('filmTab').onclick=()=>openReel(library);
+$('gameTab').onclick=()=>openReel(library.demo);
 v.onclick=play;v.onvolumechange=playIcon;
 v.onplay=()=>{playIcon();cancelAnimationFrame(task);task=requestAnimationFrame(loop);};
 v.onpause=()=>{playIcon();cancelAnimationFrame(task);};
 v.onended=()=>paint(last);
-v.onerror=()=>failure(txt('请确认影片仍在原目录，或切换另一种清晰度。','Check the film path or try the other resolution.'));
+v.onerror=()=>failure(txt('请把影片和审片页放在同一目录。','Keep the films and this page together.'));
 document.addEventListener('keydown',e=>{
  if($('keys').open||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select'))return;
  const k=e.key.toLowerCase();
@@ -442,8 +482,7 @@ document.addEventListener('keydown',e=>{
     a:pin,c:cc,m:buttons.sound,f:buttons.full,n:()=>{if(document.fullscreenElement)document.exitFullscreen();$('draft').focus();}}[k];
  if(action){e.preventDefault();action();}
 });
-v.volume=.72;v.poster=data.poster;
-localise();loadFilm(0);
+v.volume=.72;openReel(library.demo&&location.hash==='#gameplay'?library.demo:library,true);
 }
 </script>
 </body>

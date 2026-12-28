@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "PrismPawn.h"
 #if WITH_EDITOR
+#include "HAL/PlatformMemory.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Serialization/MemoryWriter.h"
@@ -19,6 +20,11 @@
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
 #include "AudioMixerBlueprintLibrary.h"
+#if PLATFORM_WINDOWS
+#include "AudioMixerDevice.h"
+#include "AudioMixerPlatformNonRealtime.h"
+#include "HAL/IConsoleManager.h"
+#endif
 #include "Components/AudioComponent.h"
 #include "Camera/CameraComponent.h"
 
@@ -89,6 +95,90 @@ void APrismPawn::Test(float dt){
     };
     if(!J.Valid()){fail(TEXT("invalid state"));return;}
     if(TickCount<10)return;
+#include "../../Tests/EchoWitness.inl"
+    if(FParse::Param(FCommandLine::Get(),TEXT("EchoProof"))){
+        // Fixed-step capture on isolated slots. All waypoints exercise the
+        // actual gameplay pawn, postprocess and material binding.
+        const int32 f=TickCount-10;
+        if(!f){J={};J.BeginVoyage(230119);Go(P::Checklist);}
+        if(f==16){PhaseAge=1.64f;}
+        if(f==20)still(TEXT("01-Ping"));
+        if(f==28){PhaseAge=3.75f;}
+        if(f==33)still(TEXT("02-Shell"));
+        if(f==43){PhaseAge=6.73f;}
+        if(f==48)still(TEXT("03-Optics"));
+        if(f==60)Act(U::SkipEcho);
+        if(f==72)still(TEXT("04-Ready"));
+        if(f==78){Go(P::Pilotage);TapAssist=false;}
+        if(f==93)still(TEXT("05-Dorsal"));
+        if(f==98)Act(U::PilotCamera);
+        if(f==108)still(TEXT("06-Return"));
+        if(f==113){Go(P::LastBurn);J.Seconds=1.04f;}
+        if(f==122)still(TEXT("07-Impact"));
+        if(f==130){J.Seconds=6.17f;J.Throttle=.7f;}
+        if(f==143)still(TEXT("08-Half"));
+        if(f==146)J.Seconds=33.f;
+        if(f==162)still(TEXT("09-Lost"));
+        if(f==171){Go(P::Safing);PhaseAge=5.62f;}
+        if(f==184)still(TEXT("10-Safe"));
+        if(f==189)StartRun(true);
+        if(f==196)PhaseAge=4.73f;
+        if(f==205)still(TEXT("11-Scan"));
+        if(f==212){Act(U::FastForward);Act(U::Boot);Open(U::Closed);s.Wake(P::Mechanic);Open(U::Closed);Pace=0;Tutorial=false;Selected=-1;}
+        if(f==239)still(TEXT("12-Ground"));
+        if(f==244)MoveTo(P::Stores,true);
+        if(f==256)still(TEXT("13-Sector"));
+        if(f==262){
+            Unit=P::Rook;
+            if(J.Identified(P::Stores)){fail(TEXT("remote site known before survey"));return;}
+            Act(U::Work,P::Build);
+            if(s.A[P::Rook].Duty!=P::Idle||s.D[P::Stores].Job){fail(TEXT("blind construction"));return;}
+            Act(U::ScanSector);Pace=0;
+            if(s.A[P::Rook].Duty!=P::Recon){fail(TEXT("survey assignment"));return;}
+            for(int code:{int(P::Deployed),int(P::Flown),int(P::Piloted)}){
+                P::Log event{s.Clock,code,code==P::Flown?int(P::Stores):int(P::Rook),P::Stores};
+                const auto line=EosText::LogLine(event,J);
+                if(line.Contains(EosText::Region(P::Stores))||!line.Contains(EosText::Contact(J,P::Stores))){
+                    fail(TEXT("dispatch leaked destination"));return;
+                }
+            }
+            for(int i=0;i<30&&s.A[P::Rook].Out;i++){s.Tick();ReadCameras(false);}
+            ReadCameras(true);
+            if(!J.Optics.Known(P::Stores)||s.D[P::Stores].Tier){fail(TEXT("observation without construction"));return;}
+        }
+        if(f==279)still(TEXT("14-Acquired"));
+        if(f==282){Open(U::Closed);Selected=-1;Act(U::FocusAgent,P::Rook);}
+        if(f==294)still(TEXT("15-Feed"));
+        if(f==301){
+            Act(U::ResetMap);s.D[P::Switchyard].Tier=1;LastClock=-1;
+            if(P::ScoutTo(s,P::Mechanic,P::Switchyard)!=P::Accepted){fail(TEXT("send breaker technician"));return;}
+            for(int i=0;i<28&&s.A[P::Mechanic].Out;i++){s.Tick();if(s.Command==P::Wires)s.Resolve(true);ReadCameras(false);}
+            if(!J.Optics.Current(s)||J.Optics.Stable(s)){fail(TEXT("manual switch"));return;}
+            if(s.Connect(P::Power)!=P::Accepted){fail(TEXT("power"));return;}
+            LastClock=-1;
+        }
+        if(f==329)still(TEXT("16-Bus"));
+        if(f==339){
+            if(!J.Optics.Stable(s)||!J.Optics.Known(P::Stores)||Live(P::Stores)){fail(TEXT("stale track"));return;}
+            const auto count=J.Optics.Cells();
+            if(!StoreSlot(4,true)||!ReadSlot(4)||J.Optics.Cells()!=count||!J.Optics.Current(s)){
+                fail(TEXT("save receiver state"));return;
+            }
+        }
+        if(f==348){
+            if(J.MinutesSinceContact(P::Stores)<=0||Live(P::Stores)){fail(TEXT("lost contact after reload"));return;}
+            MoveTo(P::Stores,true);
+        }
+        if(f==366)still(TEXT("17-Age"));
+        if(f==369){Act(U::DismissSite);Open(U::Options);}
+        if(f==382)still(TEXT("18-Ledger"));
+        if(f==394){
+            if(!Optical||!SightMap||ImpactPoints.Num()!=8||EngineJets.Num()!=6){fail(TEXT("receiver assets"));return;}
+            UE_LOG(LogTemp,Display,TEXT("ECHO_PROOF_OK cells=%d pilot=%d"),J.Optics.Cells(),J.Optics.ClosedBy);
+            pass();
+        }
+        return;
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("PrismInspectionTour"))){
         // Fixed-time viewport study. A new sectional cut is prepared outside
         // the recorded range so streaming performance cannot alter its length.
@@ -236,20 +326,23 @@ void APrismPawn::Test(float dt){
         case 36:{
             // A real 701 byte layout and CRC. Only the editor verification
             // namespace is allowed here, never a player's manual slot.
-            auto prior=[this](int32 phase,float sec){
+            auto prior=[this](int32 phase,float sec,int schema=701){
                 auto* r=NewObject<UPrismRecord>();
                 P::Journey old;
                 old.PhaseId=phase;old.Shore=sec>34.f?6517:0;old.SpareA=2;old.SpareB=3;old.Seconds=sec;
                 old.Yaw=12;old.YawSpeed=7;old.Bank=4;
                 FMemoryWriter stream(r->Bytes,true);
                 auto store=[&](auto&... values){((stream<<values),...);};
-                old.Fields(store,false);
+                r->Schema=schema;
+                old.Fields(store,schema>=702);
                 r->Phase=phase;
                 r->Checksum=int32(FCrc::MemCrc32(r->Bytes.GetData(),r->Bytes.Num()));
                 return UGameplayStatics::SaveGameToSlot(r,TEXT("PrismVerificationOnly_4"),0)&&ReadSlot(4);
             };
-            if(!prior(P::YardFilm,17.f)||FMath::Abs(ResumeAt-73.f)>.05f){fail(TEXT("original yard"));return;}
-            if(!prior(P::YardFilm,45.f)||FMath::Abs(ResumeAt-73.f)>.05f){fail(TEXT("legacy yard"));return;}
+            if(!prior(P::YardFilm,17.f)||FMath::Abs(ResumeAt-41.f)>.05f){fail(TEXT("original yard"));return;}
+            if(!prior(P::YardFilm,45.f)||FMath::Abs(ResumeAt-41.f)>.05f){fail(TEXT("legacy yard"));return;}
+            if(!prior(P::YardFilm,73.f,702)||FMath::Abs(ResumeAt-41.f)>.05f){fail(TEXT("702 yard"));return;}
+            if(!prior(P::YardFilm,34.f,702)||FMath::Abs(ResumeAt-18.f)>.05f){fail(TEXT("702 works"));return;}
             if(!prior(P::LegacyIntercept,14.f)||J.PhaseId!=P::FlareFilm||J.SpareA||J.SpareB||ResumeAt!=0.f){
                 fail(TEXT("legacy shield slot"));return;}
             if(!prior(P::Pilotage,3.5f)||J.Yaw!=12||J.YawSpeed||J.Bank||J.Rigid.RollSpeed){fail(TEXT("legacy rudder"));return;}
@@ -257,7 +350,7 @@ void APrismPawn::Test(float dt){
             const float port=J.Rigid.Valve[0];
             if(port<=0||!StoreSlot(4,true)||!ReadSlot(4)||J.YawSpeed!=1.1f||J.Rigid.Valve[0]!=port){
                 fail(TEXT("updated rudder save"));return;}
-            UE_LOG(LogTemp,Display,TEXT("PRISM_SERVICE_SAVES_OK 701 to 702"));
+            UE_LOG(LogTemp,Display,TEXT("PRISM_SERVICE_SAVES_OK 701 and 702 to 703"));
             Go(P::Pilotage);Open(U::Pause);Open(U::DeckRegister);Open(U::Works);break;}
         case 37:
             Back();Back();Back();

@@ -44,7 +44,7 @@ void Frame::transcript(int reel){
 void Frame::credits(){
     float x=X-493,y=Y-356+14*(1-In);
     panel(x,y,986,712,Jade,.973f);x+=39;
-    heading(x,y+26,908,PP_WORD("制作人员与素材","Credits and sources"),TEXT("KEPLER    /    0.0.8"));
+    heading(x,y+26,908,PP_WORD("制作人员与素材","Credits and sources"),TEXT("ECHO    /    0.0.9"));
     auto row=[&](int j,FString item,FString body,C color){
         const float top=y+122+52*j;
         label(item,x,top,16,color,235,Strong);
@@ -59,7 +59,7 @@ void Frame::credits(){
     row(5,PP_WORD("头部基模改编","Adapted head mesh"),TEXT("Julien Kaspar    /    Blender Studio    /    CC BY 4.0"),Mute);
     row(6,PP_WORD("音频生成","Audio generation"),TEXT("OpenAI Sound"),Mute);
     row(7,PP_WORD("材质与字体","Surfaces and type"),TEXT("Poly Haven   CC0    /    Noto Sans SC + Noto Serif SC   OFL"),Mute);
-    row(8,PP_WORD("配乐","Music"),PP_WORD("《棱镜》组曲与新版《蓝色晨昏线》","Prism Suite and Blue Terminator (new version)"),Mute);
+    row(8,PP_WORD("配乐","Music"),PP_WORD("《光的龙骨》《棱镜》与《蓝色晨昏线》","Keel of Light, Prism Suite and Blue Terminator"),Mute);
     label(PP_WORD("项目代码 MIT    /    原创美术、配乐与公开的脱敏对话 CC BY 4.0","Project code MIT    /    Original art, music and published redacted dialogue CC BY 4.0"),x,y+608,16,White,900);
     label(TEXT("creativecommons.org/licenses/by/4.0/"),x,y+649,16,Mute,555,Mono);
     button(x+658,y+636,251,49,PP_WORD("返回","Back"),U::Close,0,Jade,true,0,true);

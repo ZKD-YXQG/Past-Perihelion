@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "ZKD-YXQG/Past-Perihelion",
-  "current": "0.0.8",
-  "store_version": 8,
+  "current": "0.0.9",
+  "store_version": 9,
   "bundle": "com.pastperihelion.firstlight",
   "engine": "5.8",
   "editions": [
@@ -68,10 +68,17 @@
       "tag": "v0.0.8",
       "zh": "开普勒船坞",
       "en": "Kepler Yard"
+    },
+    {
+      "version": "0.0.9",
+      "stage": "local",
+      "tag": null,
+      "zh": "回声",
+      "en": "Echo"
     }
   ],
   "reels_seconds": {
-    "Yard": 90,
+    "Yard": 58,
     "Berth": 56,
     "Approach": 64,
     "Front": 28,
@@ -79,17 +86,14 @@
     "Land": 55
   },
   "assets": {
-    "windows": "PastPerihelion-0.0.8-Win64-HD.zip",
-    "android": "PastPerihelion-0.0.8-Android-arm64-ASTC.apk",
-    "harmony": "PastPerihelion-0.0.8-HarmonyOS-arm64-unsigned.hap",
-    "hd": "Kepler-0.0.8-HD60.mp4",
-    "zh": "Kepler-0.0.8.zh.srt",
-    "en": "Kepler-0.0.8.en.srt",
-    "suite": "Prism-Suite.wav",
-    "portable": "Prism-Suite.mp3",
-    "source": "PastPerihelion-0.0.8-Source.zip",
-    "shipyard": "Kepler-0.0.8-Shipyard.zip",
-    "viewer": "Kepler-0.0.8-Review.html"
+    "windows": "PastPerihelion-0.0.9-Win64-HD.zip",
+    "hd": "Echo-0.0.9-HD60.mp4",
+    "zh": "Echo-0.0.9.zh.srt",
+    "en": "Echo-0.0.9.en.srt",
+    "source": "PastPerihelion-0.0.9-Source.zip",
+    "shipyard": "Echo-0.0.9-Shipyard.zip",
+    "viewer": "Echo-0.0.9-Review.html",
+    "demo": "Echo-0.0.9-Gameplay60.mp4"
   },
-  "checksum": "SHA256SUMS-v0.0.8.txt"
+  "checksum": "SHA256SUMS-v0.0.9.txt"
 }

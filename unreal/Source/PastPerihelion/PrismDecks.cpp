@@ -117,7 +117,7 @@ void Frame::registry(){
     label(access,x+616,y+610,18,White,636,Book);
     int lift=Lifts[0];
     for(int j:Lifts)if(FMath::Abs(Stations[j]-Stations[station])<FMath::Abs(Stations[lift]-Stations[station]))lift=j;
-    const bool telemetry=record.Site>=0&&S.Started&&J.IsSurface();
+    const bool telemetry=record.Site>=0&&S.Started&&J.IsSurface()&&J.Identified(record.Site);
     label(PP_WORD("邻近梯井   /   ","Ladder trunk   /   ")+Digits(lift+1),x+616,y+674,16,Mute,267,Book);
     const FString condition=telemetry?FString(N::Region(record.Site))+(S.On(record.Site)?PP_WORD("  ·  运行中","  ·  Online"):PP_WORD("  ·  离线","  ·  Offline")):
         PP_WORD("建造档案","As built");

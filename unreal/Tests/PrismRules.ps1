@@ -16,3 +16,7 @@ if($LASTEXITCODE){throw 'Site label test failed'}
 if($LASTEXITCODE){throw 'Motion compile failed'}
 & ./Saved/PrismRules/Motion.exe
 if($LASTEXITCODE){throw 'Motion reference test failed'}
+& cl.exe /nologo /std:c++20 /permissive- /O2 /EHsc /W4 /utf-8 /ISource/PastPerihelion /Fo'Saved/PrismRules/' /Fe'Saved/PrismRules/Echo.exe' Source/PastPerihelion/PrismTide.cpp Tests/EchoRules.cpp
+if($LASTEXITCODE){throw 'Echo compile failed'}
+& ./Saved/PrismRules/Echo.exe
+if($LASTEXITCODE){throw 'Receiver simulation failed'}

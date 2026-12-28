@@ -66,7 +66,7 @@ def spool10(shop,line):
     status.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.007,.047,.038,1.)
     status.cycles.emission_sampling='NONE'
     for f,power in [(0,0),(47.422,0),(47.502,5.114),(47.74,3.2)]:
-        keyframe=1+60*f
+        keyframe=1+60*(18.6+(f-43.8)*.62 if f else 0)
         lamp=emiss(status);lamp.default_value=power
         lamp.keyframe_insert(data_path='default_value',frame=keyframe)
     for j in range(6):
@@ -83,8 +83,8 @@ def spool10(shop,line):
     plunger=shop.attach(l,'CP171 / transfer stem',group,'MASS',.014)
     collar=shop.attach(t,'CP171 / keyed dogs',group,'MASS',.014)
     for f,dx in [(43.8,-1.668),(44.28,-1.668),(44.64,-1.51),(45.881,-.097),(46.123,0.)]:
-        for ob in (plunger,collar):pos(ob,(dx,0.,0.),1+60*f)
+        for ob in (plunger,collar):pos(ob,(dx,0.,0.),1+60*(18.6+(f-43.8)*.62))
     for f,angle in [(46.123,0.),(46.263,.047),(47.106,.68),(47.328,.702)]:
-        kv(collar,'rotation_euler',(angle,0.,0.),1+60*f)
+        kv(collar,'rotation_euler',(angle,0.,0.),1+60*(18.6+(f-43.8)*.62))
     light('CP-171 / service lamp',(-91.42,-32.46,-11.91),(-91.52,-28.,-13.86),(.814,.92,1.),223.,3.28,'AREA',1.,parent=dock)
     light('CP-171 / warm edge',(-93.27,-27.92,-11.11),(-91.81,-28.,-13.82),(1.,.609,.372),112.,1.73,'AREA',.93,parent=dock)

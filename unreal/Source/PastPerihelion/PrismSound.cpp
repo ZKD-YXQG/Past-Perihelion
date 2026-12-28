@@ -28,7 +28,10 @@ USoundBase* Lookup(APrismPawn* p,const TCHAR* name){
         if(!FPackageName::DoesPackageExist(route))return nullptr;
         return LoadObject<USoundBase>(nullptr,*(route+TEXT(".")+key));
     };
-    USoundBase* asset=load(TEXT("/Game/Acoustics/"),name);
+    // A missing voice must remain silent. A button chime is not a line of dialogue.
+    const bool bus=FCString::Strncmp(name,TEXT("P9_"),3)==0;
+    USoundBase* asset=load(bus?TEXT("/Game/Prism/Signals/"):TEXT("/Game/Acoustics/"),name);
+    if(bus&&!asset)return nullptr;
     if(!asset){
         // A source-only build can still give feedback before the score is printed.
         FString key(name);
@@ -86,7 +89,7 @@ void APrismPawn::Mix(float dt){
         }else if(i==1){
             if(ThemeId==2)level=output*.229f;
             else{
-                const float drive=J.IsFlight()&&!J.Attempt?J.Throttle:0.f;
+                const float drive=J.IsFlight()&&!J.Attempt?J.Throttle*J.AvailableThrust():0.f;
                 level=J.PhaseId==PP7::Safing?0.f:output*(.063f+.479f*drive);
                 layer->SetPitchMultiplier(.831f+.291f*drive);
             }

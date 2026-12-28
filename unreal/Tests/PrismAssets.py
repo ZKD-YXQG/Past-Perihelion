@@ -49,7 +49,7 @@ def audio():
     stage = root/'Audio/PrismStage'
     takes = load(stage/'recordings.json')
     check({p.stem for p in stage.glob('*.flac')}==set(takes), 'Lossless input set')
-    check(len(takes)==13 and sum(x['seconds'] for x in takes.values())==1002, 'Recording durations')
+    check(len(takes)==16 and sum(x['seconds'] for x in takes.values())==1091, 'Recording durations')
     for name,spec in takes.items():
         f = stage/(name+'.flac')
         check(digest(f)==spec['sha256_file'] and len(spec['sha256_pcm16le'])==64, f)
@@ -201,6 +201,13 @@ def startup_art():
             asset = folder / (prefix + name + '.uasset')
             check(asset.is_file() and asset.stat().st_size > 0, asset.name)
         print('STARTUP_ART', label, len(names))
+    new_sounds=set(re.findall(r'TEXT\("(P9_\w+)"\)',(src/'PrismEcho.cpp').read_text('utf8')))
+    verify_sounds=re.search(r'const TCHAR\s*\*\s*signals\[\]\s*=\s*\{([^}]+)\}',probe)
+    check(verify_sounds,'Missing signal verifier')
+    signal_set={'P9_'+k for k in re.findall(pattern,verify_sounds[1])}
+    cooked={f.stem for f in (folder/'Signals').glob('P9_*.uasset') if f.stat().st_size>0}
+    check(len(new_sounds)==11 and cooked==signal_set==new_sounds,'Missing live signal')
+    print('STARTUP_AUDIO', len(cooked))
 
 
 def scripts():
@@ -226,15 +233,15 @@ def scripts():
     durations = re.search(r'ClipDuration\[6\]=\{([^}]+)\}', journey)
     check(durations and list(map(int,durations.group(1).split(',')))==times,'Handoff timings')
     shots = [s for _,cut in segments for s in cut]
-    check(len(set(shots))==len(shots)==25 and sum(times)==318,'Edit')
+    check(len(set(shots))==len(shots)==25 and sum(times)==286,'Edit')
     check(set(shots)==new and held=={'sentience','disconnect'},'Reel sources')
-    check(sum(length[s] for s in new-held)==304,'Kepler exposures')
+    check(sum(length[s] for s in new-held)==272,'Echo exposures')
     start={};t=0
     for key in shots:
         start[key]=t
         t+=length[key]
-    check(all(start[k]==v for k,v in {'bootstrap':72,'genesis':78,'post':85,'crossing':99,'vault':115,'stasis':132,'interrupt':187,
-                'sentience':202,'disconnect':232,'graze':238,'corehit':253,'bowshock':277,'strikeice':289}.items()), 'Pickup continuity')
+    check(all(start[k]==v for k,v in {'bootstrap':40,'genesis':46,'post':53,'crossing':67,'vault':83,'stasis':100,'interrupt':155,
+                'sentience':170,'disconnect':200,'graze':206,'corehit':221,'bowshock':245,'strikeice':257}.items()), 'Pickup continuity')
     check(tuple(Path(file).stem for file in REELS)==tuple(label+'_HD' for label,_ in segments),'HAP film index')
     for index,reel in enumerate(REELS):
         check(f"if (clip === {index+1}) {{ return $rawfile('uefiles/{reel}'); }}" in bridge,reel)

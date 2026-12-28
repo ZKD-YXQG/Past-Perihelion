@@ -63,5 +63,20 @@
     "seconds": 42,
     "sha256_pcm16le": "6607e96f9213043bbd24cfc712ef3710843fabbc3bf4224b8dc92abaff43e10a",
     "sha256_file": "29e15073becaf63c22878d770019c5fdf42c0631fd02dbbc7a79e6fa4845a47e"
+  },
+  "KeelOfLight": {
+    "seconds": 40,
+    "sha256_pcm16le": "6a696af58f55f31a5200d01ec183939b09e7bcd2451f601a2032d1195af3c0da",
+    "sha256_file": "5ff1b9f702d03291f9327c7c6e2f4ad1841d62347cb34b40b09affb47e40838d"
+  },
+  "TraceSignals": {
+    "seconds": 21,
+    "sha256_pcm16le": "006a01d22a044303859c00d2f204413e4dcc52ef85e2c5d3c28b8a7bf120f720",
+    "sha256_file": "e2f51bd571e9fec118fe1fe1d29c1d8dfb0b5f8c923184fdc68bbada2af041d4"
+  },
+  "Perception": {
+    "seconds": 28,
+    "sha256_pcm16le": "16bd65db591e592064d9c54b19d46d31abf5af20336bbfac19657162a481e542",
+    "sha256_file": "b2d6e2989c62ba3d2a4f00c82e5d9576cdca8e333cb12179dd56b9d73b865d88"
   }
 }

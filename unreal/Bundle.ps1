@@ -1,8 +1,8 @@
 param([switch]$HD,[switch]$Study)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$dir=if($Study){'ReleaseBuild/0.0.8-Systems/Win64'}else{'ReleaseBuild/0.0.8/Win64'}
-$name=if($Study){'Asteria-Systems-Win64.zip'}elseif($HD){'PastPerihelion-0.0.8-Win64-HD.zip'}else{'PastPerihelion-0.0.8-Win64.zip'}
+$dir=if($Study){'ReleaseBuild/0.0.9-Systems/Win64'}else{'ReleaseBuild/0.0.9/Win64'}
+$name=if($Study){'Asteria-Systems-Win64.zip'}elseif($HD){'PastPerihelion-0.0.9-Win64-HD.zip'}else{'PastPerihelion-0.0.9-Win64.zip'}
 if($Study -or $HD){
     $HD=$true
     if(!(Test-Path "$dir/PastPerihelion.exe")){throw 'First run Package.ps1 -Platform Win64 with the matching HD settings'}

@@ -12,15 +12,15 @@ segments=[
     ('Strike',['graze','corehit']),
     ('Land',['coast','bowshock','strikeice','hush','pulse'])]
 times=[sum(length[k] for k in keys) for _,keys in segments]
-assert times==[90,56,64,28,25,55],times
+assert times==[58,56,64,28,25,55],times
 # All 25 camera negatives live in the local production. Two unaltered
 # mind-space shots retain their original native 60 Hz exposures.
 new={k for _,cuts in segments for k in cuts}
 held={'sentience','disconnect'}
 dialogue=[
     [
-        (1.5,7.12,'SOL  /  III     •     GEO  35 786 KM','地球同步轨道，开普勒船坞。','Earth geostationary orbit. Kepler Yard.'),
-        (44.3,49.25,'ASTERIA    /    CP 171','左舷工质主管对接。锁紧，检查密封。','Port propellant line mated. Secure the collar and check the seal.'),
+        (.96,3.5,'SOL  /  III     •     GEO  35 786 KM','地球同步轨道，开普勒船坞。','Earth geostationary orbit. Kepler Yard.'),
+        (18.65,21.55,'ASTERIA 07    /    CP 171','左舷工质主管对接。锁紧，检查密封。','Port propellant line mated. Secure the collar and check the seal.'),
         (12.14,15.84,'KEPLER    /    03','第三号推进器，焊缝合拢。','Thruster three. Seam closed.'),
         (16.51,21.72,'KEPLER    /    POWER ON','船坞接通主电源。时钟同步，开始逐区自检。','The yard connects main power. Clocks agree. Testing each sector.'),
         (22.65,28.49,'PRISM    /    FIRST LIGHT','六条控制链路接通，主控时钟同步。','Six control links online. Primary clock synchronized.'),

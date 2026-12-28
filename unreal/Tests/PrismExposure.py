@@ -2,7 +2,7 @@
 
 For each pickup, compare actual decoded luma on both reel sizes to the
 corresponding source, including the frames immediately around contacts. Also
-check the presentations when --screening is supplied. In --study mode compare the eleven new HD sequences against their native frames and the other shots against the existing HD camera rolls.
+check the presentations when --screening is supplied. In --study mode compare the assembly against its new camera exposures and the other shots against the conformed camera rolls.
 """
 from pathlib import Path
 from fractions import Fraction
@@ -76,7 +76,7 @@ prints=root/'Saved/KeplerReels'
 # One-based negative indices. Include the handover, the bright bus pulse
 # and emergency circuit, the last above-ground frame and the first frozen
 # pose. These pairs guard continuity even when adjacent luminance is close.
-inspect={'assembly':[1,468,469,700,901,1279,1657,2157,2295,2296,2479,2575,2654,2851,2991,3347,3888,4080],'join':[1,121,240],
+inspect={'assembly':[1,91,216,217,336,396,397,531,576,577,756,757,922,936,937,1116,1117,1203,1247,1296,1297,1420,1476,1477,1656,1657,1805,1872,1873,1994,2016,2017,2160],'join':[1,121,240],
          'burn':[1,82,181,283,401,540],'limb':[1,680,900],'nova':[1,266,301,391,407],
          'crossing':[1,369,485,518,640,779,780],'vault':[1,2,92,382,839],
          'wake':[500,561,859],'pulse':[62,239,451,452],'hush':[1,194,515,573,660],
@@ -93,7 +93,7 @@ for i,(name,shots) in enumerate(segments):
     table=[]
     for s in shots:
         if s in new:
-            retained=options.study and s not in ship10
+            retained=options.study and s!='assembly'
             roll=av.open(str(options.production/'Work/Picture'/(s+'-HD.mp4'))) if retained else None
             try:
                 cues=sorted(set([1,length[s]*60]+inspect.get(s,[1+length[s]*30])))
@@ -113,5 +113,5 @@ if options.screening:
         test(options.production/'Review/Asteria-HD60.mp4',sum(times),all_cuts)
     else:
         for kind in ('HD','4K'):
-            test(options.production/'Deliverables'/('Kepler-0.0.8-'+kind+'60.mp4'),sum(times),all_cuts)
+            test(options.production/'Deliverables'/('Echo-0.0.9-'+kind+'60.mp4'),sum(times),all_cuts)
 print('EXPOSURES_OK',len(all_cuts))

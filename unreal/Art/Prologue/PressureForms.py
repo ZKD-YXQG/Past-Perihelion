@@ -124,10 +124,13 @@ def pressure10(shop):
                             for r0,t0,wd,mat in [(.302,.093,.185,w['Cobalt']),(.221,.035,.317,w['Brass'])]:
                                 bands10.ring((endx,side*17.21,8.412),X,r0,t0,wd,mat,20)
                         else:bands10.box((endx,side*(lo+hi)*.5,z0),(.093,hi-lo,4.13),F[2])
-                    bits.box((endx+face*.154,side*2.201,z0),(.16,.216,3.968),F[8])
+                    # Each module owns only its face of the joint. The
+                    # stiles stop 47 mm short of the travel plane. Bolt
+                    # telltales directly to the coaming, inside the seal.
+                    bits.box((endx+face*.114,side*2.201,z0),(.138,.216,3.968),F[8])
                     if d==7:
                         for j in range(4):
-                            bits.box((endx+face*.294,side*(2.841+j*.335),z0+1.692),(.08,.162,.227),w['Arc'])
+                            bits.box((endx+face*.073,side*(2.841+j*.335),z0+1.692),(.058,.162,.227),w['Arc'])
             for level in range(5,11):
                 zc=origin(level)+3.687
                 # A pair of independent fire stops around the two ducts.

@@ -4,9 +4,35 @@
 
 ## 简体中文
 
+**0.0.9「回声」· 本地预览**　[试玩说明](unreal/RELEASE-009.md)　[版本清单](docs/project/releases.json)
+
+![开普勒船坞的舱段收紧。两侧导向件沿舰轴对正，锁爪尚未合拢。](docs/echo/Seal.png)
+
+你第一次看清自己的过程从一条测距线开始。线条沿舰艉扫过，外板逐片着色，地球随后亮起。按 **V** 在舰背镜头和测距重建间切换。恒星爆发后，撞击还在继续。六台推进器逐台失去推力，画面随信号一起破碎。
+
+坠地后先看顶栏的自检。派一名复苏的船员到断路站合闸，再在棱镜里接回电力。船员头盔和维修机镜头能补回局部画面。点问号派出勘察单位。曾经去过的地点有记录，失去连线后只能看到上次观测。
+
+[主机接入](docs/echo/Ranging.png) · [末段干扰](docs/echo/SignalLoss.png) · [维修机镜头](docs/echo/Rover.png) · [冰原勘察](docs/echo/Survey.png)
+
+**本地预览文件**　双击解压后的 **Start-HD.cmd**，新版进度和旧版分开。两段影片与审片页放在同一目录。实机片段包含检查点跳切和加速。新增 36 秒船坞总装，首卷共 58 秒。本版只提供 Windows 高清体验，尚未公开。
+
+| 用途 | 文件名 |
+| --- | --- |
+| Windows 高清试玩 | `PastPerihelion-0.0.9-Win64-HD.zip` |
+| 75 秒 UE 实机演示 | `Echo-0.0.9-Gameplay60.mp4` |
+| 六卷过场连映 | `Echo-0.0.9-HD60.mp4` |
+| 双语审片页 | `Echo-0.0.9-Review.html` |
+| 可编辑船坞与设备清单 | `Echo-0.0.9-Shipyard.zip` |
+| 本地源码快照 | `PastPerihelion-0.0.9-Source.zip` |
+| 中文字幕 | `Echo-0.0.9.zh.srt` |
+| 英文字幕 | `Echo-0.0.9.en.srt` |
+| SHA-256 清单 | `SHA256SUMS-v0.0.9.txt` |
+
+### 上一公开版本
+
 **[下载 0.0.8 · 开普勒船坞](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.8)**　[更新说明](unreal/RELEASE-008.md) · [试飞和分舱图册](unreal/Art/Prologue/Shipyard.md)
 
-Windows 解压后用 **Start-HD.cmd** 启动独立存档。想沿用 0.0.7 的进度，先备份存档再运行 **PastPerihelion.exe**。主菜单进入「系统剖视」查看六层甲板。也可以从「舰体图册」选中 179 个舱室中的任意一间，打开三维剖视，按 H 查看舱门，B 追查配电，T 查看送风和回风。
+0.0.8 Windows 解压后用 **Start-HD.cmd** 启动独立存档。想沿用 0.0.7 的进度，先备份存档再运行 **PastPerihelion.exe**。主菜单进入「系统剖视」查看六层甲板。也可以从「舰体图册」选中 179 个舱室中的任意一间，打开三维剖视，按 H 查看舱门，B 追查配电，T 查看送风和回风。
 
 《近日点之后》是一款用 [Unreal Engine 5.8](unreal/) 制作的单人科幻生存策略游戏。按 **L** 随时切换中英文。从「新的远航」开始，或选「冰原开局」直接指挥救援。[操作指南](unreal/试玩说明.txt) · [构建方法](unreal/README.md)
 
@@ -51,12 +77,12 @@ Windows 解压后用 **Start-HD.cmd** 启动独立存档。想沿用 0.0.7 的�
 
 ### 制作与下载
 
-- [六段序章](unreal/Art/Prologue/README.md) 共 5 分 18 秒。影片字幕默认关闭，可按 C 切换。玩家控制的试航、最后点火和关机操作穿插其间。本版采用 1920 × 804、60 fps，旧版 4K 影片包的时间轴与本版不兼容。开场有短暂强光和撞击声，可逐段跳过。也可以在 **设置 → 航行记录 → 文字记录** 翻阅 42 条记录，保留全部接管操作。
+- [六段序章](unreal/Art/Prologue/README.md) 共 4 分 46 秒。影片字幕默认关闭，可按 C 切换。玩家控制的试航、最后点火和关机操作穿插其间。本版采用 1920 × 804、60 fps，旧版 4K 影片包的时间轴与本版不兼容。开场有短暂强光和撞击声，可逐段跳过。也可以在 **设置 → 航行记录 → 文字记录** 翻阅 42 条记录，保留全部接管操作。
 - 原创设计与制作方向由 **ZKD-YXQG** 主导，**OpenAI GPT（Codex）** 辅助程序开发、Blender 建模与运镜、声音剪辑、测试和整理。[脱敏开发对话](docs/dialogue/) · [剧情](unreal/STORY.md) · [美术清单](unreal/ART.md) · [声音来源](unreal/Audio/README.md) · [可编辑的球形主控](unreal/Art/Prism/Primary.blend)。
 - 本版配乐和音效由 **OpenAI Sound** 生成。六段器乐和七组音效的[无损原件](unreal/Audio/PrismStage/)与[影片混音脚本](unreal/Audio/KeplerMix.py)随源码提供。总装时先听见导轨制动。直到六条通道一一接通，音乐才跟着展开。门锁、轮毂电机和气压确认声跟随清洁车的动作。两项风险共同触发接管，系统恢复时计数器跳到五。七次小撞击、推进核心破裂、再入和触地分别配了不同的声音。往期工程 [《蓝色晨昏线》](unreal/Audio/BlueTerminator/) 和 [《纬度》](unreal/Audio/EquatorScore.py) 中使用过的采样包含 [Versilian Studios VSCO 2 CE](https://versilian-studios.com/vsco-community/)。
 - [鸿蒙移植步骤](harmony/Port.md) · [构建和中国大陆提审准备](harmony/)。感谢 [panedioic](https://github.com/panedioic) 提供 [OHUnrealEngine](https://github.com/panedioic/OHUnrealEngine)。上游需要 Epic 引擎源码权限。实验 HAP 为未签名的 ARM64 包，需要匹配的签名，尚未上架。[华为平板实测](harmony/Build.md)使用独立的本地调试签名。
 
-**0.0.8 · 本版下载**　高清影片共 318 秒，含 68 秒总装。把审片页与 `Kepler-0.0.8-HD60.mp4` 放在同一目录，可查看 34 个镜头。船坞资料包另含可编辑的 Blender 母工程、设备表和三段演示。总装过程中有些部件仍会相互穿入。三维剖视用于检查结构，暂未开放全舰步行。Android 为测试 APK，实验性鸿蒙 HAP 需匹配签名后安装。本次剪辑的两个移动包都未完成真机验收。
+**0.0.8 · 已发布附件**　高清影片共 318 秒，含 68 秒总装。把审片页与 `Kepler-0.0.8-HD60.mp4` 放在同一目录，可查看 34 个镜头。船坞资料包另含可编辑的 Blender 母工程、设备表和三段演示。总装过程中有些部件仍会相互穿入。三维剖视用于检查结构，暂未开放全舰步行。Android 为测试 APK，实验性鸿蒙 HAP 需匹配签名后安装。本次剪辑的两个移动包都未完成真机验收。
 
 | 平台或文件 | 下载 |
 | --- | --- |
@@ -100,9 +126,35 @@ Windows 解压后用 **Start-HD.cmd** 启动独立存档。想沿用 0.0.7 的�
 
 ## English
 
+**0.0.9 Echo · Local preview**　[Playtest notes](unreal/RELEASE-009.md#english)　[File registry](docs/project/releases.json)
+
+![Two sections in Kepler Yard, aligned along the ship axis before the load collars close.](docs/echo/Seal.png)
+
+Your first image of yourself begins with a ranging line. It crosses the stern, hull panels take on colour and Earth emerges. Press **V** to change between the dorsal lens and a range reconstruction. Impacts continue after the stellar flash. Six drives lose thrust in succession as the feed breaks up.
+
+After impact, watch the top bar during diagnostics. Send an awakened crew member to close the breaker and reconnect Power inside the Prism. Helmets and crawler cameras restore local detail. Select a question mark to dispatch a survey. Lost links leave last-known readings.
+
+[First return](docs/echo/Ranging.png) · [Late signal loss](docs/echo/SignalLoss.png) · [Rover camera](docs/echo/Rover.png) · [Surface survey](docs/echo/Survey.png)
+
+**Local files**　Extract the Windows build and launch **Start-HD.cmd** for separate saves. Place both films beside the viewer. The gameplay reel includes checkpoint cuts and in-game acceleration. The 36-second assembly opens a 58-second first reel. This local edition has a Windows HD build only.
+
+| Purpose | Filename |
+| --- | --- |
+| Windows HD playtest | `PastPerihelion-0.0.9-Win64-HD.zip` |
+| 75 s UE gameplay reel | `Echo-0.0.9-Gameplay60.mp4` |
+| Six cinematics | `Echo-0.0.9-HD60.mp4` |
+| Bilingual viewer | `Echo-0.0.9-Review.html` |
+| Editable shipyard and inventories | `Echo-0.0.9-Shipyard.zip` |
+| Local source snapshot | `PastPerihelion-0.0.9-Source.zip` |
+| Chinese subtitles | `Echo-0.0.9.zh.srt` |
+| English subtitles | `Echo-0.0.9.en.srt` |
+| SHA-256 manifest | `SHA256SUMS-v0.0.9.txt` |
+
+### Latest public release
+
 **[Download 0.0.8 · Kepler Yard](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.8)**　[Release notes](unreal/RELEASE-008.md#english) · [Flight and deck guide](unreal/Art/Prologue/Shipyard.md#english)
 
-Extract Windows HD and launch **Start-HD.cmd** for a separate profile. To continue a 0.0.7 game, back up your saves and run **PastPerihelion.exe**. Open **Ship systems** on the title screen for a six-deck cutaway. In **Deck plans**, pick any of 179 compartments and choose Inspect in 3D. Use H for hatches, B for power and T for air supply and return.
+For 0.0.8, extract Windows HD and launch **Start-HD.cmd** for a separate profile. To continue a 0.0.7 game, back up your saves and run **PastPerihelion.exe**. Open **Ship systems** on the title screen for a six-deck cutaway. In **Deck plans**, pick any of 179 compartments and choose Inspect in 3D. Use H for hatches, B for power and T for air supply and return.
 
 Past Perihelion is a single-player science fiction survival strategy game built in [Unreal Engine 5.8](unreal/). Press **L** to switch languages. Choose **New voyage** for the full story or **Cold start** to command the rescue directly. [Controls](unreal/Controls.en.txt) · [Build instructions](unreal/README.md)
 
@@ -147,7 +199,7 @@ The outpost and forecast images use a late-game example. The screenshots show th
 
 ### Production and downloads
 
-- [The six opening sequences](unreal/Art/Prologue/README.md) contain 5 minutes 18 seconds of film. Captions start off. Press C to toggle them. Flight trials, the final burn and shutdown happen between sequences. The HD cut runs at 1920 × 804 and 60 fps. Earlier 4K packs use a different timeline. The opening includes flashes and impact sounds. Each reel can be skipped separately. **Settings → Flight log → Text only** puts the same 42 entries on player-paced pages and preserves all control handoffs.
+- [The six opening sequences](unreal/Art/Prologue/README.md) contain 4 minutes 46 seconds of film. Captions start off. Press C to toggle them. Flight trials, the final burn and shutdown happen between sequences. The HD cut runs at 1920 × 804 and 60 fps. Earlier 4K packs use a different timeline. The opening includes flashes and impact sounds. Each reel can be skipped separately. **Settings → Flight log → Text only** puts the same 42 entries on player-paced pages and preserves all control handoffs.
 - **ZKD-YXQG** directs the game's design and production. **OpenAI GPT (Codex)** assisted with code, Blender modelling and cinematography, audio editing, testing and packaging. [Redacted conversations in English](docs/dialogue/README.en.md) · [Story](unreal/STORY.md) · [Art credits](unreal/ART.md) · [Sound sources](unreal/Audio/README.md) · [Editable spherical primary](unreal/Art/Prism/Primary.blend).
 - **OpenAI Sound** generated this version’s music and effects. The source includes [lossless audio](unreal/Audio/PrismStage/) for six instrumental pieces and seven effects sessions plus the [film mix](unreal/Audio/KeplerMix.py). The brakes on the slipway lead the first scene. The music opens up as the six links come alive. Wheel motors, latches and pressure checks follow K-04. Two simultaneous risks trigger the handover. The counter reads five when the primary recovers. Seven glancing hits, the drive breach, re-entry and ground contact have distinct cues. Earlier [Blue Terminator](unreal/Audio/BlueTerminator/) and [Latitude](unreal/Audio/EquatorScore.py) sessions used samples including [Versilian Studios VSCO 2 CE](https://versilian-studios.com/vsco-community/).
 - [HarmonyOS port](harmony/Port.md) · [Builds and mainland China submission preparation](harmony/). Thanks to [panedioic](https://github.com/panedioic) for [OHUnrealEngine](https://github.com/panedioic/OHUnrealEngine). Upstream access requires Epic engine source permissions. The experimental unsigned ARM64 HAP needs a matching signature. No store release has been submitted. [Huawei tablet tests](harmony/Build.md) use a separate local debug signature.

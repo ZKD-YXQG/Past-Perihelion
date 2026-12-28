@@ -1,4 +1,11 @@
-PAST PERIHELION    0.0.8    KEPLER YARD
+PAST PERIHELION    0.0.9    ECHO · LOCAL PREVIEW
+
+First contact
+  A blue pulse outlines your hull. Wait for panels, Earth and the stars to resolve, then inspect your readings. V swaps the feeds in flight.
+  After the stellar flash, thrust drops one engine at a time. Impacts continue. Watch available thrust and the predicted stop. Hold F for help.
+  On the ground, watch the diagnostics and wake a crew member. Send them to the bus coupler to close the breaker. Connect Power inside the Prism.
+  Stable voltage only restores the working cameras. Select a question mark and send a crew member or a repair unit to survey. Departing units leave last-known readings.
+  System failures include intentional blur, interference, bursts of sound and flashes. Watch only if comfortable.
 Primary AI watch manual    /    English
 
 Getting started
@@ -11,7 +18,7 @@ Getting started
   This HD study uses a new timeline. Keep earlier 4K packs separate. The standalone MP4 is for viewing only.
   Drag the field with one finger, pinch to zoom or twist to rotate. Hold a double-ring button to fill its rim. Release early to cancel.
   Android uses ARM64 and ASTC. The native HarmonyOS HAP also needs ARM64. An unsigned HAP needs a matching developer signature first. Play in landscape.
-  New voyage combines six film sequences with playable intervals. The film alone lasts 5 min 18 s. Expect flashes and impact sounds. Space skips the current reel. On touch, hold Skip. HarmonyOS uses native player controls.
+  New voyage combines six film sequences with playable intervals. The film alone lasts 4 min 46 s. Expect flashes and impact sounds. Space skips the current reel. On touch, hold Skip. HarmonyOS uses native player controls.
   Settings → Flight log → Text only lets you read the same 42 entries at your own pace without movie flashes or impact sounds. All playable handoffs remain. F or Right advances and Left goes back within the reel. Saves remember the page. Windows also offers HD. The selection takes effect when a reel opens.
   Credits and source acknowledgements are at the top right of the main menu.
   Cold start goes directly to the crash diagnostics. You are the primary AI. The people you revive take your orders.
@@ -24,7 +31,7 @@ General controls
   Saving in the prism keeps completed links. Loading returns to a paused map. Unfinished links, couplings and switches cost nothing. Both endings take an automatic checkpoint immediately before the final order.
 
 From departure to impact
-  V switches between chase and plan views. D turns right by firing bow port and aft starboard. The opposite pair brakes on release. The small gold diamond predicts the stopping direction.
+  V switches between the dorsal camera and a range reconstruction. D turns right by firing bow port and aft starboard. The opposite pair brakes on release. The small gold diamond predicts the stopping direction.
   Inspect all three systems. Press F for flight trials. Use WASD, arrows or drag to steer the bright ring over the reticle. Hold Space or the Burn control to apply thrust. Hold F or the assist control for automatic alignment and thrust.
   Each manually completed trial saves 5 kWh. Your course targets the mild, ice-free equator. Brake failure leads to a random northern crash site, retained on reload. The ridge adds 5 alloy. The shelf adds 8 kWh and 4 L of water, with air about 2°C warmer. Both regions support both endings.
   After the crew enter stasis, commit a course and hand the cruise to basic flight control. The watch handles deflection. The ring crossing flows directly into the radiation front. Make your final burn after the radiation wave. Retry if time runs out.

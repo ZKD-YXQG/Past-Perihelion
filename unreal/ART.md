@@ -1,4 +1,8 @@
-# 开普勒船坞 · Kepler Yard   /   0.0.8
+# 回声 · Echo   /   0.0.9
+
+**回声 / Echo**　船坞的轨道焊车、推进器夹具、耐压壳落位和合壳装置由 Blender 工程生成。测距图、着色接入、故障和有限视野使用 UE 的场景深度、舱体高度表和单位实时回传。以下历史记录保留各代工艺与署名。
+
+The rail welder, drive supports, pressure drum lifts and panel closure come from the Blender build. Ranging, material acquisition, loss of signal and limited sight use scene depth, hull elevations and unit telemetry in UE. The notes below preserve the history of the assets and their credits.
 
 [制作源文件 / Blender files](Art/Prism/README.md) · [开场镜头 / Film](Art/Prologue/README.md) · [署名 / Credits](NOTICE.txt)
 

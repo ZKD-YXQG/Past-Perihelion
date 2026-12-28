@@ -1,19 +1,25 @@
-# 开普勒船坞 · Kepler Yard    /    0.0.8
+# 回声 · Echo    /    0.0.9
 
 [游戏美术 / Game art](../Prism/README.md) · [镜头表 / Edit](PrismReel.py) · [音轨 / Audio](../../Audio/README.md) · [素材 / Credits](../../ART.md)
 
 [高清总装预览与建模说明 / HD study and modelling guide](Shipyard.md)
 
-**5 分 18 秒 / 5 min 18 s · 25 镜 / shots · 19,080 帧 / frames · 60 fps**
+**4 分 46 秒 / 4 min 46 s · 25 组底片 / source clips · 17,160 帧 / frames · 60 fps**
 
 | 卷 / Reel | 秒 / s | 镜头 / Shots | 交还玩家的操作 / Handoff |
 | --- | ---: | --- | --- |
-| Yard | 90 | assembly, join, bootstrap, genesis, post | 检查系统，试航 / Check systems and pilot the ship |
+| Yard | 58 | assembly, join, bootstrap, genesis, post | 检查系统，试航 / Check systems and pilot the ship |
 | Berth | 56 | burn, crossing, vault, stasis | 上传航线，交班 / Upload the planned course and enter standby |
 | Approach | 64 | limb, wake, shield, interrupt, sentience | 自动续播 / Continue directly to Front |
 | Front | 28 | nova, flash, failure, disconnect | 最后一次点火 / Last burn |
 | Strike | 25 | graze, corehit | 接通触地唤醒，关机 / Arm the ground-contact circuit and shut down |
 | Land | 55 | coast, bowshock, strikeice, hush, pulse | 自检和复苏 / Diagnose the ship and revive a crew member |
+
+### 回声 · Echo
+
+总装使用 12 个机位段，共 2,160 张原生高清曝光。重建 / 光学镜头接通属于 UE 接管阶段，另见 [实机脚本](../../Tests/EchoWitness.inl)。[故障处理](Receiver.py)调整了失效与断联两段。其余沿用已有高清素材。启用字幕时读取同一组 42 条记录。
+
+Twelve assembly shots use 2,160 new HD frames. The switch to ranging and live optics happens at the UE handoff. See the [gameplay capture](../../Tests/EchoWitness.inl). [Receiver.py](Receiver.py) processes the failure and disconnect shots. The remaining clips reuse existing HD negatives. Optional captions draw from the same 42 records.
 
 ## 旧版制作记录 / Original 0.0.8 production notes
 

@@ -111,7 +111,9 @@ def finish10(shop):
     # Detailing along the inside of the D07 move. Sill plates, anti-slip
     # bars, guide rails, junction covers, manual release and pressure windows.
     base=frames10=deck_roots[7,6]
-    for group,x0,x1 in ((base,24.677,31.969),(deck_roots[7,7],32.763,53.)):
+    # Terminate the rail before the local D07 interlock
+    # (its orange indicators extend to X=31.252 at final preload).
+    for group,x0,x1 in ((base,24.677,31.151),(deck_roots[7,7],32.763,53.)):
         g=Parts();b=Parts()
         for side in [-1.,1.]:
             x0_=x0 if x0<32 else 36.692
@@ -144,9 +146,10 @@ def finish10(shop):
         if not leaf.name.startswith('07-08-X / pressure leaf'):continue
         side=1 if leaf.name.endswith('001') else -1
         g=Parts()
-        x=32.073
+        # Faceplate mated to the recessed 32.654 m sliding cassette.
+        x=32.616
         def slab(y,z,width,height,thick,depth,mat):
-            g.box((x-depth,side*y,z),(thick,width,height),mat)
+            g.box((x-depth*.466,side*y,z+.06),(thick*.466,width,height),mat)
         slab(.712,1.515,1.344,2.868,.059,.038,F[2])
         slab(.704,1.041,1.187,1.793,.046,.069,F[1])
         slab(.704,2.357,1.176,.701,.047,.076,w['Cobalt'])
@@ -160,22 +163,24 @@ def finish10(shop):
             for k in range(5):slab(.722,.32+j*.709+.075*k,.516,.038,.04,.14,F[8])
         for yy in (.30,1.116):
             for zz in (.257,.797,1.75,2.734):
-                g.rod((x-.14,side*yy,zz),(x-.068,side*yy,zz),.041,w['Brass'],8)
+                g.rod((x-.066,side*yy,zz+.06),(x-.031,side*yy,zz+.06),.041,w['Brass'],8)
         shop.attach(g,'Door / glazed leaf overlay',leaf,'HATCH',.007)
-    # The iris interlock and status band are on the moving forward bulkhead.
-    group=deck_roots[7,7];g=Parts()
+    # The D07 controls belong to the aft vestibule. Mount their backs
+    # against the aft web so a moving BIO sleeve cannot cross a handle.
+    group=deck_roots[7,6];g=Parts()
     for side in (-1.,1.):
-        g.box((31.974,1.406*side,1.58),(.19,.203,3.019),F[0])
+        g.box((31.706,side*1.497,1.586),(.036,.121,2.97),F[8])
+        g.box((31.594,1.406*side,1.58),(.19,.203,3.019),F[0])
         for j in range(10):
             z=.277+j*.284
-            g.box((31.871,1.406*side,z),(.071,.159,.239),F[8] if j%3 else F[2])
-            g.box((31.819,1.407*side,z),(.042,.052,.144),w['Cold'] if j%2 else w['Arc'])
-        g.box((31.806,side*1.431,1.414),(.212,.223,.667),F[2])
-        g.box((31.679,side*1.431,1.424),(.058,.181,.341),F[5])
-        for j in range(3):g.box((31.647,side*1.426,1.348+j*.079),(.03,.124,.028),w['Flow'])
-    g.box((31.941,0,3.038),(.21,2.791,.344),F[2])
-    g.box((31.806,0,3.037),(.104,1.989,.251),F[6])
-    shop.type(group,'Seal 07',(31.742,0,3.05),'D07    /    COMPUTE     08',.135,w['Ceramic'],(-1,0,0))
+            g.box((31.491,1.406*side,z),(.071,.159,.239),F[8] if j%3 else F[2])
+            g.box((31.439,1.407*side,z),(.042,.052,.144),w['Cold'] if j%2 else w['Arc'])
+        g.box((31.426,side*1.431,1.414),(.212,.223,.667),F[2])
+        g.box((31.299,side*1.431,1.424),(.058,.181,.341),F[5])
+        for j in range(3):g.box((31.267,side*1.426,1.348+j*.079),(.03,.124,.028),w['Flow'])
+    g.box((31.561,0,3.038),(.21,2.791,.344),F[2])
+    g.box((31.426,0,3.037),(.104,1.989,.251),F[6])
+    shop.type(group,'Seal 07',(31.362,0,3.05),'D07    /    COMPUTE     08',.135,w['Ceramic'],(-1,0,0))
     def lights(name,color,levels):
         m=material(name,color,0,.212,.0)
         m.cycles.emission_sampling='NONE'
@@ -184,11 +189,11 @@ def finish10(shop):
         for t,r in levels:
             lamp.default_value=r;lamp.keyframe_insert(data_path='default_value',frame=1+t*60)
         return m
-    amber=lights('Cabin 07 / pressure checks',(1.,.354,.12),[(0,2.3),(40.27,2.5),(40.36,.049)])
-    ready=lights('Cabin 07 / clear',(.117,1.,.688),[(0,.01),(40.34,.01),(40.46,5.71),(40.82,2.87)])
+    amber=lights('Cabin 07 / pressure checks',(1.,.354,.12),[(0,2.3),(22.21,2.5),(22.27,.049)])
+    ready=lights('Cabin 07 / clear',(.117,1.,.688),[(0,.01),(22.25,.01),(22.31,5.71),(22.54,2.87)])
     for side in (-1,1):
-        for j in range(5):g.box((31.818,(1.075+j*.052)*side,3.),(.062,.031,.117),amber)
-        g.box((31.789,.0+side*.611,2.826),(.069,1.012,.051),ready)
+        for j in range(5):g.box((31.438,(1.075+j*.052)*side,3.),(.062,.031,.117),amber)
+        g.box((31.409,.0+side*.611,2.826),(.069,1.012,.051),ready)
     shop.attach(g,'D07 / pressure check indicators',group,'INTERIOR',.013)
     # Service tags and sleeves on the tank assembly.
     for side in 'PS':

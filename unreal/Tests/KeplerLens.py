@@ -8,9 +8,9 @@ from mathutils.bvhtree import BVHTree
 from mathutils import Vector as V
 from functools import lru_cache
 s=bpy.context.scene
-s.frame_set(4080)
+s.frame_set(2160)
 N=s.frame_end
-assert N==4080 and s.render.fps==60
+assert N==2160 and s.render.fps==60
 time=np.arange(1,N+1)
 def tracks(o):
     if not o.animation_data or not o.animation_data.action:return {}

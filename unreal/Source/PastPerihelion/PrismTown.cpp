@@ -308,9 +308,7 @@ void APrismPawn::TownTick(float dt){
         const FVector end=PanelPosition(state.FlyTo)+FVector(0.,-306.,674.);
         const FVector course=(end-home).GetSafeNormal2D();
         const double side=FMath::Sin(arc.Phase*2.*UE_DOUBLE_PI);
-        auto pos=FMath::Lerp(home,end,arc.Along)+(FVector::UpVector^course)*(416.*side);
-        pos.Z+=3810.*arc.Clearance+11.*FMath::Sin(2.2*seconds);
-        pos.Z=FMath::Max(pos.Z,Ship->Position(pos.X,pos.Y,APPShip::Height(pos.X,pos.Y)+283.).Z);
+        const auto pos=DronePosition(SimRemainder);
         const double bank=12.*FMath::Sin(arc.Turn*UE_DOUBLE_PI);
         Surveyor->SetActorLocationAndRotation(pos,FRotator(-7.*FMath::Abs(side),course.Rotation().Yaw+180.*arc.Turn,bank+1.8*side));
     }
@@ -325,30 +323,30 @@ void APrismPawn::TownTick(float dt){
     CameraCenter=(framing?FrameSite(CamZoom,CamAngle):Center)+deltaCenter;
     FVector aim=base+FVector(CameraCenter.X,CameraCenter.Y,341.+APPShip::Height(CameraCenter.X,CameraCenter.Y));
     FVector eye;
+    const bool wasDirect=DirectSource;
+    DirectSource=false;
     if(!state.AirTime)FlightCamera=false;
+    if(P::ValidUnit(Follow)&&(!state.Started||!state.Running(Follow)||
+       (Follow<P::Rook&&Follow!=state.First&&!state.Intact(P::Passage))))Follow=-1;
     if(Remote>=P::Rook){
+        DirectSource=true;
         ShowCoupling(dt);
         const FVector forward=FRotator(0,RigYaw,0).Vector();
-        const FVector side(-forward.Y,forward.X,0.);
-        // Slide to a three-quarter side view once within tool range.
-        const double macro=1.-FMath::SmoothStep(161.,311.,double(RigGap()));
-        eye=RigPoint-forward*(317.-198.*macro)+side*(227.*macro)+FVector(0,0,208.-74.*macro);
-        aim=RigPoint+forward*(123.-49.*macro)+FVector(0,0,69.);
-        auto blocked=[&](FVector candidate){
-            return P::InApron(candidate.X,candidate.Y,98.)||
-                GetWorld()->LineTraceTestByChannel(aim,candidate,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(CouplerView),false,this));
-        };
-        if(macro>.2&&blocked(eye))eye-=side*(454.*macro);
-        eye.Z=FMath::Max(eye.Z,base.Z+APPShip::Height(eye.X,eye.Y)+108.);
-        // Steepen the boom before the lens can enter a building behind us.
-        if(blocked(eye)){
-            eye=RigPoint-forward*93.+FVector(0,0,409.);
-        }
-        Look(eye,aim,72.f);
+        // A pan/tilt inspection head sits just ahead of the manipulator.
+        // It pitches down as the dry break comes within reach.
+        const double macro=1.-FMath::SmoothStep(161.,389.,double(RigGap()));
+        eye=RigPoint+forward*48.+FVector(0,0,136.);
+        aim=RigPoint+forward*(461.-305.*macro)+FVector(0,0,64.);
+        Members[Remote]->SetActorHiddenInGame(true);
+        Look(eye,aim,79.f);
     }else if(FlightCamera){
-        aim=Surveyor->GetActorLocation();
-        eye=aim+FVector(-706,-753,426.);
-        Look(eye,aim+FVector(0,0,-107),64.f);
+        DirectSource=true;
+        eye=Surveyor->GetActorLocation()-FVector(0.,0.,112.);
+        const FVector target=PanelPosition(state.FlyTo);
+        const FVector ahead=(target-eye).GetSafeNormal2D();
+        aim=eye+ahead*FMath::Min(812.,FVector::Dist2D(eye,target))+FVector(0.,0.,-1297.);
+        if((aim-eye).Size2D()<8.)aim.X+=8.;
+        Look(eye,aim,73.f);
     }else if(J.PhaseId==P::SelfCheck){
         double a=FMath::Clamp(seconds*.083,0.,1.);
         eye=base+FVector(-34910.-2670*a,-36200.+2270*a,14570.+2730*a);
@@ -358,6 +356,7 @@ void APrismPawn::TownTick(float dt){
         // One chassis-mounted camera outside the return lock. Hold the
         // frame when the group has taken its marks, without a long lateral pan.
         const double move=FMath::SmoothStep(.06,3.63,double(PageAge));
+        DirectSource=true;
         // Leave snow below the nearest boots for the caption and control.
         // The lens stays at shoulder height, not on a line through the faces.
         aim=sill+FVector(0,-393,0.);
@@ -366,14 +365,24 @@ void APrismPawn::TownTick(float dt){
         Look(eye,aim,67.f);
     }else if(P::ValidUnit(Follow)&&!Members[Follow]->IsHidden()){
         auto* actor=Members[Follow].Get();
-        aim=actor->GetActorLocation()+FVector(0,0,Follow<3?39.:35.);
-        double d=FMath::Max(.51,double(CamZoom)*3.49);
-        eye=aim+FRotator(0,CamAngle,0).RotateVector({-313*d,-421*d,177*d});
-        eye.Z=FMath::Max(eye.Z,APPShip::Height(eye.X,eye.Y)+base.Z+137.);
-        for(int turn=0;turn<5&&P::InApron(eye.X,eye.Y,81.);++turn){
-            eye=aim+FRotator(0,turn?62.*turn:0.,0).RotateVector({-239*d,-357*d,199*d});
+        // Use a fixed socket on the operator, with free head yaw only.
+        DirectSource=true;
+        const FVector head=actor->GetActorLocation()+FVector(0,0,Follow<3?65.:86.);
+        // Keep the lens on the unit, even through a sharp bend in its
+        // course. Pan from the last frame only when it was this close.
+        const double aimYaw=actor->GetActorRotation().Yaw+CamAngle;
+        double azimuth=aimYaw;
+        if(wasDirect&&FVector::DistSquared(LastEye,head)<400.*400.&&dt>0.f){
+            const double last=Lens->GetComponentRotation().Yaw;
+            const double step=FMath::FindDeltaAngleDegrees(last,aimYaw);
+            azimuth=last+FMath::Clamp(step*(1.-FMath::Exp(-dt*12.)),-114.*dt,114.*dt);
         }
-        Look(eye,aim,61.f);
+        const auto facing=FRotator(Follow<3?-3.8:-4.7,azimuth,0.);
+        eye=head+facing.Vector()*(Follow<3?19.:43.);
+        eye.Z=FMath::Max(eye.Z,base.Z+APPShip::Height(eye.X-base.X,eye.Y-base.Y)+113.);
+        aim=eye+facing.Vector()*2110.;
+        actor->SetActorHiddenInGame(true);
+        Look(eye,aim,74.f);
     }else{
         const double pitch=FMath::Lerp(33.,61.,FMath::SmoothStep(.12,.72,double(CamZoom)));
         FRotator angle(-pitch,90+CamAngle,0);

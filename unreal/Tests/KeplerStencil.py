@@ -9,7 +9,7 @@ def registry(file, *phrases):
         assert phrase in text, (file,phrase)
 registry('Art/KeplerHull.py','ASTERIA/07')
 registry('Art/Prologue/Telemetry.py','ASTERIA / 07')
-registry('Art/Prologue/PrismReel.py','ASTERIA / FRAME 007')
+registry('Art/Prologue/PrismReel.py','ASTERIA 07 / CP 171')
 registry('Source/PastPerihelion/PrismMenu.cpp','07 / MISSION CONTROL','07 / HOLD')
 registry('Source/PastPerihelion/PrismPaint.cpp','07 / PRIMARY')
 u,w=np.deg2rad((7.5,10.5))

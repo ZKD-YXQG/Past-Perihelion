@@ -4,6 +4,9 @@ from pathlib import Path
 from PrismReel import segments,length,times,new,flatten
 from PrismCompact import compact
 from FrameCut import span9,ship10
+# Reuse is allowed only with a previous 0.0.8 HD print with the updated
+# six-drive model. Never carry over the previous assembly camera negative.
+PICKUPS={'assembly'}
 import argparse,subprocess,os,hashlib,shutil,av,time
 from scipy.io import wavfile
 import numpy as np
@@ -18,7 +21,7 @@ p.add_argument('--deploy',action='store_true',help='Install validated compact se
 p.add_argument('--sound-dir',type=Path,help='48 kHz stereo mixes from Audio/KeplerMix.py')
 p.add_argument('--force-mix',action='store_true')
 p.add_argument('--study',action='store_true',help='Assemble the current 1920x804 approval edit.')
-p.add_argument('--reuse-hd',type=Path,help='Approved study camera clips (Work/Picture). Never reused for ship10 exteriors.')
+p.add_argument('--reuse-hd',type=Path,help='Approved study camera clips (Work/Picture). Select only the matching 0.0.8 camera negatives.')
 p.add_argument('--check',action='store_true')
 a=p.parse_args()
 project=Path(__file__).resolve().parents[2]
@@ -58,10 +61,15 @@ def study_roll(shot):
     if a.check:
         validate(target,True,seconds,False)
         return target
-    if a.reuse_hd and shot not in ship10:
+    if a.reuse_hd and shot not in PICKUPS:
         keep=a.reuse_hd.resolve()/(shot+'-HD.mp4')
         validate(keep,True,seconds,False)
         assert keep!=target
+        if shot in ('failure','disconnect'):
+            from Receiver import develop
+            develop(keep,target,shot,seconds,a.ffmpeg)
+            validate(target,True,seconds,False)
+            return target
         if not target.is_file() or keep.read_bytes()!=target.read_bytes():
             shutil.copyfile(keep,target)
         return target
@@ -145,7 +153,7 @@ def mux(target,small,items,score,additional=(),showcase=False):
         args+=['-map','2:0','-map','3:0','-c:s','mov_text','-metadata:s:s:0','language=zho','-metadata:s:s:1','language=eng',
             '-disposition:s:0','0','-disposition:s:1','0','-map_metadata','0','-map_chapters','4']
     else:args+=['-map_metadata','-1','-map_chapters','-1']
-    args+=['-metadata','title=Past Perihelion  /  Kepler Yard','-metadata','artist=ZKD-YXQG',
+    args+=['-metadata','title=Past Perihelion  /  Echo','-metadata','artist=ZKD-YXQG',
            '-c:v','copy','-c:a','aac','-b:a','192k' if small else '320k','-ar',48000,'-ac',2,
            '-af',f'atrim=end_sample={seconds*48000},asetpts=PTS-STARTPTS','-t',seconds,
            '-movie_timescale',60000,'-video_track_timescale',60000,'-movflags','+faststart',tmp]
@@ -168,7 +176,7 @@ def subtitles():
             lines.extend([str(j+1),time7(offset+beg)+' --> '+time7(offset+end),word[i],''])
         text_dir=dest/'Captions' if a.study else dest
         text_dir.mkdir(exist_ok=True)
-        src=text_dir/(('Asteria-HD60.' if a.study else 'Kepler-0.0.8.')+lang+'.srt')
+        src=text_dir/(('Asteria-HD60.' if a.study else 'Echo-0.0.9.')+lang+'.srt')
         src.write_text('\n'.join(lines),encoding='utf-8');files.extend(['-i',src])
     titles=['地球同步轨道  /  Kepler Yard','入眠  /  Last watch','埃吉尔  /  Aegir','断联  /  The front','最后航向  /  Last burn','曙光  /  Ground contact']
     meta=reels/'Prism.ffmeta'
@@ -204,7 +212,7 @@ for small in ((True,) if a.study else (False,True)):
             assert clip.stat().st_size<99_000_000
             if not target.is_file() or hashlib.sha256(target.read_bytes()).digest()!=hashlib.sha256(clip.read_bytes()).digest():shutil.copyfile(clip,target)
     if cutOK and a.screening:
-        target=dest/('Asteria-HD60.mp4' if a.study else 'Kepler-0.0.8-'+('HD60' if small else '4K60')+'.mp4')
+        target=dest/('Asteria-HD60.mp4' if a.study else 'Echo-0.0.9-'+('HD60' if small else '4K60')+'.mp4')
         full=audio/'Prism.wav'
         if not a.check:
             if a.study or not small or not full.is_file():

@@ -14,7 +14,7 @@ void Frame::map(){
     if(Q.Remote>=0){rig();return;}
     const auto f=S.Flow();
     const float margin=29;
-    const int next=S.Goal();
+    const int next=Q.RelayPending()?P::Switchyard:S.Goal();
     const int goal=next<=-100?-100-next:next;
     const bool detail=Q.Selected>=0&&!Q.StationFold;
     // The toolbar moves when the order panel opens. Use the same footprint
@@ -28,7 +28,15 @@ void Frame::map(){
     struct Tag {int Id=0;float X=0,Y=0;bool Primary=false;C Color;bool Over=false,Expanded=false;};
     TArray<Tag> marks;
     for(int i=0;i<P::Sites&&Q.Follow<0&&!Q.FlightCamera;++i){
+        const bool observed=Q.Located(i);
+        // A catalogue of bearings survives in the black box. Until a camera
+        // confirms a sector, the fix is only one 30 m tile and has no ID.
         FVector v=Q.PanelPosition(i)+FVector(0.,0.,(S.D[i].Tier?482.:112.));
+        if(!observed&&i!=P::Switchyard){
+            if(i!=goal&&i!=Q.Selected&&Q.Tactical!=2&&!S.Intact(P::Map[i].Before))continue;
+            v.X=FMath::GridSnap(v.X,3000.);v.Y=FMath::GridSnap(v.Y,3000.);
+            v.Z=Q.Ship->GetActorLocation().Z+180.;
+        }
         auto pixel=H.Project(v);
         float x=pixel.X/K,y=pixel.Y/K;
         if(pixel.Z<=0||x<66||y<107||x>W-55||y>D-147)continue;
@@ -42,6 +50,8 @@ void Frame::map(){
         if(Q.Tactical==1&&!primary)continue;
         C color=S.D[i].Wear>=100?Red:active?Amber:selected?Ivory:goal==i?Amber:good?Jade:open?White:Mute;
         if(Q.Tactical==2&&good)color=P::Map[i].Draw<0?Green:P::Map[i].Draw>0?Amber:Jade;
+        if(!observed)color=i==goal?Gold:Mute;
+        else if(!Q.Live(i)&&!active&&!selected&&i!=goal&&S.D[i].Wear<100)color=FLinearColor(.493f,.633f,.693f);
         marks.Add({i,x,y,primary,color});
     }
     // Reserve every pin up front. Site names and action targets share the
@@ -63,7 +73,7 @@ void Frame::map(){
         int i=tag.Id;
         const auto& d=S.D[i];
         const bool expanded=tag.Primary||Q.CamZoom<.75f||Q.Tactical==2;
-        const float w=expanded?FMath::Clamp(52.f+FMath::CeilToFloat(extent(N::Region(i),15.5f,Strong)),119.f,232.f):42.f;
+        const float w=expanded?FMath::Clamp(52.f+FMath::CeilToFloat(extent(contactName(i),15.5f,Strong)),119.f,232.f):42.f;
         const bool plant=i>0&&(d.Tier||d.Job==P::Build);
         const float gap=plant?FMath::Clamp((i==P::Wind||i==P::Relay?39.f:23.f)/FMath::Max(.13f,Q.CamZoom),16.f,159.f):tag.Primary?25.f:13.f;
         tag.Expanded=expanded&&layout.place(n,w,43.f,gap);
@@ -122,11 +132,17 @@ void Frame::map(){
         line(left,upper+h,left+w,upper+h,A(color,.87f),select?2.7f:1.3f);
         auto hue=over?Navy:color;
         int glyph[]={6,0,4,1,0,8,5,4,3,9,7,10,2,0,4,5,11};
-        icon(glyph[i],cx,cy,11.6f,hue);
+        if(Q.Located(i)||i==P::Switchyard)icon(glyph[i],cx,cy,11.6f,hue);
+        else{
+            arc(cx,cy,10,18,153,hue,1.36f);
+            arc(cx,cy,10,198,333,hue,1.36f);
+            mid(TEXT("?"),cx,cy-9,14.3f,hue,17,Strong);
+        }
+        if(Q.Live(i))circle(left+4,upper+4,2.33f,Jade,2.4f,16);
         if(expanded){
-            label(N::Region(i),left+40,upper+10,15.5f,hue,w-46,Strong);
+            label(contactName(i),left+40,upper+10,15.5f,hue,w-46,Strong);
             if(d.Job>0&&d.Need>0)bar(left,upper+h-4,w,4,d.Work/d.Need,Amber);
-            else if(i!=P::Berths&&d.Wear>61)bar(left,upper+h-3,w,3,d.Wear*.01f,Red);
+            else if(Q.Live(i)&&i!=P::Berths&&d.Wear>61)bar(left,upper+h-3,w,3,d.Wear*.01f,Red);
         }else if(d.Tier)plus(left+w-4,upper+4,3.7f,Jade,2.f);
     }
     for(int i=0;i<P::Units;++i)if(S.A[i].Duty&&!Q.Members.IsEmpty()&&Q.Follow<0&&!Q.FlightCamera){
@@ -139,6 +155,7 @@ void Frame::map(){
         rect(x-3,y-3,6,6,tone);
         hit(x-16,y-16,32,32,U::FocusAgent,i);
     }
+    sensors();
     // Power, cabin, food and trust share one scale, regardless of display aspect.
     fade(0,0,W,211,A(Black,.81f));
     rect(0,0,W,86,A(Navy,.79f));
@@ -204,7 +221,7 @@ void Frame::map(){
     agents(margin,Y-202);
     button(margin,189,226,39,Q.Handheld?PP_WORD("工地总览","All districts"):PP_WORD("工地总览     B","All districts    B"),U::PickPage,U::Options,Jade);
     if(S.AirTime>0&&!(detail&&Q.Unit==P::Pilot&&Q.Selected!=P::Berths))
-        button(Q.Follow>=0?W-399:X-172,D-229,344,46,Q.FlightCamera?PP_WORD("退出机载画面","Leave drone camera"):PP_FORMAT("跟随无人机  /  %s","Drone  /  %s",N::Region(S.FlyTo)),U::FlightCam,0,Jade,false);
+        button(Q.Follow>=0?W-399:X-172,D-229,344,46,Q.FlightCamera?PP_WORD("退出机载画面","Leave drone camera"):PP_FORMAT("跟随无人机  /  %s","Drone  /  %s",*contactName(S.FlyTo)),U::FlightCam,0,Jade,false);
     auto tool=[&](float at,FString s0,int op,int arg){button(toolsX,at,toolWidth,43,s0,op,arg,White);};
     tool(Y-57,TEXT("+"),U::Zoom,-1);tool(Y-8,TEXT("−"),U::Zoom,1);
     tool(Y+41,Q.Handheld?PP_WORD("复位","Home"):TEXT("R"),U::ResetMap,0);tool(Y+90,Q.Handheld?PP_WORD("图层","Map"):TEXT("V"),U::View,0);
@@ -215,12 +232,12 @@ void Frame::map(){
         panel(dock-265,yy,530,82,CrewColor(Q.Follow));
         label(N::Name(Q.Follow),dock-241,yy+11,19,White,176,Strong);
         const auto a=S.A[Q.Follow];
-        label(a.Target<0?N::Job(Q.Follow):N::Region(a.Target),dock-241,yy+46,15,Mute,218);
+        label(a.Target<0?FString(N::Job(Q.Follow)):contactName(a.Target),dock-241,yy+46,15,Mute,218);
         if(Q.Follow>=P::Rook&&S.RemoteReady(Q.Follow)==P::Accepted)
             button(dock-164,yy-68,328,54,PP_WORD("手动接驳   /   节省 38% 工时","Take control   /   save 38%"),U::JackIn,Q.Follow,Amber,true,0,true);
         button(dock+44,yy+15,203,50,Q.Handheld?PP_WORD("退出跟随","Leave view"):PP_WORD("退出跟随   R","Leave view   R"),U::ResetMap,0,White);
     }
-    if(Q.StationFold&&Q.Selected>=0)button(W-316,223,284,44,N::Region(Q.Selected),U::Fold);
+    if(Q.StationFold&&Q.Selected>=0)button(W-316,223,284,44,contactName(Q.Selected),U::Fold);
     if(S.Dark||S.Starved||S.HeatStrike||S.Dispute){
         const int left7=S.Dark?7*6-S.Dark:S.HeatStrike?7*6-S.HeatStrike:S.Starved?11*6-S.Starved:5*6-S.Dispute;
         FString risk=S.Dark?PP_WORD("电池耗尽","Blackout"):S.HeatStrike?PP_WORD("舱室失温","Hypothermia"):
@@ -249,6 +266,9 @@ void Frame::map(){
     label(S.Stage==1?PP_WORD("第一章    /    最初的热量","CH 01    /    First heat"):PP_WORD("第二章    /    白风","CH 02    /    White wind"),357,D-98,14,Jade,w-58,Strong);
     FString orderName=N::Goal(next);
     if(next>=0)orderName=FString(N::Act(S.Action(next)))+TEXT("   /   ")+orderName;
+    if(Q.RelayPending())orderName=PP_WORD("派船员合闸   /   配电区","Send crew   /   Close breaker");
+    else if(P::ValidSite(goal)&&!Q.Located(goal)&&goal!=P::Switchyard)
+        orderName=FString(PP_WORD("派出镜头   /   ","Survey   /   "))+contactName(goal);
     label(orderName,357,D-66,19,White,w-117,Strong);
     end(PP_WORD("定位","Locate"),325+w,D-63,15,hover?White:Jade,77);
 }
@@ -285,11 +305,23 @@ void Frame::order(float x,float y){
     x+=19*(1-Ease(Q.ActiveAge/.206f));
     panel(x,y,407,h,key,.938f);
     x+=21;
-    label(Digits(id)+TEXT("    /    ")+N::Sector(id),x,y+20,14,key,249,Strong);
-    label(N::Region(id),x,y+47,26,Ivory,246,Title);
+    const bool lockout=id==P::Switchyard&&Q.RelayPending();
+    const bool uncharted=!Q.Located(id)&&id!=P::Switchyard;
+    FString header=Digits(id)+TEXT("    /    ");
+    const int32 age=J.MinutesSinceContact(id);
+    if(Q.Live(id))header+=PP_WORD("现场画面","LIVE OPTICS");
+    else if(uncharted)header+=PP_WORD("未核实","NO FEED");
+    else if(age<0)header+=PP_WORD("舰内蓝图","DECK PLAN");
+    else if(age<10)header+=PP_WORD("刚刚断开","JUST LOST");
+    else header+=PP_FORMAT("上次画面  %d:%02d 前","LAST  %dh %02dm AGO",age/60,age%60);
+    label(header,x,y+20,14,key,249,Strong);
+    label(contactName(id),x,y+47,26,Ivory,246,Title);
     button(x+269,y+28,43,37,TEXT("−"),U::Fold,0,Mute);
     button(x+321,y+28,43,37,TEXT("×"),U::DismissSite,0,Mute);
-    wrap(N::Plant(id),x,y+103,362,15,White,1.393f);
+    if(uncharted||lockout){surveyOrder(x,y,lockout);return;}
+    if(id==P::Switchyard&&!d.Tier)wrap(PP_WORD("发电机需要船员现场合闸。维修机可以协助搭线，无法单独恢复主机画面。",
+        "A crew member must close the breaker here. A robot can lay the wiring but cannot reconnect the camera bus."),x,y+103,362,15,White,1.393f);
+    else wrap(N::Plant(id),x,y+103,362,15,White,1.393f);
     if(id==P::Berths){
         for(int i=0;i<3;++i){
             float row=y+191+i*94;
@@ -314,17 +346,18 @@ void Frame::order(float x,float y){
         end(PP_FORMAT("%.1f / %.1f 工时     ·     %d 组","%.1f / %.1f work h     ·     %d units",d.Work,d.Need,S.JobsAt(id)),x+362,row+1,15,White,218);
         bar(x,row+31,362,4,d.Work/FMath::Max(d.Need,.1f),Amber);
     }else if(!d.Tier){
-        FString need=FString(N::Region(def.Before));
-        if(id==P::Garden)need+=TEXT(" + ")+FString(N::Region(P::Melt));
-        if(id==P::Causeway)need+=TEXT(" + ")+FString(N::Region(P::Hangar));
+        FString need=contactName(def.Before);
+        if(id==P::Garden)need+=TEXT(" + ")+contactName(P::Melt);
+        if(id==P::Causeway)need+=TEXT(" + ")+contactName(P::Hangar);
         if(id==P::Passage)need=PP_WORD("供电通道","Power link");
         if(id==P::Relay)need=PP_WORD("算力通道","Compute link");
         bool jump=hit(x+136,row-3,230,36,U::Project,def.Before);
         end(FString(PP_WORD("前置   ","Needs   "))+need,x+362,row,15,jump?White:Jade,224,Strong);
         line(x,row+34,x+362,row+34,Border);
     }else{
-        end(PP_FORMAT("积冰 %.0f%%   ·   加固 %.0fh","Ice %.0f%%   ·   insulation %.0fh",d.Wear,d.Shield),x+362,row,15,icy?Red:White,221);
-        bar(x,row+31,362,4,d.Wear*.01f,icy?Red:Blue);
+        if(Q.Live(id)||S.On(id))end(PP_FORMAT("积冰 %.0f%%   ·   加固 %.0fh","Ice %.0f%%   ·   insulation %.0fh",d.Wear,d.Shield),x+362,row,15,icy?Red:White,221);
+        else end(PP_WORD("无遥测","Telemetry lost"),x+362,row,15,Mute,221);
+        if(Q.Live(id)||S.On(id))bar(x,row+31,362,4,d.Wear*.01f,icy?Red:Blue);
     }
     row=y+235;
     for(int i=0;i<P::Units;i++){
@@ -341,10 +374,10 @@ void Frame::order(float x,float y){
     const bool flying=crew==P::Pilot&&S.AirTime>0;
     end(flying?PP_WORD("飞行中","Piloting"):!S.Running(crew)?PP_WORD("未上线","Offline"):traveling?PP_WORD("途中","En route"):N::Process(unit.Duty),x+362,row,15,unit.Duty?Amber:CrewColor(crew),99,Strong);
     if(flying){
-        label(PP_FORMAT("勘探   %s     /     %.1f h 后返航","Survey   %s     /     Return in %.1f h",N::Region(S.FlyTo),S.AirTime/6.f),x,row+32,15,Jade,364);
+        label(PP_FORMAT("勘探   %s     /     %.1f h 后返航","Survey   %s     /     Return in %.1f h",*contactName(S.FlyTo),S.AirTime/6.f),x,row+32,15,Jade,364);
         button(x,row+66,363,51,Q.FlightCamera?PP_WORD("退出机载画面","Leave drone camera"):PP_WORD("跟随无人机","Follow drone"),U::FlightCam,0,Jade);
     }else if(unit.Duty){
-        FString title=FString(N::Region(unit.Target));
+        FString title=contactName(unit.Target);
         if(unit.Duty==P::Return||traveling)title+=TEXT("    ")+F((unit.Duty==P::Return?unit.Home:unit.Out)/6.f)+TEXT(" h");
         label(title,x,row+32,15,Mute,352);
         bool control=crew>=P::Rook&&S.RemoteReady(crew)==P::Accepted;
@@ -376,7 +409,7 @@ void Frame::order(float x,float y){
         button(x+187,row,176,43,FString(N::Node(i))+PP_WORD("接线"," link"),U::EnterCore,i,Lilac,true);
     if(S.A[P::Pilot].Awake){
         auto t=FMath::Max(0,S.NextFlight-S.Clock);
-        if(S.AirTime>0)label(PP_FORMAT("无人机已出发    /    %s","In flight    /    %s",N::Region(S.FlyTo)),x,y+573,15,Jade,361);
+        if(S.AirTime>0)label(PP_FORMAT("无人机已出发    /    %s","In flight    /    %s",*contactName(S.FlyTo)),x,y+573,15,Jade,361);
         else button(x,y+559,363,48,t?PP_FORMAT("无人机回充   %.1f h","Drone charging    %.1f h",t/6.f):
             PP_WORD("派驾驶员勘探   −6 kWh","Survey by drone   −6 kWh"),U::Drone,0,Amber);
     }else label(PP_WORD("复苏驾驶员可执行无人机勘探","Revive the pilot for drone surveys"),x,y+573,15,Mute,361);
@@ -406,16 +439,21 @@ void Frame::districts(){
             rect(xx,row,540,48,A(hot?Jade:White,hot?.19f:.033f));
             if(i==S.Goal())rect(xx,row,3,48,Amber);
             label(Digits(i),xx+15,row+14,14,tone,33,Mono);
-            label(N::Region(i),xx+59,row+10,16.5f,White,142,Strong);
+            label(contactName(i),xx+59,row+10,16.5f,White,142,Strong);
+            if(!Q.Located(i)&&i!=P::Switchyard){
+                label(PP_WORD("待勘察","No feed"),xx+218,row+11,15,Mute,176);
+                end(TEXT("—"),xx+519,row+11,16,Mute,109);
+                continue;
+            }
             FString status;
             if(busy){
                 status=FString(S.JobsAt(i)?N::Process(d.Job):PP_WORD("已暂停","Unstaffed"))+TEXT("  ")+Int(int(100.f*d.Work/FMath::Max(d.Need,.02f)))+TEXT("%");
                 bar(xx+219,row+40,122,2,d.Work/d.Need,tone);
             }else if(here)status=d.Offline?PP_WORD("已断电","Off"):d.Tier==1?PP_WORD("在线  I","Online  I"):PP_WORD("在线  II","Online  II");
             else if(d.Tier)status=PP_WORD("冻结","Frozen");
-            else status=FString(PP_WORD("需  ","Needs  "))+N::Region(P::Map[i].Before);
+            else status=FString(PP_WORD("需  ","Needs  "))+contactName(P::Map[i].Before);
             label(status,xx+218,row+11,15,tone,176);
-            end(d.Tier?Int(int(d.Wear))+TEXT("%"):busy?PP_WORD("已配料","Paid"):Int(P::Map[i].Credit),xx+519,row+11,16,White,109,Strong);
+            end(d.Tier?((Q.Live(i)||S.On(i))?Int(int(d.Wear))+TEXT("%"):FString(TEXT("—"))):busy?PP_WORD("已配料","Paid"):Int(P::Map[i].Credit),xx+519,row+11,16,White,109,Strong);
         }
     }
     label(PP_WORD("合金为首次开工成本。建成后显示积冰，达到 100% 会停机。","Alloy is the first construction cost. Completed districts show icing. At 100% they shut down."),x,y+682,15,Mute,1082);

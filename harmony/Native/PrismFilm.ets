@@ -9,12 +9,12 @@ export function prismSource(clip: number): Resource {
   return $rawfile('uefiles/PastPerihelion/Content/Movies/Vigil.mp4');
 }
 export function prismLine(clip: number, time: number, english: boolean): string {
-  if (clip === 1 && time >= 1.500 && time < 7.120) { return english ? "Earth geostationary orbit. Kepler Yard." : "地球同步轨道，开普勒船坞。"; }
-  if (clip === 1 && time >= 44.300 && time < 49.250) { return english ? "Port propellant line mated. Secure the collar and check the seal." : "左舷工质主管对接。锁紧，检查密封。"; }
-  if (clip === 1 && time >= 68.140 && time < 71.840) { return english ? "Thruster three. Seam closed." : "第三号推进器，焊缝合拢。"; }
-  if (clip === 1 && time >= 72.510 && time < 77.720) { return english ? "The yard connects main power. Clocks agree. Testing each sector." : "船坞接通主电源。时钟同步，开始逐区自检。"; }
-  if (clip === 1 && time >= 78.650 && time < 84.490) { return english ? "Six control links online. Primary clock synchronized." : "六条控制链路接通，主控时钟同步。"; }
-  if (clip === 1 && time >= 85.220 && time < 89.730) { return english ? "Primary has control. Attitude stable in geostationary orbit." : "主控接管。地球同步轨道，姿态稳定。"; }
+  if (clip === 1 && time >= 0.960 && time < 3.500) { return english ? "Earth geostationary orbit. Kepler Yard." : "地球同步轨道，开普勒船坞。"; }
+  if (clip === 1 && time >= 18.650 && time < 21.550) { return english ? "Port propellant line mated. Secure the collar and check the seal." : "左舷工质主管对接。锁紧，检查密封。"; }
+  if (clip === 1 && time >= 36.140 && time < 39.840) { return english ? "Thruster three. Seam closed." : "第三号推进器，焊缝合拢。"; }
+  if (clip === 1 && time >= 40.510 && time < 45.720) { return english ? "The yard connects main power. Clocks agree. Testing each sector." : "船坞接通主电源。时钟同步，开始逐区自检。"; }
+  if (clip === 1 && time >= 46.650 && time < 52.490) { return english ? "Six control links online. Primary clock synchronized." : "六条控制链路接通，主控时钟同步。"; }
+  if (clip === 1 && time >= 53.220 && time < 57.730) { return english ? "Primary has control. Attitude stable in geostationary orbit." : "主控接管。地球同步轨道，姿态稳定。"; }
   if (clip === 2 && time >= 0.730 && time < 5.910) { return english ? "All six engines have fired. The yard lets us go." : "六台发动机依次点火。船坞解除牵引。"; }
   if (clip === 2 && time >= 10.920 && time < 16.975) { return english ? "Only the little floor scrubber is still on duty in the passage." : "走廊里，只剩四号清洁车还在值班。"; }
   if (clip === 2 && time >= 17.283 && time < 23.326) { return english ? "K-04 requests entry. Pressure equal on both sides. Door released." : "四号申请通行。两侧气压一致，准许进入。"; }

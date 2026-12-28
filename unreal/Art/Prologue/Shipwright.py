@@ -18,59 +18,52 @@ def install(name,offset,begin,end,kind,parent=None,tag=None):
     q['Stage']=kind;q['Move in']=begin;q['Seated']=end
     q['Travel (m)']=list(offset)
     if tag:mounts10[tag]=q
-    if any(offset):
-        for j in range(31):
-            t=j/30.
-            # A take-up, constant haul and a slow seating stroke. The camera
-            # always moves at a uniform speed between editorial cuts.
-            def speed(v):
-                if v<.13:return v*v/(2*.13*.87)
-                if v<.87:return (v-.065)/.87
-                return 1-(1-v)**2/(2*.13*.87)
-            pos(q,V(offset)*(1.-speed(t)),1+60*(begin+(end-begin)*t))
+    if any(offset):stroke11(q,offset,begin,end)
     mechanisms.append(q)
     return q
+
+load('SlipFit')
 
 def build_carriers10():
     cradle=install('00 / thrust frame',(0.,0.,0.),0.,0.,'Keel',tag='frame')
     drivebins=[[] for _ in range(6)]
     for name,side,index,(xyz,slots) in section_skin(launch_skin(root,bpy,drivebins)):
         if side:
-            stop=(55.68 if side>0 else 60.82)+.284*max(0,index-2)
-            if index==0:
-                # The tail-end adapter halves are placed on the keel first.
-                stop=7.19-(.41 if side>0 else 0.)
-                delta=side*65.13
-                start=1.86
-            else:
-                delta=side*(60. if side>0 else 209.)
-                start=stop-5.7
+            xyz,slots=machine11((xyz,slots),index,side)
+            # The aft mask is fixed and bored out. The rest seats from the
+            # centre outwards with no lateral travel across a drive bell.
+            rank=abs(5-index)
+            stop=29.912+rank*.168+(.258 if side<0 else 0.)
+            start=stop-2.224
+            delta=side*(43.2 if side>0 else 57.4)
+            if not index:delta=0.;start=stop=0.
             parent=install(('Port' if side<0 else 'Starboard')+' / shell %02d'%(index+1),(0,delta,0),start,stop,'Skin')
+            parent['Flight plate']=index
             shell9[side,index]=parent
         else:parent=cradle
         obj=mesh(name,xyz.reshape(-1,3),np.arange(xyz.size//3).reshape(-1,3),F,slots,parent)
         obj['System']='SKIN' if side else 'KEEL'
     for j,parts in enumerate(drivebins):
-        stop=(10.16,11.38,13.43,12.89,14.41,13.91)[j]
+        stop=(7.19,8.153,6.119,7.839,8.837,8.427)[j]
         unit=drive10.MAIN[j]
-        q=install(unit['id']+' / drive bell',(-77.4-4.44*j,0,0),stop-5.831,stop,'Drive',tag=unit['id'])
+        q=install(unit['id']+' / drive bell',(-53.71 if j==2 else -26.1-2.44*j,0,0),max(3.6,stop-3.811),stop,'Drive',tag=unit['id'])
         xyz,slots=combine(parts)
         body=mesh('Magnetic engine / '+unit['id'],xyz.reshape(-1,3),np.arange(xyz.size//3).reshape(-1,3),F,slots,q)
         body['System']='MAIN';body['Socket']=unit['id'];body['Outlet']=list(unit['exit'])
         body['Capacity MN']=unit['force']/1.e6
     for side in (-1,1):
         suffix='P' if side<0 else 'S'
-        dt=.82 if side>0 else 0.
-        for key,stage,stop in [('RX','Plant',20.793),('HX','Plant',23.097),('T1','Storage',27.14),
-                               ('T2','Storage',28.93),('aux','Plant',16.57),('ENV','Ecology',31.48),('GROW','Ecology',47.32)]:
+        dt=.116 if side>0 else 0.
+        # The reactor, heat exchanger and auxiliary plant share a single skid.
+        # No suspended pump has to pass through the cooler above it.
+        for key,stage,stop in [('RX','Plant',17.869),('HX','Plant',17.869),('T1','Storage',17.869),
+                               ('T2','Storage',18.399),('aux','Plant',17.869),('ENV','Ecology',18.153),('GROW','Ecology',17.991)]:
             code=key+'-'+suffix
-            # All six work trains lower from overhead. The reactor and the
-            # storage columns are outside the pressure drums' vertical path.
-            delta=(0.,0.,69.7 if key!='aux' else 65.)
-            install(code+' / supply',delta,stop-5.9-dt,stop-dt,stage,tag=code)
+            delta=(0.,0.,27.62)
+            install(code+' / supply',delta,15.6+max(0.,stop-18.),stop-dt,stage,tag=code)
         for lane in range(3):
-            stop=67.19-.486*lane-dt
-            unit=install('Radiator '+suffix+str(lane+1),(0.,side*20.61,5.1),stop-3.861,stop,'Thermal',
+            stop=33.17-.267*lane-dt
+            unit=install('Radiator '+suffix+str(lane+1),(0.,side*12.05,0.),31.21+lane*.047,stop,'Thermal',
                          shell9[side,1],f'wing-{suffix}{lane}')
             for k in range(8):
                 leaf=leaf_model(unit,F)
@@ -80,21 +73,21 @@ def build_carriers10():
                 leaf.name=f'{suffix}{lane+1} / panel {k+1:02}'
                 leaf['System']='FIN'
     for k,(i,j,name,_) in enumerate(BLOCKS):
-        stop=(30.38,33.55,34.91,36.25,38.031,37.43,40.29,42.24,44.18)[k]
-        q=install(name+' / pressure cell',(0,0,63.+(k%3)*3.72),stop-7.172,stop,'Cell',tag=name)
+        q=install(name+' / pressure cell',(0,0,0),0.,0.,'Cell',tag=name)
+        q['Limits']=(STATIONS[i],STATIONS[j])
         q['Centreline']=(STATIONS[i]+STATIONS[j])*.5
-    install('Flight services / transverse stays',(0,0,52.),42.98,48.05,'Rest',tag='tight')
-    install('Emergency lock / seal',(0,-69.,0),43.61,48.42,'Rest',tag='LOCK')
-    install('Recovery dock / stroke',(0,-78.,0),43.93,49.482,'Rest',tag='BAY')
+        press11(q,k)
+    # The fixed inner ducts, stays and the RCS foundations are installed
+    # between lifts. Carrying these on the jackets would rake the apparatus.
+    for tag,name in [('tight','Flight services'),('LOCK','Emergency lock'),('BAY','Recovery dock')]:
+        install(name+' / bolt up',(0,0,0),21.6,21.6,'Rest',tag=tag)
     for record in drive10.PORTS:
         k=record['id'];side=sign(k[-1]);index=9 if k[0]=='F' else 1
-        # Internal distribution lines seat on their own sides. The two vertical
-        # groups ride with the plates rather than crossing occupied decks.
         mount=shell9[side,index]
-        stageshift=V(record['axis'])*9.71
-        stop=mount['Seated']+.98
-        q=install('Vernier / '+k,stageshift,stop-1.78,stop,'RCS',mount,'pod-'+k)
-        mounts10['line-'+k]=mount
+        stageshift=V(record['axis'])*6.14
+        stop=32.401+(.143 if side<0 else 0.)
+        q=install('Vernier / '+k,stageshift,31.221,stop,'RCS',mount,'pod-'+k)
+        mounts10['line-'+k]=mounts10['tight']
         pod10(q,F,record,True)['System']='POD'
     print('CARRIERS',len(mechanisms),flush=True)
 build_carriers10()
@@ -112,7 +105,9 @@ shop.girders();shop.plant();shop.services();shop.seals(deck_roots)
 pressure10(shop);finish10(shop)
 load("Hardpoints");load("SpineSockets")
 print('MACHINERY READY',len(shop.objects),'OBJECTS',len(s.objects),flush=True)
+reservation11()
 load('Crane')
+load('ArcYard')
 # Drawing and corridor relays get real illumination rather than composited
 # on-screen graphics. Aiming lights follow the work at full scale.
 def work_lights10():
@@ -127,16 +122,18 @@ work_lights10()
 # A module is rigged off-stage before its lift. No mass floats in the hero
 # path. In the master file these pieces are always available in the outliner.
 shots10=[
- (0,7.8,'01  Keel',(80,-152,47),(-36,-139,32),(-53,0,-12),(-146,0,-9),33,34,-5,-2),
- (7.8,15.,'02  Engine bells',(-374,-164,65),(-316,-127,43),(-220,0,1),(-224,-17,4),31,34,-3,1),
- (15.,23.8,'03  Conversion',(-199,-103,65),(-107,-94,10),(-156,-32,59),(-139,-28,-3),31,36,5,1),
- (23.8,31.5,'04  Propellant',(-148,-106,29),(-36,-105,21),(-90,-25,23),(-41,-25,1),38,41,3,-2),
- (31.5,38.25,'05  Pressure drums',(122,-137,58),(43,-109,48),(21,0,22),(-16,0,3),35,37,-4,-2),
- (38.25,43.8,'06  07-08-X',(25.32,-.327,1.787),(29.76,-.053,1.713),(33.14,-.073,1.784),(36.52,.124,1.831),29,26,0,0),
- (43.8,49.4,'07  Services',(-96.402,-37.12,-11.23),(-87.921,-35.11,-12.181),(-91.731,-28.,-13.64),(-91.267,-28.,-13.682),44,39,-4,1),
- (49.4,55.3,'08  Cutaway',(361,-163,112),(223,-178,76),(54,0,0),(-68,0,0),28,29,5,1),
- (55.3,62.1,'09  Jacket',(115,-654,149),(-143,-589,124),(15,-43,0),(-37,0,1),39,37,1,-3),
- (62.1,68.001,'10  Acceptance',(-468,-629,248),(-573,-569,201),(-37,0,6),(-38,0,6),44,44,-5,-2)]
+ (0,3.6,'01  Rail weld',(-69,-35,-7),(-103,-55,1),(-81,-16,-15),(-114,-13,-13),34,31,-6,-2),
+ (3.6,6.6,'02  Bearing race',(-300,-124,38),(-266,-91,24),(-246,-47,12),(-228,-56,12),35,42,3,0),
+ (6.6,9.6,'03  Six thrusters',(-348,-177,81),(-361,-131,57),(-232,-9,2),(-242,-7,0),32,33,-5,-1),
+ (9.6,12.6,'04  Pressure train',(214,-170,81),(119,-144,59),(21,2,18),(-23,0,-1),29,33,-4,0),
+ (12.6,15.6,'05  Paired collars',(62,-46,23),(42,-38,14),(33,-16,9),(32,-19,7.53),35,42,-2,0),
+ (15.6,18.6,'06  Power and remass',(-179,-98,46),(-88,-95,16),(-135,-32,21),(-64,-28,0),31,32,2,0),
+ (18.6,21.6,'07  CP-171',(-96.402,-37.12,-11.23),(-87.921,-35.11,-12.181),(-91.731,-28.,-13.64),(-91.267,-28.,-13.682),44,39,-4,1),
+ (21.6,24.6,'08  First passage',(25.32,-.327,1.787),(29.76,-.053,1.713),(33.14,-.073,1.784),(36.52,.124,1.831),29,26,0,0),
+ (24.6,27.6,'09  Open ship',(308,-186,106),(167,-181,79),(45,0,0),(-86,0,1),27,31,5,1),
+ (27.6,31.2,'10  Cladding',(85,-477,164),(-104,-474,128),(23,-12,0),(-28,-1,3),34,35,1,-3),
+ (31.2,33.6,'11  Radiator shoes',(-80,-182,101),(-164,-218,107),(-117,-49,28),(-179,-59,26),32,30,-3,-1),
+ (33.6,36.001,'12  Hand-over',(-512,-614,229),(-588,-537,168),(-39,0,4),(-40,0,5),44,44,-5,-2)]
 def gallery_eye(v):
     t=v*(N-1)/60.
     for a,b,name,p,q,c,d,m,n,l,r in shots10:

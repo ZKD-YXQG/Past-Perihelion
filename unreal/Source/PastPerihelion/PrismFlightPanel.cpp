@@ -104,11 +104,11 @@ void Frame::orbit(){
             mid(FString::Printf(TEXT("%+.1f°/s"),rate),cx,y+191,17,Ivory,120,Strong);
             mid(Flow(view?J.Pitch:J.Yaw)+TEXT("°"),cx,y+217,14,plume,115,Book);
         }
-        bar(x+17,y+250,254,5,J.Throttle,hue,true);
+        bar(x+17,y+250,254,5,J.Throttle*J.AvailableThrust(),hue,true);
         label(PP_WORD("主机推力","Main thrust"),x+18,y+267,15,Mute,154);
-        end(Int(int(J.Throttle*100))+TEXT("%"),x+269,y+264,17,hue,90,Strong);
-        button(x,y-59,189,43,Q.PilotPlan?PP_WORD("V    舰艉视角","V    Chase view"):
-            PP_WORD("V    俯视舰体","V    Plan view"),U::PilotCamera,0,Gold);
+        end(Int(int(J.Throttle*J.AvailableThrust()*100))+TEXT("%"),x+269,y+264,17,hue,90,Strong);
+        button(x,y-59,189,43,Q.PilotPlan?PP_WORD("V    舰背光学镜","V    Dorsal lens"):
+            PP_WORD("V    测距重建","V    Hull scan"),U::PilotCamera,0,Gold);
         float xx=W-302;
         button(xx-143,D-197,131,50,PP_WORD("点火","Burn"),U::ManualBurn,0,J.Inside()?Green:hue,J.Inside());
         button(xx+73,D-256,65,50,Q.Handheld?TEXT("↑"):TEXT("W"),U::NavPad,0,hue,false,0,false,1);
@@ -180,7 +180,8 @@ void Frame::orbit(){
 }
 void Frame::descent(){
     fade(0,0,W*.668f,D,A(Black,.936f),true);
-    corner();
+    firstLight();
+    logo(78,46,23,Jade);
     float x=93,y=Y-233;
     label(TEXT("WATCHDOG   /   GROUND CONTACT"),x,y,16,Jade,586,Mono,0,true);
     label(PP_WORD("触地自检","Impact diagnostics"),x-4,y+38,46,Ivory,787,Title,0,true);
@@ -199,7 +200,7 @@ void Frame::descent(){
         end(value[i],x+486,by-2,21,A(i==3?Green:i?Red:Amber,a),242,Strong,true);
         bar(x,by+39,486,1.62f,a,A(Mute,.66f));
     }
-    if(Tm>4.31f){
+    if(Tm>6.81f){
         button(x,y+441,359,58,PP_WORD("接入复苏控制","Access revival controls"),U::Boot,0,Jade,true,0,true);
     }else button(x,y+441,161,44,PP_WORD("快进自检","Skip scan"),U::FastForward,0,White);
 }
@@ -220,7 +221,7 @@ void Frame::space(){
     panel(x,y,302,281,tone,.892f);
     label(TEXT("GATE   /   ")+Digits(gate+1),x+18,y+21,14,tone,242,Mono);
     label(N::Node(gate),x+18,y+53,26,Ivory,257,Title);
-    label(N::Region(P::Link[gate]),x+18,y+108,17,White,266);
+    label(contactName(P::Link[gate]),x+18,y+108,17,White,266);
     label(done?PP_WORD("连接稳定","Stable"):ready?PP_FORMAT("接线消耗   %d kWh","Reconnect   %d kWh",P::GateCost[gate]):N::Denied(S.LinkReady(gate)),x+18,y+145,15,tone,265);
     if(done)button(x+18,y+203,266,53,PP_WORD("查看机房","View servers"),U::PickPage,U::Machine,Lilac,true);
     else if(Q.AtGate()&&ready)button(x+18,y+203,266,53,PP_WORD("开始接线","Patch link"),U::PickPage,U::Router,Jade,true,0,true);

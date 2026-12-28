@@ -159,7 +159,7 @@ void APrismPawn::BuildFlight(){
             leaf->SetRelativeLocationAndRotation(KeplerWing::Root()+KeplerWing::FromRoot(i,j),KeplerWing::Roll(i));
         }
     }
-    JetMat=Mat7(TEXT("Aurora"),FLinearColor(.034f,.391f,1.));
+
     TrimPods=Ship->MountModel(Vessel,TEXT("SiteRCS"));
     // A nozzle and its light share a ship-local centre and the exhaust
     // normal used by the force solver. No camera-facing offsets.
@@ -189,7 +189,11 @@ void APrismPawn::BuildFlight(){
             ribbon->SetVisibility(false);
         }
     };
-    for(const auto& nozzle:PP7::Prop::Main)flame(nozzle,JetMat,true);
+    for(const auto& nozzle:PP7::Prop::Main){
+        auto* plume=Mat7(TEXT("Aurora"),FLinearColor(.034f,.391f,1.));
+        EngineJets.Add(plume);flame(nozzle,plume,true);
+    }
+    JetMat=EngineJets[0];
     for(const auto& nozzle:PP7::Prop::Trim){
         auto* colour=Mat7(TEXT("Aurora"),FLinearColor(.162f,.656f,1.f));
         TrimFlame.Add(colour);flame(nozzle,colour,false);
@@ -200,11 +204,21 @@ void APrismPawn::BuildFlight(){
     Backlight=Lamp7(Vessel,{-26800,0,0},{.19f,.68f,1.f},0.f,8700);
     // Each body has its own approach vector. There is no scrolling shell of painted stars.
     FRandomStream rng(762);
-    for(int32 i=0;i<16;++i){
+    auto* stone=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/FirstLight/M_Basalt.M_Basalt"));
+    for(int32 i=0;i<(Handheld?22:34);++i){
         AActor* rock=Group({},OrbitArt);
-        Ship->MountModel(rock,TEXT("Bolide"));Stones.Add(rock);
+        auto* boulder=Ship->MountModel(rock,TEXT("Bolide"));
+        if(stone&&boulder){
+            auto* rockSkin=UMaterialInstanceDynamic::Create(stone,rock);
+            rockSkin->SetScalarParameterValue(TEXT("Rough"),.891f);
+            rockSkin->SetScalarParameterValue(TEXT("Metal"),.073f);
+            rockSkin->SetVectorParameterValue(TEXT("Color"),FLinearColor(.532f,.508f,.457f));
+            boulder->SetMaterial(0,rockSkin);
+        }
+        Stones.Add(rock);
         rock->SetActorScale3D(FVector(rng.FRandRange(.274f,1.39f)));
     }
+    SetUpImpacts();
 }
 void APrismPawn::FlightTick(float dt){
     if(!OrbitArt)return;
@@ -231,12 +245,17 @@ void APrismPawn::FlightTick(float dt){
         UE_LOG(LogTemp,Display,TEXT("KEPLER_DRIVE open=%d leaves=%d"),DriveCondition,dead?0:CoolingLeaves.Num());
     }
     const float accel=J.IsFlight()&&!J.Attempt?J.Throttle:0.f;
-    JetMat->SetScalarParameterValue(TEXT("Gain"),accel*4.31f*(.972f+.027f*FMath::Sin(PhaseAge*27.4f)));
-    Backlight->SetIntensity(4.29e6f*accel);
-    Backlight->SetVisibility(accel>.006f);
-    for(int32 i=0;i<Jets.Num();++i){
-        Jets[i]->SetVisibility(accel>.006f);
-        Jets[i]->SetRelativeScale3D({.037+accel*(.96+.048*FMath::Sin(f*7.7+i/4)),1.,1.});
+    const float available=J.AvailableThrust();
+    Backlight->SetIntensity(4.29e6f*accel*available);
+    Backlight->SetVisibility(accel*available>.006f);
+    for(int32 i=0;i<EngineJets.Num();++i){
+        const float burn=J.Engine(i)*accel;
+        const float flicker=.976f+.024f*FMath::Sin(PhaseAge*27.4f+i*2.37f);
+        EngineJets[i]->SetScalarParameterValue(TEXT("Gain"),burn*4.31f*flicker);
+        for(int k=i*4;k<i*4+4;++k){
+            Jets[k]->SetVisibility(burn>.006f);
+            Jets[k]->SetRelativeScale3D({.037+burn*(.96+.048*FMath::Sin(f*7.7+i)),1.,1.});
+        }
     }
     for(int32 i=0;i<PP7::Prop::Count;++i){
         const float duty=J.IsFlight()&&!J.Attempt?J.Rigid.Valve[i]:0.f;
@@ -250,14 +269,6 @@ void APrismPawn::FlightTick(float dt){
             if(lit)mesh->SetRelativeScale3D({.041+length*(.971+.025*FMath::Sin(f*16.4+i)),.75+.25*length,.75+.25*length});
         }
     }
-    for(int32 i=0;i<Stones.Num();++i){
-        auto* rock=Stones[i].Get();rock->SetActorHiddenInGame(!after||dead);
-        if(!after||dead)continue;
-        const double x=121000.-FMath::Fmod(6117.*f+12417.*i,169000.);
-        const double y=(i%2?-1.:1.)*(10800.+FMath::Fmod(i*7717.,31500.))+.113*x;
-        rock->SetActorRelativeLocation({x,y,FMath::Sin(i*1.27)*25050.});
-        rock->SetActorRelativeRotation(FRotator(f*5.+i*47.,i*43.,-f*3.7));
-    }
     // Track a freely translating centre of mass. Rebase distant travel
     // into the moving orbital frame rather than clamping the ship's motion.
     const FVector pivot(100.*PP7::Prop::Cog,0.,0.);
@@ -268,26 +279,8 @@ void APrismPawn::FlightTick(float dt){
     // The unpowered hulk inherits the damaged roll from the last shot.
     const FQuat pose=FRotator(J.Pitch,J.Yaw,dead?-.431f*f:J.Bank).Quaternion();
     Vessel->SetActorLocationAndRotation(centre-pose.RotateVector(pivot),pose);
-    if(J.IsFlight()){
-        const float toward=PilotPlan?1.f:0.f;
-        if(!Page)PilotElevation+=(toward-PilotElevation)*(1.f-FMath::Exp(-3.88f*dt));
-        // At 71 degrees the high aft leaves hide most of the yaw exhaust.
-        // This oblique view leaves both plume axes visible through a turn.
-        const double elevation=.426+PilotElevation*.545;
-        const double range=89800.+32500.*PilotElevation+980.*accel;
-        const FVector target=centre+FVector(-5500.+4200.*PilotElevation,0.,-1200.*(1.-PilotElevation));
-        const FVector eye=centre+FVector(-range*FMath::Cos(elevation),0.,range*FMath::Sin(elevation));
-        Look(eye,target,54.f+2.2f*accel);
-    }else if(checklist){
-        const double a=-2.146+.194*FMath::Sin(f*.129);
-        Look(centre+FVector(FMath::Cos(a)*69900,FMath::Sin(a)*69900,21900+2480*FMath::Sin(.197*f)),
-             centre+FVector(8200,-6840,1610),65.4f,-7.8f);
-    }else{
-        // Show the impact drift without any live jets.
-        const double a=dead?-1.928:-2.231-.214*FMath::Sin(.071*f);
-        Look(centre+FVector(FMath::Cos(a)*89600,FMath::Sin(a)*89600,18900.+(dead?0.:530.*FMath::Sin(f*.241))),
-            centre+FVector(12000,-7900,-1200),64.1f,dead?7.61f:-5.2f);
-    }
+    TrackImpacts(centre,pose);
+    ViewFromSensors(dt,centre,pose);
 }
 
 

@@ -50,7 +50,7 @@ def verify(zipfile,names,uhd):
 def portable_notes(z,names):
     # The source repository also has a README. A portable player should
     # land in the playtest guide and be able to read all local attributions.
-    docs=('README.md','ART.md','Orbit.md','RELEASE-008.md','STORY.md',
+    docs=('README.md','ART.md','Orbit.md','RELEASE-009.md','STORY.md',
           'Audio/README.md','LICENSES/README.md')
     checked=0
     for page in docs:
@@ -69,7 +69,7 @@ def portable_notes(z,names):
 def windows(z,names,uhd):
     portable_notes(z,names)
     for key in ('PastPerihelion.exe','试玩说明.txt','Controls.en.txt','NOTICE.txt','ART.md','Orbit.md',
-                'RELEASE-008.md','STORY.md','LICENSES/MIT.txt','LICENSES/OFL.txt'):
+                'RELEASE-009.md','STORY.md','LICENSES/MIT.txt','LICENSES/OFL.txt'):
         require(key in names and z.getinfo(key).file_size>200,key)
     require(z.read('NOTICE.txt')==(root/'NOTICE.txt').read_bytes(), 'Stale attribution')
     require(len([k for k in names if k.startswith('LICENSES/kenney-')])==3,'Archive sound licenses')

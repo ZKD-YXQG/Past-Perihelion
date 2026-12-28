@@ -53,12 +53,16 @@ def check():
     require(DATA["schema"] == 1 and editions[-1]["stage"] in ("published", "local", "prerelease"), "Registry version")
     require(any(r["stage"] == "published" for r in editions), "Missing published baseline")
     require(editions[-1]["stage"] != "local" or editions[-1]["tag"] is None, "Local builds have no public tag")
-    required={"windows","android","harmony","hd","zh","en","suite","portable","source"}
-    extras=set(FILES)-required
-    require(required.issubset(FILES) and extras in ({"shipyard","viewer"},{"upgrade","master"}), "Unexpected delivery set")
+    common={"windows","hd","zh","en","source"}
+    if editions[-1]["stage"]=="local":
+        require(set(FILES)==common|{"shipyard","viewer","demo"}, "Unexpected local preview set")
+    else:
+        required=common|{"android","harmony","suite","portable"}
+        extras=set(FILES)-required
+        require(required.issubset(FILES) and extras in ({"shipyard","viewer"},{"upgrade","master"}), "Unexpected delivery set")
     public = [*FILES.values(), DATA["checksum"]]
     require(len({n.casefold() for n in public}) == len(public), "Duplicate asset name")
-    require(FILES["harmony"].endswith("-unsigned.hap"), "Only unsigned HAPs are public")
+    if "harmony" in FILES:require(FILES["harmony"].endswith("-unsigned.hap"), "Only unsigned HAPs are public")
     for name in public:
         require(re.fullmatch(r'[A-Za-z0-9_.-]+', name) and not name.startswith('.'), "Asset name")
         if not name.startswith("Prism-Suite."):

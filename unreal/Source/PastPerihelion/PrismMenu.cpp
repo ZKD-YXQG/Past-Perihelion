@@ -133,7 +133,7 @@ void Frame::menu(){
     end(En?TEXT("EARTH    /    KEPLER YARD"):TEXT("地球同步轨道     /     开普勒船坞"),W-74,D-77,18,Ivory,361,Book);
     line(x-7,D-51,W-71,D-51,A(Gold,.36f));
     diamond(X,D-51,4.5f,A(Gold,.77f));
-    label(TEXT("PP  /  0.0.8   +   SYSTEMS HD"),x-4,D-38,13,A(White,.72f),322,Mono);
+    label(TEXT("PP  /  0.0.9   +   ECHO HD"),x-4,D-38,13,A(White,.72f),322,Mono);
     end(PP_WORD("公开测试版","Public test"),W-72,D-41,14,Mute,411);
 }
 void Frame::loading(int reel)const{
@@ -328,7 +328,7 @@ void Frame::files(){
     bool save=Q.Page==U::Save;
     float x=X-408,y=Y-311+21*(1-In);
     panel(x,y,816,622);x+=38;
-    heading(x,y+26,740,save?PP_WORD("写入记录","Save voyage"):PP_WORD("读取记录","Load voyage"),TEXT("KEPLER    /    008"));
+    heading(x,y+26,740,save?PP_WORD("写入记录","Save voyage"):PP_WORD("读取记录","Load voyage"),TEXT("ECHO    /    009"));
     for(int i=0;i<4;++i){
         float row=y+131+105.f*i;
         rect(x,row,740,92,A(White,.047f));

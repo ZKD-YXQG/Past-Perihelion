@@ -1,4 +1,8 @@
-# 开普勒船坞 · Kepler Yard    /    0.0.8
+# 回声 · Echo    /    0.0.9
+
+**0.0.9**　机动时 V 在舰背摄像头与短程测距图之间切换。遭到撞击后，各推进通道的剩余推力参与合力和力矩计算。应急画面会明显衰减，操作和剩余推力读数保留在独立界面上。
+
+In flight, V switches between the dorsal camera and a short-range reconstruction. After a strike, individual drive output affects both force and torque. Emergency sensor imagery deteriorates while the controls and thrust readouts remain on an independent display.
 
 [本版声音制作 / Current sound production](Audio/README.md) · [片头和交接 / Film and handoffs](Art/Prologue/README.md)
 

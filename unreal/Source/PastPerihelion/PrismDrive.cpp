@@ -130,7 +130,7 @@ void Frame::rig(){
     C hue=ready?Green:Amber;
     fade(0,0,W,152,A(Black,.78f));
     label(PP_WORD("检修机直连","Remote link"),43,24,21,White,361,Strong);
-    label(FString(N::Name(Q.Remote))+TEXT("   /   ")+N::Region(S.A[Q.Remote].Target),43,65,16,Jade,516,Strong);
+    label(FString(N::Name(Q.Remote))+TEXT("   /   ")+contactName(S.A[Q.Remote].Target),43,65,16,Jade,516,Strong);
     button(W-239,31,198,49,Q.Handheld?PP_WORD("退出接管","Release"):PP_WORD("退出接管    E","Release    E"),U::JackOut,0,White);
     mid(PP_WORD("调度暂停    /    接驳消耗 2 kWh","Time held    /    Coupling costs 2 kWh"),X,46,16,White,482,Strong,true);
     auto p=H.Project(Q.Pad+FVector(0.,0.,106.));

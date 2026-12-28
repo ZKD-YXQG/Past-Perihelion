@@ -7,11 +7,11 @@ s.unit_settings.system='METRIC'
 s.render.filepath='//Frames/assembly/####'
 s.render.fps=60
 s.frame_start=1;s.frame_end=N
-assert N==4080
+assert N==2160
 s.render.use_motion_blur=False
-s.frame_set(3001)
+s.frame_set(1513)
 s['Length convention']='Metres. Stern to bow +X  /  Port -Y  /  Deck 07 at Z=0.'
-s['Inspection']='3001 open, 4080 closed. Layers 02 hull removed, 03 services, 04 accommodation. Decks 05 to 10.'
+s['Inspection']='1513 open, 2160 closed. Layers 02 hull removed, 03 services, 04 accommodation. Decks 05 to 10.'
 s['Registry']='Decks.json / Services.json / Propulsion.json. Socket and Address are physical node IDs.'
 # All meshes remain in their original transforms. Organise by assembly stage,
 # including the radiators which ride on the aft outer shell carriers.
@@ -85,7 +85,7 @@ for screen9 in bpy.data.screens:
             rv9.view_perspective='ORTHO';rv9.view_distance=325.
             rv9.view_location=(0.,0.,0.)
             rv9.view_rotation=orient((27,-101,36),(0,0,0))
-s.timeline_markers.new('Inspection   /   open',frame=3001)
+s.timeline_markers.new('Inspection   /   open',frame=1513)
 s.timeline_markers.new('Inspection   /   closed',frame=N)
 bpy.data.orphans_purge(do_recursive=True)
 for im9 in bpy.data.images:
@@ -103,13 +103,19 @@ YARD10.save(out9/'Services.json')
 for data9 in ('Services.json','Propulsion.json'):
     bpy.data.texts.new(data9).write((out9/data9).read_text(encoding='utf8'))
 bpy.data.texts.new('Read me • 使用指南').write(
-    'ASTERIA   /   KEPLER\n\n第 3001 帧为合壳前，第 4080 帧为总装状态。\n'
+    'ASTERIA   /   PARALLAX\n\n第 1513 帧为合壳前，第 2160 帧为总装状态。\n'
     '切换右上角视图层。02 去外壳，03 机电系统，04 分层舱室。\n'
     '03 内按 07 Services 子集合隔离管路。对象的 Address 对应 Services.json 的编号。\n'
     '推进器的 Socket 对应 Propulsion.json。+X 指向舰艏，+Y 右舷，+Z 上方。单位为米。\n\n'
-    'Frame 3001 open, 4080 complete. Choose view layer 02 for a cutaway, 03 for circuits, 04 for decks.\n'
+    'Frame 1513 open, 2160 complete. Choose view layer 02 for a cutaway, 03 for circuits, 04 for decks.\n'
     'Match Address to Services.json and Socket to Propulsion.json. Metres, +X forward, +Y starboard, +Z up.\n'
     'Use the Outliner to isolate a circuit under 07 or a level under 02. The camera is keyed at 60 Hz.')
 bpy.context.preferences.filepaths.save_version=0
+for wm in bpy.data.window_managers:
+    for win in wm.windows:
+        for area in win.screen.areas:
+            for space in area.spaces:
+                if space.type=='FILE_BROWSER' and space.params:
+                    space.params.directory=b'//'
 bpy.ops.wm.save_as_mainfile(filepath=str(out9/'Asteria-Assembly.blend'),compress=True,relative_remap=False)
 print('PACKED',len(s.objects),len(cache9),len(bpy.data.images),flush=True)
