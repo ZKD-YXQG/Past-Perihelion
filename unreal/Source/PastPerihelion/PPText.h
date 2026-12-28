@@ -4,6 +4,8 @@
 namespace PPText {
     bool English();
     void Toggle();
+    bool MovieCaptions();
+    void SetMovieCaptions(bool enabled);
 }
 
 // Keep both format strings literal so the Unreal format checker sees both.

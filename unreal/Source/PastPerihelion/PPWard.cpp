@@ -44,9 +44,11 @@ void APPShip::BuildWard(){
     // Three stations are geometry exports of the actual cassette used by the prologue.
     for(int x:{2300,2830,3360}){
         Mount(TEXT("SiteCradle"),{double(x),2697,3},90);
-        Guard({double(x),2703,154},{165,158,313});
+        Guard({double(x),2697,164},{159,170,321});
         Lamp({double(x),2520,261},FLinearColor(.46f,.73f,.88f),3530,533);
     }
+    Mount(TEXT("SiteCleaner"),{1774,2804,0},-88.);
+    Guard({1774,2804,43},{101,115,86});
     Heart=Lamp({2830,2579,117},FLinearColor(.98f,.23f,.057f),1100,317);
     BedLight=Mount(TEXT("SiteMedic"),{2827,2511,0});
     Guard({2827,2514,86},{155,96,184});

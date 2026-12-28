@@ -65,6 +65,6 @@ if __name__=='__main__':
     opts=p.parse_args()
     cache=opts.production/'Reels'
     cache.mkdir(parents=True,exist_ok=True)
-    base=Path(__file__).resolve().parents[2]/'Saved/PrismReels'
+    base=Path(__file__).resolve().parents[2]/'Saved/KeplerReels'
     for (name,shots),duration in zip(segments,times):
         compact(base/(name+'_4K.mp4'),cache/(name+'-linear.mp4'),duration,opts.ffmpeg,opts.software)

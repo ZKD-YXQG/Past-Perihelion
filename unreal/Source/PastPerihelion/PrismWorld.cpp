@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "PrismPawn.h"
+#include "KeplerWing.h"
 #include "PPIndexedSurface.h"
 #include "PPShip.h"
 #include "Engine/World.h"
@@ -18,7 +19,7 @@
 namespace PrismWorld {
 const FVector Space(0,0,265000);
 const FVector Vault(0,0,105000);
-const FName Levels[]={TEXT("P7None"),TEXT("P7Flight"),TEXT("P7Core"),TEXT("P7Landing"),TEXT("P7Backup")};
+const FName Levels[]={TEXT("P7None"),TEXT("P7Flight"),TEXT("P7Core"),TEXT("P7Landing"),TEXT("P7Backup"),TEXT("P8Clinic"),TEXT("P10Works")};
 }
 AActor* APrismPawn::Group(FVector where,AActor* parent){
     AActor* a=GetWorld()->SpawnActor<AActor>();
@@ -85,9 +86,10 @@ void APrismPawn::Look(FVector eye,FVector target,float fov,float bank){
 void APrismPawn::PrepareScene(int32 id){
     if(!Ship)return;
     if(Scene==id)return;
+    if(Scene==6)RetireWorks();
     Scene=id;
-    Lens->bOverrideAspectRatioAxisConstraint=id==4;
-    if(id==4)Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
+    Lens->bOverrideAspectRatioAxisConstraint=id==4||id==5||id==6;
+    if(id==4||id==5||id==6)Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
     if(!Cube)Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     if(!Globe)Globe=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     Ship->SetActorTickEnabled(false);Ship->SetActorHiddenInGame(id!=3);
@@ -98,6 +100,8 @@ void APrismPawn::PrepareScene(int32 id){
     if(id==2&&!CoreArt)BuildCore();
     if(id==3&&!SiteArt)BuildTown();
     if(id==4&&!ReserveRoom)PrepareReserve();
+    if(id==5&&!Clinic)BuildTriage();
+    if(id==6)BuildWorks();
     for(AActor* a:StageObjects){
         if(!a)continue;
         const bool show=a->ActorHasTag(PrismWorld::Levels[id]);
@@ -115,7 +119,7 @@ void APrismPawn::PrepareScene(int32 id){
     SceneTick(0);
 }
 void APrismPawn::SceneTick(float dt){
-    switch(Scene){case 1:FlightTick(dt);break;case 2:CoreTick(dt);break;case 3:TownTick(dt);break;case 4:ReserveTick(dt);break;default:break;}
+    switch(Scene){case 1:FlightTick(dt);break;case 2:CoreTick(dt);break;case 3:TownTick(dt);break;case 4:ReserveTick(dt);break;case 5:TriageTick(dt);break;case 6:WorksTick(dt);break;default:break;}
 }
 void APrismPawn::BuildFlight(){
     OrbitArt=Group(PrismWorld::Space);
@@ -142,31 +146,58 @@ void APrismPawn::BuildFlight(){
     }
     surface->CreateMeshSection(0,patch,idx,normals,uv,TArray<FColor>(),{},false);
     Vessel=Group({},OrbitArt);
-    Ship->MountModel(Vessel,TEXT("ArkFlight"));
+    VesselSkin=Ship->MountModel(Vessel,TEXT("ArkFlight"));
+    PumpCover=Ship->MountModel(Vessel,TEXT("SitePumpFace"));
+    PumpRupture=Ship->MountModel(Vessel,TEXT("SitePumpBreach"));
 #if !PLATFORM_ANDROID && !(defined(PLATFORM_OHOS) && PLATFORM_OHOS)
-    Ship->MountModel(Vessel,TEXT("SiteTrim"));
+    VesselDetail=Ship->MountModel(Vessel,TEXT("SiteTrim"));
 #endif
     for(int32 i=0;i<3;++i)for(int32 j=i+1;j<8;++j){
         auto* leaf=Ship->MountModel(Vessel,TEXT("SiteSail"));
         if(leaf){
-            leaf->SetRelativeLocation({-14920.+1850*i-675*j,-4260.-1320*j,2270.+310*j});
-            leaf->SetRelativeRotation(FRotator(0,0,13.22));
+            CoolingLeaves.Add(leaf);
+            leaf->SetRelativeLocationAndRotation(KeplerWing::Root()+KeplerWing::FromRoot(i,j),KeplerWing::Roll(i));
         }
     }
     JetMat=Mat7(TEXT("Aurora"),FLinearColor(.034f,.391f,1.));
-    struct FEngineRing {double X,Y,Z,W;};
-    const FEngineRing engines[]={{-25000,0,1360,1990},{-24650,0,-1810,1460},{-24100,-3930,970,1550},
-        {-24100,3930,970,1550},{-23330,-2860,-1910,1030},{-23330,2860,-1910,1030}};
-    for(auto bell:engines){
-        FVector base(bell.X,bell.Y,bell.Z);
-        for(int32 j=0;j<4;j++){
-            auto* mesh=Triangles(Vessel,JetMat);Jets.Add(mesh);
-            mesh->SetRelativeLocation(base);
-            double theta=j*PI*.25;
-            Filament(mesh,{FVector(100,0,0),FVector(-bell.W*10.,0,0)},FVector(0,FMath::Cos(theta),FMath::Sin(theta)),float(bell.W)*1.23f,false);
+    TrimPods=Ship->MountModel(Vessel,TEXT("SiteRCS"));
+    // A nozzle and its light share a ship-local centre and the exhaust
+    // normal used by the force solver. No camera-facing offsets.
+    auto flame=[&](const PP7::Prop::Socket& nozzle,UMaterialInterface* mat,bool main){
+        const FVector end(nozzle.X*100.,nozzle.Y*100.,nozzle.Z*100.);
+        const FVector jet(nozzle.Ex,nozzle.Ey,nozzle.Ez);
+        const double r=nozzle.Radius*100.;
+        const FQuat frame=jet.ToOrientationQuat();
+        for(int32 k=0;k<4;++k){
+            auto* ribbon=Triangles(Vessel,mat);
+            if(main)Jets.Add(ribbon);else TrimJets.Add(ribbon);
+            ribbon->SetRelativeLocationAndRotation(end,frame);
+            const double a=k*PI*.25;
+            const FVector lateral(0,FMath::Cos(a),FMath::Sin(a));
+            TArray<FVector> vertices,normals;TArray<FVector2D> mapping;TArray<int32> faces;
+            for(double t:{0.,.047,.154,.48,1.}){
+                const double spread=(main?.97:.99)+(main?.74:1.93)*FMath::Sqrt(t);
+                for(int sign:{-1,1}){
+                    vertices.Add(FVector(t*r*(main?10.8:20.7),0.,0.)+lateral*(r*spread*sign));
+                    normals.Add(FVector::CrossProduct(FVector::ForwardVector,lateral));
+                    mapping.Add({t,sign<0?0.:1.});
+                }
+                int endIndex=vertices.Num()-2;
+                if(endIndex)faces.Append({endIndex-2,endIndex,endIndex+1,endIndex-2,endIndex+1,endIndex-1});
+            }
+            ribbon->CreateMeshSection(0,vertices,faces,normals,mapping,TArray<FColor>(),{},false);
+            ribbon->SetVisibility(false);
         }
+    };
+    for(const auto& nozzle:PP7::Prop::Main)flame(nozzle,JetMat,true);
+    for(const auto& nozzle:PP7::Prop::Trim){
+        auto* colour=Mat7(TEXT("Aurora"),FLinearColor(.162f,.656f,1.f));
+        TrimFlame.Add(colour);flame(nozzle,colour,false);
+        const FVector at(nozzle.X,nozzle.Y,nozzle.Z),axis(nozzle.Ex,nozzle.Ey,nozzle.Ez);
+        auto* lamp=Lamp7(Vessel,100.*(at+axis*1.87),{.29f,.73f,1.f},0.f,1670.f);
+        lamp->SetVisibility(false);TrimLamps.Add(lamp);
     }
-    Backlight=Lamp7(Vessel,{-26800,0,0},{.19f,.68f,1.f},8600000,8700);
+    Backlight=Lamp7(Vessel,{-26800,0,0},{.19f,.68f,1.f},0.f,8700);
     // Each body has its own approach vector. There is no scrolling shell of painted stars.
     FRandomStream rng(762);
     for(int32 i=0;i<16;++i){
@@ -187,11 +218,37 @@ void APrismPawn::FlightTick(float dt){
     Satellite->SetActorRelativeLocation(after?FVector(952000,-57000,-212000):checklist?FVector(743000,546000,-242000):
         FVector(894000,276000,-193000));
     const bool dead=J.PhaseId==PP7::Safing;
-    float accel=J.IsFlight()?J.Throttle:checklist?.147f:dead?0.f:.624f;
-    JetMat->SetScalarParameterValue(TEXT("Gain"),accel*4.31f*(.96f+.039f*FMath::Sin(PhaseAge*27.4f)));
-    Backlight->SetIntensity(3.98e6f*accel);
+    if(DriveCondition!=int32(dead)){
+        // The hull film takes the port cover and the eighteen panels with
+        // it. A later cockpit cut, load or chapter restart must agree.
+        DriveCondition=int32(dead);
+        if(PumpCover)PumpCover->SetVisibility(!dead);
+        if(PumpRupture)PumpRupture->SetVisibility(dead);
+        for(auto& leaf:CoolingLeaves)leaf->SetVisibility(!dead);
+        for(auto& jet:Jets)jet->SetVisibility(!dead);
+        if(VesselSkin)VesselSkin->SetMeshSectionVisible(7,!dead);
+        if(VesselDetail)VesselDetail->SetMeshSectionVisible(7,!dead);
+        UE_LOG(LogTemp,Display,TEXT("KEPLER_DRIVE open=%d leaves=%d"),DriveCondition,dead?0:CoolingLeaves.Num());
+    }
+    const float accel=J.IsFlight()&&!J.Attempt?J.Throttle:0.f;
+    JetMat->SetScalarParameterValue(TEXT("Gain"),accel*4.31f*(.972f+.027f*FMath::Sin(PhaseAge*27.4f)));
+    Backlight->SetIntensity(4.29e6f*accel);
+    Backlight->SetVisibility(accel>.006f);
     for(int32 i=0;i<Jets.Num();++i){
-        Jets[i]->SetRelativeScale3D({.064+accel*(.96+.068*FMath::Sin(f*7.7+i/4)),1.,1.});
+        Jets[i]->SetVisibility(accel>.006f);
+        Jets[i]->SetRelativeScale3D({.037+accel*(.96+.048*FMath::Sin(f*7.7+i/4)),1.,1.});
+    }
+    for(int32 i=0;i<PP7::Prop::Count;++i){
+        const float duty=J.IsFlight()&&!J.Attempt?J.Rigid.Valve[i]:0.f;
+        const bool lit=duty>.009f;
+        const float length=FMath::Sqrt(duty);
+        TrimFlame[i]->SetScalarParameterValue(TEXT("Gain"),lit?5.94f*length:0.f);
+        TrimLamps[i]->SetIntensity(815000.f*duty);TrimLamps[i]->SetVisibility(lit);
+        for(int32 k=0;k<4;++k){
+            auto& mesh=TrimJets[i*4+k];
+            mesh->SetVisibility(lit);
+            if(lit)mesh->SetRelativeScale3D({.041+length*(.971+.025*FMath::Sin(f*16.4+i)),.75+.25*length,.75+.25*length});
+        }
     }
     for(int32 i=0;i<Stones.Num();++i){
         auto* rock=Stones[i].Get();rock->SetActorHiddenInGame(!after||dead);
@@ -201,21 +258,35 @@ void APrismPawn::FlightTick(float dt){
         rock->SetActorRelativeLocation({x,y,FMath::Sin(i*1.27)*25050.});
         rock->SetActorRelativeRotation(FRotator(f*5.+i*47.,i*43.,-f*3.7));
     }
-    const double travel=11500.*std::tanh(J.Distance*.096);
-    const FVector centre=origin+FVector(travel,J.Yaw*317.,J.Pitch*221.);
-    Vessel->SetActorLocationAndRotation(centre,FRotator(J.Pitch,J.Yaw,dead?11.+2.*f:J.Bank));
+    // Track a freely translating centre of mass. Rebase distant travel
+    // into the moving orbital frame rather than clamping the ship's motion.
+    const FVector pivot(100.*PP7::Prop::Cog,0.,0.);
+    const auto& position=J.Rigid.Position;
+    const FVector travel=J.IsFlight()?FVector(position.X,position.Y,position.Z)*100.:FVector::ZeroVector;
+    const FVector local=travel.SizeSquared()<1.e10?travel:travel.GetSafeNormal()*100000.;
+    const FVector centre=origin+pivot+local;
+    // The unpowered hulk inherits the damaged roll from the last shot.
+    const FQuat pose=FRotator(J.Pitch,J.Yaw,dead?-.431f*f:J.Bank).Quaternion();
+    Vessel->SetActorLocationAndRotation(centre-pose.RotateVector(pivot),pose);
     if(J.IsFlight()){
-        const FVector target=centre+FVector(10900,0.,3280.);
-        const FVector eye=centre+FVector(-78600.-2100*accel,5260.+J.Yaw*339.,17360.-J.Pitch*211.+145*FMath::Sin(f*.343));
-        Look(eye,target,57.f+4.f*accel,J.Bank*.135f);
+        const float toward=PilotPlan?1.f:0.f;
+        if(!Page)PilotElevation+=(toward-PilotElevation)*(1.f-FMath::Exp(-3.88f*dt));
+        // At 71 degrees the high aft leaves hide most of the yaw exhaust.
+        // This oblique view leaves both plume axes visible through a turn.
+        const double elevation=.426+PilotElevation*.545;
+        const double range=89800.+32500.*PilotElevation+980.*accel;
+        const FVector target=centre+FVector(-5500.+4200.*PilotElevation,0.,-1200.*(1.-PilotElevation));
+        const FVector eye=centre+FVector(-range*FMath::Cos(elevation),0.,range*FMath::Sin(elevation));
+        Look(eye,target,54.f+2.2f*accel);
     }else if(checklist){
         const double a=-2.146+.194*FMath::Sin(f*.129);
         Look(centre+FVector(FMath::Cos(a)*69900,FMath::Sin(a)*69900,21900+2480*FMath::Sin(.197*f)),
              centre+FVector(8200,-6840,1610),65.4f,-7.8f);
     }else{
-        const double a=-2.231-.347*FMath::Sin(.071*f);
-        Look(centre+FVector(FMath::Cos(a)*72400,FMath::Sin(a)*72400,9210.+490.*FMath::Sin(f*.241)),
-            centre+FVector(16800,-7690,-3100),58.6f,dead?7.61f:-5.2f);
+        // Show the impact drift without any live jets.
+        const double a=dead?-1.928:-2.231-.214*FMath::Sin(.071*f);
+        Look(centre+FVector(FMath::Cos(a)*89600,FMath::Sin(a)*89600,18900.+(dead?0.:530.*FMath::Sin(f*.241))),
+            centre+FVector(12000,-7900,-1200),64.1f,dead?7.61f:-5.2f);
     }
 }
 
@@ -293,7 +364,6 @@ void APrismPawn::BuildCore(){
     Piece(CoreArt,TEXT("Dais"));
     Piece(CoreArt,TEXT("Throne"));
     Crown=Piece(CoreArt,TEXT("Diadem"));
-    Kernel=Piece(CoreArt,TEXT("Keeper"));
     Avatar=Piece(CoreArt,TEXT("Emissary"));
     Avatar->SetRelativeScale3D(FVector(.582));
     for(int32 i=0;i<6;++i){
@@ -316,9 +386,6 @@ void APrismPawn::BuildCore(){
     sun->SetLightColor({1.,.928f,.859f});sun->RegisterComponent();
     Lamp7(CoreArt,{124,42,246},{.247f,.761f,1.f},9711,1690);
     Lamp7(CoreArt,{-175,-43,178},{.963f,.38f,.46f},4872,1290);
-    DataChart=Group({0.,0.,188.},CoreArt);
-    Beam=Mat7(TEXT("Aurora"),{.064f,.78f,1.f});Beam->SetScalarParameterValue(TEXT("Ribbon"),1.f);
-    Beam->SetScalarParameterValue(TEXT("Gain"),1.42f);
     auto orbit=[&](AActor* group,float radius,float width,int32 n,UMaterialInterface* m){
         for(int32 i=0;i<n;++i){
             const auto rot=FRotator(0,360.f*i/n,180.f*i/n).Quaternion();
@@ -330,14 +397,6 @@ void APrismPawn::BuildCore(){
             Filament(Triangles(group,m),arc,rot.RotateVector(FVector::UpVector),width,false);
         }
     };
-    // The red end of the track always points to the same sector as the HUD.
-    orbit(DataChart,106.f,.228f,2,Beam);
-    for(int32 j=0;j<28;++j){
-        const double a=.094*j;
-        const double r=99.+j*1.94;
-        const FVector at(r*FMath::Sin(a),-27.-7.*FMath::Sin(2.*a),r*FMath::Cos(a));
-        Solid(DataChart,at,FVector(j==0?4.12:(j%5==0?2.31:.93)),Facets[j<3?9:7],false,FRotator(.0,27.,-j*5.4));
-    }
     Sparks=Group({},CoreArt);
     FRandomStream stream(931);
     for(int32 i=0;i<137;++i){
@@ -355,34 +414,20 @@ void APrismPawn::BuildCore(){
 }
 void APrismPawn::CoreTick(float dt){
     namespace P=PP7;
-    const bool busy=J.PhaseId==P::AwakeCore;
     const auto& s=J.S;
     const float t=PhaseAge;
-    const float recovery=busy?1.f:float(P::Bits(s.Attuned))/6.f;
-    SkyGlass->SetScalarParameterValue(TEXT("LightLevel"),busy?1.f:.123f+.877f*recovery);
+    const float recovery=float(P::Bits(s.Attuned))/6.f;
+    SkyGlass->SetScalarParameterValue(TEXT("LightLevel"),.123f+.877f*recovery);
     const float floor=Handheld?.564f:.32f;
     for(int32 i=0;i<Facets.Num();++i)Facets[i]->SetScalarParameterValue(TEXT("LightLevel"),i==9?1.f:floor+(1.f-floor)*recovery);
-    Kernel->SetVisibility(busy);Avatar->SetVisibility(!busy);
-    DataChart->SetActorHiddenInGame(!busy);
-    if(busy){
-        const FVector origin(0.,0.,188.+5.1*FMath::Sin(t*.813));
-        Kernel->SetRelativeLocationAndRotation(origin,FRotator(17.f*t,2.f+9.f*FMath::Sin(.337f*t),6.f*FMath::Cos(.44f*t)));
-        Crown->SetRelativeLocationAndRotation(origin,FRotator(14.f+9.f*FMath::Sin(.411f*t),-23.f*t,5.f));
-        Crown->SetRelativeScale3D(FVector(1.));
-        const int sector=P::RadarOrder[FMath::Clamp(J.Disarmed,0,3)];
-        DataChart->SetActorRelativeLocation(origin);
-        DataChart->SetActorRelativeRotation(FRotator(120.*sector,0.,4.*FMath::Cos(t)));
-        const double swell=1.09+.064*FMath::Cos(3.4*t);
-        DataChart->SetActorRelativeScale3D(FVector(swell));
-    }
-    CompanionLight->SetActorHiddenInGame(busy||!s.Lina);
+    CompanionLight->SetActorHiddenInGame(!s.Lina);
     CompanionLight->SetActorRelativeRotation(FRotator(t*41,t*21,27));
     CompanionLight->SetActorRelativeLocation(FVector(-176*FMath::Cos(t*.37),117*FMath::Sin(t*.37),181+13*FMath::Cos(t*1.52)));
     Sparks->SetActorRelativeRotation(FRotator(0.,t*1.71,0.));
     Sparks->SetActorRelativeLocation({0,0,47*FMath::Sin(t*.43)});
     for(int32 i=0;i<6;++i){
-        bool done=busy||s.Has(i),ready=!done&&s.LinkReady(i)==P::Accepted;
-        const bool chosen=Gate==i&&!busy;
+        bool done=s.Has(i),ready=!done&&s.LinkReady(i)==P::Accepted;
+        const bool chosen=Gate==i;
         const float energy=done?1.f:ready?.79f:.34f;
         const double height=done?0.:(ready?-.4:-62.)+(chosen?2.9:1.2)*FMath::Sin(t*.9+i);
         const FVector place=PortalPosition(i);
@@ -401,11 +446,6 @@ void APrismPawn::CoreTick(float dt){
         auto* lamp=GuideLights[i].Get();
         lamp->SetLightColor(done?FLinearColor(.12f,.62f,1.f):ready?FLinearColor(1.f,.518f,.099f):FLinearColor(1.f,.048f,.013f));
         lamp->SetIntensity((chosen?53700.f:25810.f)*(1.f+.193f*FMath::Sin(4.f*t+i)));
-    }
-    if(busy){
-        const double theta=-1.62+.286*FMath::Sin(t*.337);
-        Look(PrismWorld::Vault+FVector(508.*FMath::Cos(theta),508.*FMath::Sin(theta),189.+21.*FMath::Cos(t*.797)),
-            PrismWorld::Vault+FVector(0,0,168.),60.3f);return;
     }
     auto p=PortalPosition(Gate);const FVector2D dir=FVector2D(p.X,p.Y).GetSafeNormal();
     bool controlled=!Page&&ControlAxis.SizeSquared()>.003;

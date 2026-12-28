@@ -1,10 +1,14 @@
 param([ValidateSet('Win64','Android')][string]$Platform='Win64',
-      [string]$Engine='H:\Unreal\UE_5.8',[switch]$RequireMaster,[switch]$HDOnly)
+      [string]$Engine='H:\Unreal\UE_5.8',[switch]$RequireMaster,[switch]$HDOnly,[switch]$Study)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$release='ReleaseBuild/0.0.7'
+$release='ReleaseBuild/0.0.8'
+if($Study){
+    $HDOnly=$true
+    $release='ReleaseBuild/0.0.8-Systems'
+}
 $reels=@('Yard','Berth','Approach','Front','Strike','Land')
-$master=Join-Path $PSScriptRoot 'Saved/PrismReels'
+$master=Join-Path $PSScriptRoot 'Saved/KeplerReels'
 $compact=@('Vigil.mp4')+@($reels|ForEach-Object {$_+'_HD.mp4'})
 foreach($clip in $compact){
     if(!(Test-Path -LiteralPath "Content/Movies/$clip" -PathType Leaf)){throw "Missing clip $clip. Run Art/Prologue/PrismPrint.py --deploy"}

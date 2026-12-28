@@ -145,7 +145,14 @@ void APPPilot::Click(){
 #endif
 }
 void APPPilot::Tap(ETouchIndex::Type Finger,FVector Point){
-    if(bCut&&!HasMenu()){int W=0,H=0;if(auto* PC=Cast<APlayerController>(Controller))PC->GetViewportSize(W,H);if(W && Point.X>.7*W && Point.Y>.77*H)FinishCut();return;}
+    if(bCut&&!HasMenu()){
+        if(NativeReel)return; // ArkUI owns the overlay.
+        int W=0,H=0;
+        if(auto* PC=Cast<APlayerController>(Controller))PC->GetViewportSize(W,H);
+        if(W && Point.X>.7*W && Point.Y>.77*H)FinishCut();
+        else PickButton(FVector2D(Point.X,Point.Y));
+        return;
+    }
     if(HasMenu() || Selecting() || Wake==EWake::Waiting)PickButton(FVector2D(Point.X,Point.Y));
 }
 void APPPilot::Language(){
@@ -155,6 +162,9 @@ void APPPilot::Language(){
     if(HasMenu())RefreshSlots();
 }
 void APPPilot::Activate(int32 Id){
+    if(Id==16&&(Panel==EPanel::Graphics||(bCut&&!HasMenu()&&!NativeReel))){
+        PPText::SetMovieCaptions(!PPText::MovieCaptions());return;
+    }
     if(Id==7){Language();return;}
     if(Panel==EPanel::Service){if(Id==0)Back();else if(Id>=120&&Id<124)BenchKey(Id-119);return;}
     if(Id>=102 && Id<=108){WardButton(Id);return;}

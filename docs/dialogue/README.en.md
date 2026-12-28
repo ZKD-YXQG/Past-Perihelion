@@ -16,7 +16,8 @@ Earlier ideas remain where they first appeared. The first meeting moved from Cha
 | 0.0.4 | 15–19 · Companions, film and platforms |
 | 0.0.5 | 20–23 · Corridor, repairs, opening and port |
 | 0.0.6 | 24 · Bound for Eos |
-| 0.0.7 | 25–32 · AI perspective, prism, ice, spare rack, picture and sound revisions, tablet testing |
+| 0.0.7 | 25–33 · AI perspective, prism, ice, spare rack, picture and sound revisions, tablet testing and playtest feedback |
+| 0.0.8 | 34–40 · Service rover, watch authority, orbital assembly and model inspection |
 
 ## 01 · Waking from stasis
 
@@ -455,3 +456,73 @@ The project is growing. Could we organize releases and builds, and see which exi
 **Codex**
 
 I grouped public tags, files and checks by edition and marked local playtests separately. A touch issue at a worksite can now be traced to the map code and its regression test. We also review model licenses so that other people can build the public project.
+
+## 34 · Why did the door open?
+
+**Creator**
+
+The ship’s parts should feel connected. The cabin looks too metallic, and the berths need another pass. The passage flickers and the door opens on its own. Could a cleaning robot come through?
+
+**Codex**
+
+I aligned the ship’s structure and fittings. The cleaner stops on Deck Seven. Both gauges must agree before the bolts withdraw. Follow the wheels into the row of berths. After the crash, open the camera for 065 and you can still see K-04 beside it.
+
+## 35 · Who can change course?
+
+**Creator**
+
+Why would a few strikes wake the main AI? Revisit the motion and particles during entry and landing, and keep text clear at different resolutions. Let’s call this 0.0.8.
+
+**Codex**
+
+The watch checks two limits. The next wave will arrive before the shield recharges. Dodging requires a 1.8-degree turn, beyond its 0.6-degree authority. It asks for help when both risks hold. The entry camera moves on a straight track while the ship slows on its own curve. The interface resolves text size for the screen before drawing glyphs.
+
+## 36 · The last echo
+
+**Creator**
+
+Parts pass through one another in the yard. One panel even seems to float beside the ship. Could the screen come alive first, then let us see the core start up from inside? The music should follow what happens.
+
+**Codex**
+
+The exporter had lost the positions of the hidden flight parts. The three radiator banks now travel with the drive section. Three sections meet on the slipway. The clock starts, then the memory banks and buses report in. A single path lights up in the prism. The music opens up with the sixth reply.
+
+## 37 · Look along the wing root
+
+**Creator**
+
+I saw someone use Blender tools and skills to make models they could keep editing. Could we use any of them?
+
+**GPT (Codex)**
+
+I tried the hard-surface and material workflows on the drive's return pump. I checked the seams in grey and the highlights after coating. Then I tried a small experiment with the radiators. When I pulled each pair of leaves 72 centimetres apart along the span, their bounding boxes still overlapped. Testing the triangles detected all 42 gaps. You can now scrub through assembly and the primary's first boot in separate Blender files.
+
+## 38 · From berths to the core
+
+**Creator**
+
+Three blocks bolted together do not explain the ship. Give hatches, passages, engines, fuel and power real connections that can support future repairs.
+
+**GPT (Codex)**
+
+Nine pressure sections span six decks. In the inspector, follow the bypass from 07-07-P to 07-08-P and trace power and airflow to the computer room. The construction file exposes the pipework.
+
+## 39 · When to release the controls
+
+**Creator**
+
+Turns need to reflect where the jets are mounted. A ship this large cannot stop instantly. Remove the number game in the debris ring.
+
+**GPT (Codex)**
+
+The forward port and aft starboard jets start a turn to starboard. Releasing the controls engages the opposite pair. The gold diamond predicts the final heading. Guidance handles debris, leaving the last course change and shutdown to the player.
+
+## 40 · Loss of braking
+
+**Creator**
+
+A crash site cannot be selected in advance. The equator on Eos is mild and ice free. Start the film with captions off.
+
+**GPT (Codex)**
+
+The planned destination is temperate. After the failure, the impact site is drawn in the northern ice field and persists on load. Captions start off in both languages and C toggles them.

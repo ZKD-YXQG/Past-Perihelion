@@ -34,6 +34,8 @@ APPShip::APPShip() {
     // Release the generated materials while the authoring commandlet replaces their graphs.
     if(FParse::Param(FCommandLine::Get(),TEXT("RiftAuthor")))return;
 #endif
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> CabinAsset(TEXT("/Game/Prism/M_Stillwater.M_Stillwater"));
+    CabinSkin=CabinAsset.Object;
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> WatchMat(TEXT("/Game/FirstLight/M_Watch.M_Watch"));WatchLayer=WatchMat.Object;
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Plate(TEXT("/Game/FirstLight/M_RiftHull.M_RiftHull"));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Glaze(TEXT("/Game/FirstLight/M_RiftIce.M_RiftIce"));

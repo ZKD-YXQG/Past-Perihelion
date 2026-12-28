@@ -7,7 +7,7 @@ def trim7(damaged):
     file=root/'Content/Geometry'/('SiteScars.meshbin' if damaged else 'SiteTrim.meshbin')
     with file.open('wb') as out:
         for item in ship.children_recursive:
-            if item.type!='MESH' or not item.name.startswith(('Yawing','Instrument feed','Ka antenna','Ranging antenna','Magnetic compression','Rescue numbers','Bell • struts')):continue
+            if item.type!='MESH' or not item.name.startswith(('Yawing','Instrument feed','Ka antenna','Ranging antenna','Magnetic compression','Rescue numbers','Bell • struts','K12 • ')):continue
             data=item.data;data.calc_loop_triangles()
             coords=[item.matrix_world@v.co*100. for v in data.vertices]
             if damaged:coords=[T+Q@p for p in coords]

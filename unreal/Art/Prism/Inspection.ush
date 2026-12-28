@@ -1,0 +1,22 @@
+// Work lights reflected in the sealed optical port. The mobile renderer
+// has no reflection capture inside this isolated streamed-in compartment.
+// Evaluate finite strip sources in the material's reflected view direction.
+float3 n = normalize(Norm);
+float3 v = normalize(Eye);
+float3 r = reflect(-v,n);
+float edge = pow(1.-saturate(abs(dot(n,v))),4.);
+float rolloff = saturate(.43 + n.z*.27 - n.x*.14);
+float frost = .29 + .34*saturate(1.-abs(n.z));
+float span = .068 + Grain*.336;
+float3 ambient = lerp(float3(.026,.039,.051),float3(.087,.105,.121),rolloff);
+float strip = (1.-smoothstep(.015,span,abs(r.z-.56))) * smoothstep(.15,.38,-r.x);
+float rail = (1.-smoothstep(.007,span*.65,abs(r.z-.706))) * smoothstep(.32,.59,-r.x);
+float2 rib = abs(abs(r.xy)-float2(.7,.648));
+float side = (1.-smoothstep(.013,.128,rib.y)) * (1.-smoothstep(.55,.783,abs(r.z)));
+float3 reflected = (strip+.48*rail)*float3(.625,.901,1.04) + side*float3(.314,.165,.078);
+float3 bounced = Irr.g * float3(.387,.553,.708) + Irr.b * float3(.926,.511,.207);
+float room = lerp(1.,.27+.73*Irr.r,Fill);
+float3 incident = ambient*room + Fill*bounced;
+float seal = .034 + frost*edge;
+float3 glass = seal*float3(.194,.47,.586) + reflected*(.176+edge*.156);
+return Pigment*incident + LensSeal*(glass*room + Pilot*(.165 + .62*edge));

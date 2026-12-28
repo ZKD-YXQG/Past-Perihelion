@@ -65,13 +65,14 @@ void APrismPawn::SetSound(){
     if(Score)Score->SetVolumeMultiplier(.113f*VolumeLevel);
 }
 void APrismPawn::Mix(float dt){
+    ThrustSound(dt);
     SyncSpatial(dt);
     TrackAge+=dt;
     // These are independent performances. Dip into the wind before
     // changing orchestras and slew sudden weather changes on the real clock.
     FrontMix=FMath::FInterpTo(FrontMix,J.S.Flow().Storm,dt,.515f);
     const float tension=FrontMix;
-    float fade=FMath::SmoothStep(0.f,1.46f,TrackAge)*(Page==PrismUI::Pause?.45f:1.f);
+    float fade=FMath::SmoothStep(0.f,1.46f,TrackAge)*(Page==PrismUI::Pause||Page==PrismUI::Works?.45f:1.f);
     float output=VolumeLevel*.1f*fade;
     const float music=MusicLevel*.1f*output;
     for(int32 i=0;i<Music.Num();++i){
@@ -84,9 +85,64 @@ void APrismPawn::Mix(float dt){
             else level=output*(.053f+.073f*J.S.Threads());
         }else if(i==1){
             if(ThemeId==2)level=output*.229f;
-            else{level=output*(.127f+.389f*J.Throttle);layer->SetPitchMultiplier(.891f+.241f*J.Throttle);}
+            else{
+                const float drive=J.IsFlight()&&!J.Attempt?J.Throttle:0.f;
+                level=J.PhaseId==PP7::Safing?0.f:output*(.063f+.479f*drive);
+                layer->SetPitchMultiplier(.831f+.291f*drive);
+            }
         }
         layer->SetVolumeMultiplier(FMath::Max(.00002f,level));
+    }
+}
+// The AI monitors structure-borne sound at each valve. Keep the stereo
+// position on the ship as the camera rises, including the *opposite* pulse
+// after release. No UI ticks or key-repeat events are used for this mix.
+void APrismPawn::ThrustSound(float dt){
+    const bool flying=Scene==1&&Vessel&&J.IsFlight()&&!J.Attempt;
+    const bool audible=flying&&VolumeLevel>0&&!Page&&GetWorld()->AllowAudioPlayback();
+    EngineCooldown=FMath::Max(0.f,EngineCooldown-dt);
+    if(audible&&J.Throttle>=.129f&&MainLast<.129f&&EngineCooldown<=0){
+        Sound(TEXT("P7_Thrust"),.207f,J.Emergency()?.82f:.912f);
+        EngineCooldown=2.37f;
+    }
+    MainLast=flying?J.Throttle:0.f;
+    if(!audible){
+        for(auto& v:NozzlePickups)if(IsValid(v)&&v->IsPlaying()){v->Stop();v->SetVolumeMultiplier(.0001f);}
+        return;
+    }
+    if(!FlightPickup){
+        FlightPickup=NewObject<USoundAttenuation>(this);
+        auto& a=FlightPickup->Attenuation;
+        a.bSpatialize=true;a.bAttenuate=true;
+        a.AttenuationShapeExtents=FVector(120000.f,0,0);
+        a.FalloffDistance=118000.f;
+        a.bAttenuateWithLPF=true;a.LPFRadiusMin=66000.f;a.LPFRadiusMax=160000.f;
+        a.LPFFrequencyAtMin=4970.f;a.LPFFrequencyAtMax=1850.f;
+        NozzlePickups.SetNum(PP7::Prop::Count);
+    }
+    for(int i=0;i<PP7::Prop::Count;++i){
+        const auto& jet=PP7::Prop::Trim[i];
+        const float duty=J.Rigid.Valve[i];
+        auto& voice=NozzlePickups[i];
+        if(duty<=.01f&&(!voice||!voice->IsPlaying()))continue;
+        if(!voice){
+            voice=NewObject<UAudioComponent>(this);
+            voice->bAutoActivate=false;voice->bAutoDestroy=false;
+            voice->bAllowSpatialization=true;voice->SetAbsolute(true,true,true);
+            const bool fore=jet.X>PP7::Prop::Cog;
+            voice->SetSound(PrismAudio::Lookup(this,fore?TEXT("Leak"):TEXT("KeelResonance")));
+            voice->SetAttenuationSettings(FlightPickup);
+            voice->SetVolumeMultiplier(.0001f);
+            AddInstanceComponent(voice);voice->RegisterComponent();
+        }
+        const auto pos=Vessel->GetActorTransform().TransformPosition(100.*FVector(jet.X,jet.Y,jet.Z));
+        voice->SetWorldLocation(pos);
+        const float level=duty>.01f?.1f*VolumeLevel*FMath::Sqrt(duty)*(jet.Ey?.416f:.285f):0.f;
+        const float gain=FMath::FInterpTo(voice->VolumeMultiplier,level,dt,level>0?18.f:12.f);
+        if(gain<.0003f&&!level){voice->Stop();voice->SetVolumeMultiplier(.0001f);continue;}
+        voice->SetPitchMultiplier(.832f+.029f*float(i%5)+.167f*duty);
+        voice->SetVolumeMultiplier(gain);
+        if(level&&!voice->IsPlaying())voice->Play(FMath::Fmod(PhaseAge*.871f+.644f*i,6.1f));
     }
 }
 void APrismPawn::CinemaMode(bool on){
@@ -112,7 +168,7 @@ void APrismPawn::MarkReelEnd(){
     // Never tear down the player during its own event dispatch.
     ReelEndSignal=true;
 }
-void APrismPawn::BeginReel(bool compact){
+void APrismPawn::BeginReel(bool compact,bool alternate){
     const int32 id=PP7::ReelOf(J.PhaseId);if(id<0)return;
     LowBitrate=compact;ReelEndSignal=false;FrameLive=false;MediaTime=0;Buffer=0;MediaBad=false;SeekDone=false;
     if(MoviePlan==2&&!compact){BeginTranscript();return;}
@@ -125,7 +181,7 @@ void APrismPawn::BeginReel(bool compact){
     auto fileFor=[&](bool small){
         const FString asset=name+(small?TEXT("_HD.mp4"):TEXT("_4K.mp4"));
 #if WITH_EDITOR
-        FString preview=FPaths::ProjectSavedDir()/TEXT("PrismReels")/asset;
+        FString preview=FPaths::ProjectSavedDir()/TEXT("KeplerReels")/asset;
         if(IFileManager::Get().FileExists(*preview))return preview;
 #endif
         return FPaths::ProjectContentDir()/TEXT("Movies")/asset;
@@ -138,10 +194,14 @@ void APrismPawn::BeginReel(bool compact){
     Film=NewObject<UMediaPlayer>(this);Film->PlayOnOpen=true;Film->SetLooping(false);
     Film->OnEndReached.AddUniqueDynamic(this,&APrismPawn::MarkReelEnd);
 #if PLATFORM_WINDOWS
-    // Preserve the system backend as the compatibility path. Seeking
-    // through it after a cold 4K open can advance the clock while buffering.
-    Film->SetDesiredPlayerName(!compact&&!FParse::Param(FCommandLine::Get(),TEXT("PPSystemVideo"))?
-        FName(TEXT("ElectraPlayer")):FName(TEXT("WmfMedia")));
+    // On the 60p HD print Media Foundation follows wall time even when
+    // rendering below 30 Hz. Retain Electra for UHD seeking. Allow one
+    // alternate decoder on HD open errors or an actual stall, never a loop.
+    const bool system=FParse::Param(FCommandLine::Get(),TEXT("PPSystemVideo"));
+    const bool electra=FParse::Param(FCommandLine::Get(),TEXT("PPElectra"));
+    const bool preferSystem=system||(LowBitrate&&!electra);
+    TryAlternate=LowBitrate&&!alternate&&!system&&!electra;
+    Film->SetDesiredPlayerName(preferSystem!=alternate?FName(TEXT("WmfMedia")):FName(TEXT("ElectraPlayer")));
 #endif
     Picture=NewObject<UMediaTexture>(this);Picture->AutoClear=true;Picture->NewStyleOutput=true;
     Picture->SRGB=true;Picture->SetMediaPlayer(Film);Picture->UpdateResource();
@@ -163,6 +223,7 @@ void APrismPawn::BeginReel(bool compact){
     if(!opened){
         CloseReel();
         if(!LowBitrate){BeginReel(true);return;}
+        if(TryAlternate){BeginReel(true,true);return;}
         CinemaMode(true);MediaBad=true;
     }
 #endif
@@ -230,6 +291,7 @@ void APrismPawn::ReelTick(float dt){
             *Film->GetPlayerName().ToString(),t,MediaTime,ResumeAt,Film->GetNumTracks(EMediaPlayerTrack::Audio),int32(Film->IsPlaying()));
         bool small=LowBitrate;ResumeAt=FMath::Max(ResumeAt,MediaTime);CloseReel();
         if(!small){BeginReel(true);return;}
+        if(TryAlternate){BeginReel(true,true);return;}
         CinemaMode(true);MediaBad=true;
     }
 #endif
@@ -247,7 +309,8 @@ void APrismPawn::SyncSpatial(float dt){
     namespace P=PP7;
     const bool field=Scene==3&&Members.Num()==P::Units;
     const bool room=Scene==4;
-    if((!field&&!room)||!VolumeLevel||!GetWorld()->AllowAudioPlayback()){
+    const bool medical=Scene==5&&Clinic;
+    if((!field&&!room&&!medical)||!VolumeLevel||!GetWorld()->AllowAudioPlayback()){
         for(auto& player:Ambience)if(IsValid(player)&&player->IsPlaying())player->Stop();
         for(auto& prev:PreviousBoot)prev=FVector::ZeroVector;
         return;
@@ -303,7 +366,10 @@ void APrismPawn::SyncSpatial(float dt){
     speaker(8,room?ReserveRoom->GetActorLocation()+FVector(-88,0,179):FVector::ZeroVector,room?.133f:0.f,
         .77f+.05f*P::Bits(Contacts)+FMath::Min(PowerFlash,.72f)*.19f);
     if(!field){
-        for(int i=0;i<8;++i)speaker(i,FVector::ZeroVector,0,1);
+        for(int i=0;i<8;++i){
+            if(medical&&i==3)speaker(i,Clinic->GetActorLocation()+FVector(-95,127,216),.09f+.047f*Warmth,.638f+.251f*Warmth);
+            else speaker(i,FVector::ZeroVector,0,1);
+        }
         for(auto& prev:PreviousBoot)prev=FVector::ZeroVector;
         return;
     }

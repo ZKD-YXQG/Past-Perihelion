@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MIT
+// An empty bay leaves the electrochromic shutter clear for remote inspection.
+// Match the same two ceiling strips seen in the tinted occupied dome.
+float3 n = normalize(Norm);
+float3 v = normalize(Eye);
+float3 r = reflect(-v,n);
+float tilt = 1.-saturate(abs(dot(n,v)));
+float f = tilt*tilt;
+float a = 1.-smoothstep(.021,.141,abs(r.z-.56));
+float b = 1.-smoothstep(.011,.079,abs(r.z-.706));
+float strip = (a+.39*b)*smoothstep(.15,.38,-r.x);
+float panel = (1.-smoothstep(.016,.099,abs(abs(r.y)-.648)))*(1.-smoothstep(.55,.783,abs(r.z)));
+float3 tint = float3(.026,.131,.173)+float3(.078,.167,.201)*f;
+float3 reflector = float3(.213,.397,.507)*strip+float3(.142,.073,.034)*panel;
+return float4(tint+reflector,.148+.39*f+.288*strip+.15*panel);

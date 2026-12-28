@@ -1,17 +1,19 @@
-# 棱镜项目看板 · Prism project board
+# 近日点之后项目看板 · Past Perihelion project board
 
 [简体中文](#简体中文) · [English](#english) · [0.0.7](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.7) · [Issues](https://github.com/ZKD-YXQG/Past-Perihelion/issues)
 
 ## 简体中文
 
-**当前里程碑　0.0.7「棱镜」公开测试。** 第一次游玩推荐走完「新的远航」，从船坞到第三次寒潮后的抉择。复测调度可直接选「冰原开局」。旧版任务从「头盔记录」进入，使用独立存档。0.0.6 只在本地预览。
+**当前里程碑　0.0.8「开普勒船坞」公开测试。** 第一次游玩推荐走完「新的远航」，从船坞到第三次寒潮后的抉择。复测调度可直接选「冰原开局」。旧版任务从「头盔记录」进入，使用独立存档。0.0.6 只在本地预览。
 
-[版本沿革](../../CHANGELOG.md) · [版本和附件清单](releases.json) · [打包与验收](RELEASE.md) · [0.0.7 测试记录](VALIDATION-007.md) · [参与开发](../../CONTRIBUTING.md) · [授权范围](../../LICENSES/)
+[版本沿革](../../CHANGELOG.md) · [版本和附件清单](releases.json) · [打包与验收](RELEASE.md) · [0.0.8 验收](VALIDATION-008.md) · [0.0.7 测试记录](VALIDATION-007.md) · [参与开发](../../CONTRIBUTING.md) · [授权范围](../../LICENSES/)
 
 ### 到哪里改，怎样验收
 
 | 工作 | 实现入口 | 合并前至少复核 |
 | --- | --- | --- |
+| 舱段与回路 | [门禁](../../unreal/Art/Prologue/PassagePlan.py) · [监控](../../unreal/Source/PastPerihelion/PrismAftercare.cpp) · [恒压供电](../../unreal/Source/PastPerihelion/PrismReserve.cpp) | 跨镜头不跳帧。切换舱位时编号、职业、设备与复苏状态对应。检查冷启动材质 |
+| 画幅与字号 | [字体](../../unreal/Source/PastPerihelion/PPGlyphRun.h) · [测量](../../unreal/Tests/KeplerTypeAudit.py) · [画质对照](../../unreal/Tests/KeplerPixels.py) | 中英双语、小屏、平板、超宽屏和 4K。保留实际字形边界和点击区域 |
 | 试航、休眠和受击 | [接管流程](../../unreal/Source/PastPerihelion/PrismJourney.h) · [镜头与字幕](../../unreal/Art/Prologue/) | 自动播放、手动翻页、跳过和中途读档均到达同一接管点。检查中英文和移动端 |
 | 两章生存调度 | [规则](../../unreal/Source/PastPerihelion/PrismTide.cpp) · [工地路线](../../unreal/Source/PastPerihelion/PrismRoutes.cpp) | 轮换三种首醒职业，验证供电门槛、第二章会合、两种结局和失败后的重试 |
 | 机房、存档和输入 | [记录](../../unreal/Source/PastPerihelion/PrismRecords.cpp) · [实机检查](../../unreal/Tests/) | 林娜可一直休眠。唤醒与两项自动操作分别确认。检查取消长按、双指缩放、重进和旧档隔离 |
@@ -25,7 +27,7 @@
 | 编号 | 优先级 | 测试场景和交付证据 |
 | --- | --- | --- |
 | PP-01 | 高 | Android ARM64 ASTC 真机冷启动。记录系统代际、分辨率、前后台恢复和第二章读档结果，检查字幕和触控安全区 |
-| PP-02 | 高 | 已在一台平板复测片头、双指缩放和无人机。下一轮换屏幕比例、持续运行至第二次寒潮，记录温升、帧耗时与续航 |
+| PP-02 | 高 | 同一台鸿蒙平板已走完第二次寒潮，更新后读回第三天的三人手动存档。[实测](VALIDATION-008.md)见附录。换屏幕比例再测，重点看全图帧时间、温升与续航 |
 | PP-03 | 中 | 从默认设置独立开三局，分别首醒三位船员。记录首次断电、第二人复苏和会合时间，定位提示不足或必败局 |
 | PP-04 | 中 | 在同一雪地机位、曝光和画质下复核风雪、岩层与金属反射。记录画质收益和帧时间。保留可公开构建的基础资产 |
 
@@ -33,14 +35,16 @@
 
 ## English
 
-**Current milestone · 0.0.7 Prism public playtest.** For a first run, choose **New voyage** and go from the shipyard to the choice after the third cold front. Start a management retest with **Cold start**. **Helmet archive** keeps the earlier missions in separate save slots. 0.0.6 was a local preview.
+**Current milestone · 0.0.8 Kepler Yard public test.** For a first run, choose **New voyage** and go from the shipyard to the choice after the third cold front. Start a management retest with **Cold start**. **Helmet archive** keeps the earlier missions in separate save slots. 0.0.6 was a local preview.
 
-[History](../../CHANGELOG.md) · [Edition and file registry](releases.json) · [Build and verification](RELEASE.md#english) · [0.0.7 playtest report](VALIDATION-007.md#english) · [Contributing](../../CONTRIBUTING.md#english) · [Licensing](../../LICENSES/#english)
+[History](../../CHANGELOG.md) · [Edition and file registry](releases.json) · [Build and verification](RELEASE.md#english) · [0.0.8 checks](VALIDATION-008.md#english) · [0.0.7 playtest report](VALIDATION-007.md#english) · [Contributing](../../CONTRIBUTING.md#english) · [Licensing](../../LICENSES/#english)
 
 ### Work areas and acceptance criteria
 
 | Area | Entry point | Minimum checks before merge |
 | --- | --- | --- |
+| Bays and circuits | [Interlock](../../unreal/Art/Prologue/PassagePlan.py) · [Feed](../../unreal/Source/PastPerihelion/PrismAftercare.cpp) · [Backup power](../../unreal/Source/PastPerihelion/PrismReserve.cpp) | Check continuous motion, cold shader load, matching locker, bay number and revival state |
+| Display and type | [Glyphs](../../unreal/Source/PastPerihelion/PPGlyphRun.h) · [Metrics](../../unreal/Tests/KeplerTypeAudit.py) · [Resolution test](../../unreal/Tests/KeplerPixels.py) | Chinese and English on small, tablet, ultrawide and 4K panels. Check actual type bounds and hit areas |
 | Trials, sleep and impacts | [Journey](../../unreal/Source/PastPerihelion/PrismJourney.h) · [Reels and captions](../../unreal/Art/Prologue/) | Video, paging, skipping and resuming should lead to the same handover. Check both languages and mobile |
 | Two survival chapters | [Rules](../../unreal/Source/PastPerihelion/PrismTide.cpp) · [Routes](../../unreal/Source/PastPerihelion/PrismRoutes.cpp) | Rotate all three first survivors. Verify the power requirement, chapter two reunion, both endings and retry after failure |
 | Vault, saves and controls | [Records](../../unreal/Source/PastPerihelion/PrismRecords.cpp) · [Tests](../../unreal/Tests/) | Lina can sleep indefinitely. Keep activation and both automatic actions separate. Verify hold cancellation, pinch, resume and separate legacy slots |
@@ -54,7 +58,7 @@ These items are open to playtest feedback. Scope and dates for the next edition 
 | ID | Priority | Scenario and evidence |
 | --- | --- | --- |
 | PP-01 | High | Cold boot on physical Android ARM64 ASTC hardware. Record OS generation, resolution, background recovery and chapter two reloads. Inspect caption and control margins |
-| PP-02 | High | Reels, pinch and drone were exercised on one tablet. Try another screen ratio and run through the second cold front. Record thermal behavior, frame time and battery use |
+| PP-02 | High | One HarmonyOS tablet reached the second cold front, then restored the day-three crew after an update. See [results](VALIDATION-008.md#english). Repeat at a different aspect ratio and track overhead frame times, heat and battery use |
 | PP-03 | Medium | Start three default runs with a different first survivor each time. Record first outage, second awakening and reunion times. Identify missing guidance and unavoidable losses |
 | PP-04 | Medium | Compare snow, rock and metal reflections from a fixed camera with matched exposure and quality. Record image improvement and frame time. Keep publicly buildable fallback art |
 

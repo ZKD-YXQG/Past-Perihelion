@@ -1,5 +1,21 @@
 # 鸿蒙构建记录 / HarmonyOS builds
 
+## 0.0.8 · 开普勒船坞 / Kepler Yard
+
+[本版实测 / Current device tests](../docs/project/VALIDATION-008.md) · [构建步骤 / Build steps](Port.md) · [影片交接 / Playback handoff](CheckCut.mjs)
+
+本次公开的未签名包仅做结构和资源检查。以下真机记录来自前期候选版。
+
+前期试玩版沿用同一包名和 ARM64 架构，AppScope 版本码为 8。感谢 [panedioic](https://github.com/panedioic/OHUnrealEngine) 提供 OHUnrealEngine。调试使用单独签名的安装包。测试阶段使用独立的存档与设置，避免用试玩进度覆盖原有的手动存档。正式存档读写沿用 0.0.7 的槽位。调试签名和设备凭据留在本地。
+
+真机测试覆盖 2800 × 1840 横屏、影片字幕、播放交接、复苏按住与取消、抢修接驳、供电和生命维持、会合、寒潮后读档，以及双指缩放和转向。分阶段测试用到过制作中的片源和画面，详见上方的实测记录。设备帧率会随场景与负载变化。
+
+The published unsigned package received structural and content checks only. Hardware results below belong to earlier builds.
+
+The earlier candidate uses the same bundle name and ARM64 target with AppScope version code 8. Thanks to [panedioic](https://github.com/panedioic/OHUnrealEngine) for OHUnrealEngine. Hardware checks use a separately signed build. Lab playthroughs use their own save and settings namespaces to protect earlier manual saves. The compatible build retains 0.0.7 slots. Signing and device credentials stay local.
+
+On a 2800 × 1840 tablet we checked landscape layout, captions, playback handoff, hold and cancellation during revival, repair coupling, power and life support, the reunion, restoring a save after cold fronts, pinch and rotation. Some development checks used interim footage and artwork. See the current test log above for coverage and frame timing under different loads.
+
 ## 0.0.7 · 棱镜 / Prism
 
 [复现步骤 / Porting workflow](Port.md) · [OHUnrealEngine by panedioic](https://github.com/panedioic/OHUnrealEngine) · [原生影片层 / ArkUI playback](Native/ColdCinema.ets) · [包体核验 / HAP inspection](AuditTablet.py)

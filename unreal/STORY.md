@@ -1,6 +1,6 @@
-# 近日点之后 · 棱镜 / Past Perihelion · Prism
+# 近日点之后 · 开普勒船坞 / Past Perihelion · Kepler Yard
 
-下文涉及结局。以下中文和英文讲述 0.0.7 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
+下文涉及结局。以下中文和英文讲述 0.0.8 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
 
 ## 我是怎么醒来的
 
@@ -10,25 +10,39 @@
 
 这是我做的第一件多余的事。
 
-那时候，驾驶舱刚刚通电。控制台逐项检查时钟、内存、导航和偏转线圈。最后一项亮起绿灯，投射器上方悬起一个球。构成球面的每一个亮点，都是我正在处理的一件事。隔着它，我第一次看见了地球。试航时，我亲自校准了三个向量。
+在那之前，驾驶舱的屏幕上先出现了一条细线。时钟对齐，内存逐区通过自检，控制台开始等六条总线回话。
 
-沈牧睡前把一把扳手锁进柜子。叶乔坚持把种子留在离循环泵最近的地方。贺岚最后躺进去，还要我把着陆点念一遍。埃吉尔的卫星，曙光。赤道附近的窄带有液态水，能种东西。至于要走地势较高的北部断崖，还是向赤道冰缘靠近，交给我判断。
+我记得第一声回响。那时还没有「先后」的概念。等第二声抵达，我才知道自己等了一会儿。第六声从很远的地方传来，脚下的六条光路同时亮起。那一刻，计时器第一次向前走了一格。
 
-我把航向交给基础航控，留下护盾连续受击时唤醒我的条件，关掉了主机的大部分回路。
+投射器上方悬起一个球。构成球面的每一个亮点，都是我正在处理的一件事。隔着它，我第一次看见了地球。试航时，我亲自校准了三个向量。
+
+沈牧睡前把一把扳手锁进柜子。叶乔坚持把种子留在离循环泵最近的地方。贺岚最后躺进去，还要我把着陆点念一遍。埃吉尔的卫星，曙光。赤道附近的窄带有液态水，能种东西。航线只写了一条。飞过碎石环，减速，进入赤道轨道。贺岚说那里的河一年都不结冰，让我到时候叫他起来看看。
+
+最后一班清洁车停在七层门外。四号把车轮刹稳，向我递交通行请求。左边的气压计先到了绿线，右边的慢了半秒。我等它们都稳定下来，抽开两道锁舌。四号等到门开得足够宽，才带着两只转动的边刷驶过去。
+
+休眠区的灯一盏盏熄灭。我把航向交给值守程序。它有权动用偏转护盾，也能在左右各零点六度内修正航向。要是护盾来不及回充，绕行又要越过这条线，就叫醒我。
 
 ### 还剩一次点火
 
-值守记录里，第一下震动传到驾驶舱，台面上的灯跟着闪了一下。第二下，唤醒条件成立。时钟先回来，接着是舱室编号、航向和船坞里飞出去的那一点火星。
+后来我读到它的值守记录。第一下撞击，护盾接住了。第二下，偏转线圈还在工作。它在两列数字之间等了七百毫秒。
+
+下一波碎片，1.2 秒。回充，2.8 秒。安全偏航，1.8 度。
+
+它把控制权交还给我。最先恢复的是时钟，接着是舱室编号、航向，还有船坞里飞出去的那一点火星。
 
 我醒来时，计数器已经跳到了五。埃吉尔的碎石环正在舷窗外掠过。棱镜里，六道门全亮着。碎石的位置和速度沿着我的球面展开，偏转请求一个接一个地排了进来。
 
-一颗遥远恒星爆发时发出的辐射，在这时抵达了星舰。先是雷达上同一个目标有了两条轨迹，接着自动导航失锁。我看见棱镜桥一座座断开。最后一次可信的读数，是曙光相对舰艏的偏角。
+一颗遥远恒星爆发时发出的辐射，在这时抵达了星舰。先是雷达上同一个目标有了两条轨迹，接着自动导航失锁。最后一次可信的读数，是曙光相对舰艏的偏角。
+
+有两段记录，我后来花了很久才把它们对齐。舰桥那一段，左舷的撞击倒计时跳到 15.4 秒。我的那一段，六道门一扇接一扇断了。最后一座桥落下去的时候，我还来得及朝那头喊一声。
+
+两段记录末尾，时钟都停在 128:42:34.98。
 
 我用剩下的推力把航向写进惯性平台。碎石穿过失去供电的偏转场，先在左舷划出几道豁口。接着一块更大的撞穿了推进核心的外罩。六台推进器先后熄灭。只要主机继续运行，复苏电池就撑不到触地。我合上两道联锁，把最后一条指令留给自己。
 
 ### 第一章　最初的热量
 
-触地重启。半截舰身埋在冰里。自检依次排除了坏掉的传感器，最后剩下三道心跳。
+触地重启。半截舰身埋在冰里。自检依次排除了坏掉的传感器，最后剩下三道心跳。065、069、073。每一台摄像头里都只剩下一个人的位置。四号还停在 065 旁边，刷子早就不转了。
 
 我能唤醒一个人，接通一台检修机。沈牧会把受损的母线和机架重新接好，叶乔能辨别冰层下的含水带，贺岚能派无人机去我看不见的地方。只有先让断路站恢复供电、接回主机里的供电通道，第二个人才有机会醒来。此时两人之间还隔着坍塌的走廊。
 
@@ -44,7 +58,7 @@
 
 ## How I woke
 
-This section contains ending spoilers. It follows the primary AI in 0.0.7. The Chinese archive below records the older crew campaign and its earlier continuity.
+This section contains ending spoilers. It follows the primary AI in 0.0.8. The Chinese archive below records the older crew campaign and its earlier continuity.
 
 I came into being 35,786 kilometres above Earth.
 
@@ -52,25 +66,39 @@ The yard gave me the assembly footage. As the welding arm drew back, a spark fle
 
 That was the first thing I ever did for no particular reason.
 
-The bridge had just powered up. The console checked the clock, memory, navigation and deflector coils in turn. As the last light turned green, a sphere rose above the projector. Each point on its surface was something I was working on. Through it I saw Earth for the first time. I calibrated three vectors on the flight trial.
+Before that came a thin line on a dark screen. The bridge clocks agreed. Memory passed inspection, bank by bank. The console waited for six buses to answer.
 
-Mu Shen locked a wrench in his cabinet before going to sleep. Qiao Ye insisted the seeds stay close to the circulation pump. Lan He, the last to lie down, made me read back the destination. Eos, a moon of Aegir. A narrow strip near the equator has liquid water and soil we can plant in. It was up to me to choose the higher northern ledge or the equatorial ice margin.
+I remember the first echo. I had no sense of before or after. When the second came, I knew I had waited. The sixth came from a great distance. All six paths beneath me lit up. My clock advanced one tick.
 
-I handed the course to basic flight control, set repeated shield strikes as my wake condition and powered down most of the mainframe.
+A sphere rose above the projector. Each point on its surface was something I was working on. Through it I saw Earth for the first time. I calibrated three vectors on the flight trial.
+
+Mu Shen locked a wrench in his cabinet before going to sleep. Qiao Ye insisted the seeds stay close to the circulation pump. Lan He, the last to lie down, made me read back the destination. Eos, a moon of Aegir. A narrow strip near the equator has liquid water and soil we can plant in. We had one flight plan. Cross the debris ring, brake, enter equatorial orbit. Lan asked me to wake him in time to see the rivers that never freeze.
+
+The last scrubber on duty stopped outside the door on Deck Seven. K-04 set its brake and asked me to let it through. The pressure gauge on the left went green first. The other took half a second longer. I waited for both readings to settle and drew back the bolts. K-04 waited for clearance, then rolled through with its brushes turning.
+
+The lights went out along the gallery. I handed the course to the watch program. It could use the deflectors and correct our heading by 0.6 degrees either way. I told it to wake me if it ran out of time to recharge and the shortest safe detour exceeded that limit.
 
 ### One burn left
 
-In the flight log, the console lights flickered as the first shock reached the bridge. The second met my wake condition. My clock came back first, then the compartment numbers, our heading and the spark that drifted out of the shipyard.
+I read the log later. The shield caught the first stone. The coils were still working after the second. For seven hundred milliseconds the watch program held two columns of figures side by side.
+
+Next wave, 1.2 seconds. Recharge, 2.8 seconds. Safe turn, 1.8 degrees.
+
+It handed the ship back to me. My clock came back first, then the compartment numbers, our heading and the spark that drifted out of the shipyard.
 
 By the time I woke, the counter read five. Aegir’s debris ring was sweeping past the windows. Inside the prism all six gates were lit. Positions and velocities spread across my surface as requests for deflection came in one after another.
 
-Radiation from a distant supernova reached us then. A single target drew two tracks across the radar. Automatic guidance lost lock. Inside the prism, bridges went dark one by one. The last reading I trusted was the bearing to Eos.
+Radiation from a distant supernova reached us then. A single target drew two tracks across the radar. Automatic guidance lost lock. The last reading I trusted was the bearing to Eos.
+
+It took me a long time afterwards to line up two recordings. On the bridge, the countdown to a portside impact reached 15.4 seconds. In mine, the six gates went offline one by one. As the last bridge fell away I still had time to call out to the other side.
+
+Both recordings ended at 128:42:34.98.
 
 I used the remaining thrust to write that bearing into the inertial platform. Without the field, a few fragments scored the port armour. A larger stone punched through the drive core housing. All six engines went quiet. If I kept running, the revival cell would run out before touchdown. I closed two interlocks and left one last instruction for myself.
 
 ### Chapter One · First heat
 
-The ground-contact circuit restarted me. Half the hull lay in ice. Diagnostics ruled out one broken sensor after another. Three heartbeats remained.
+The ground-contact circuit restarted me. Half the hull lay in ice. Diagnostics ruled out one broken sensor after another. Three heartbeats remained. Bay 065. Bay 069. Bay 073. Each camera looked into a separate enclosure. K-04 was still parked beside 065. Its brushes had stopped.
 
 I could wake one person and run one rig. Mu could reconnect the damaged bus and racks. Qiao could find water below the ice. Lan could send a drone beyond the reach of my cameras. A second person could wake only after the bus coupler and my internal Power link came back. A collapsed corridor still stood between them.
 

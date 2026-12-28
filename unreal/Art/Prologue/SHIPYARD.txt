@@ -1,0 +1,39 @@
+近日点之后    •    0.0.8    公开测试
+
+解压全部文件，双击 Start-HD.cmd。这个入口使用独立目录 PastPerihelion-Systems-HD，旧版的手动档和自动档留在原处。请勿混用旧版 4K 影片。
+
+想先看模型
+  主菜单 → 系统剖视。拖动旋转，滚轮或双指缩放。点名称定位，点「全景」返回，R 恢复视角。
+  Q 和 E 翻页。「推进工质」从增压瓶组一直通到主机。「姿态控制」展示向右转时舰艏左侧和舰艉右侧的喷口方向。
+  在「舰体图册」选 D07 左舷 07，再点「三维剖视」看休眠区。D08 与 D09 左舷 13 是同一座双层回收船坞。
+  选中一间舱室后，H 查看通道，B 追查配电，T 查看送风和回风。点舱号沿通道切换，点线路两端的标牌拉近或返回。
+  图中亮点演示选定管路的流向。这里展示建造状态，实际受损情况请看坠毁后的调度界面。
+
+想先试驾驶
+  「新的远航」开始后，第一段影片共 90 秒。按空格跳到检查，打开三项读数，按 F 接管。
+  按 V 切换视角。试着按住 D 两秒再松手，看舰体在反向喷气时继续转动、逐渐停稳。
+  WASD 或拖动调整姿态。小金菱形预示松键后的朝向。让目标圈套住准星，稳住再按空格点火。需要帮助可按住 F。
+  值守程序自动处理碎石环。超新星冲击后由你完成最后一次变轨。
+  影片全长 5 分 18 秒，有短时强光和撞击声。C 切换字幕，L 切换语言。文字模式可在设置中开启。
+
+公开测试    /    0.0.8    •    详情见 试玩说明.txt
+
+PAST PERIHELION    •    0.0.8    Kepler Yard
+
+Extract everything and launch Start-HD.cmd. Its PastPerihelion-Systems-HD profile leaves previous manual and automatic saves untouched. Keep older 4K video packs separate.
+
+Explore the ship
+  Open Ship systems. Drag to orbit. Scroll or pinch to zoom. Select a label to focus or Wide to return. R resets the view.
+  Use Q and E to browse. Propellant follows a pressurised tank to the drives. Attitude illustrates the jet directions for a turn to starboard.
+  Choose D07 port 07 in Deck plans and open Inspect in 3D to see the ward. D08 and D09 share the recovery dock at port 13.
+  Select a room. H shows access points, B traces power and T traces airflow. Choose a tag to follow a hatch or zoom in and out at a line endpoint.
+  Moving markers illustrate flow on selected routes in the as-built ship. The command screen reports the actual post-impact state.
+
+Fly a trial
+  In New voyage, watch the first 90 seconds or skip with Space. Inspect all three readouts and press F.
+  Press V to change camera. Hold D for two seconds and release. Watch the hull continue to turn as the opposite jets bring it to rest.
+  Steer with WASD or drag. The small gold diamond predicts the final heading. Centre the target, settle, then hold Space to burn. Hold F for assistance.
+  Guidance handles the debris automatically. You make the final correction after the radiation front.
+  The 5 min 18 s film contains flashes and impact sounds. C toggles captions. L changes language. A text log is available in Settings.
+
+Public test    /    0.0.8    •    See Controls.en.txt

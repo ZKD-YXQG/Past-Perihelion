@@ -4,27 +4,39 @@
 
 ## 简体中文
 
-**[下载 0.0.7 · 棱镜](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.7)**　单人科幻生存策略游戏，使用 [Unreal Engine 5.8](unreal/)。**L** 随时切换中英文。请从「新的远航」开始，想先试调度可以选「冰原开局」。[版本说明](unreal/RELEASE-007.md) · [操作指南](unreal/试玩说明.txt) · [构建方法](unreal/README.md)
+**[下载 0.0.8 · 开普勒船坞](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.8)**　[更新说明](unreal/RELEASE-008.md) · [试飞和分舱图册](unreal/Art/Prologue/Shipyard.md)
 
-![地球同步轨道上的总装船坞。开场影片画面](docs/prism/Yard.jpg)
+Windows 解压后用 **Start-HD.cmd** 启动独立存档。想沿用 0.0.7 的进度，先备份存档再运行 **PastPerihelion.exe**。主菜单进入「系统剖视」查看六层甲板。也可以从「舰体图册」选中 179 个舱室中的任意一间，打开三维剖视，按 H 查看舱门，B 追查配电，T 查看送风和回风。
+
+《近日点之后》是一款用 [Unreal Engine 5.8](unreal/) 制作的单人科幻生存策略游戏。按 **L** 随时切换中英文。从「新的远航」开始，或选「冰原开局」直接指挥救援。[操作指南](unreal/试玩说明.txt) · [构建方法](unreal/README.md)
+
+![地球同步轨道上的总装船坞。开场影片画面](docs/kepler/Assembly.jpg)
 
 ### 我是这艘船
 
-你是 07 号星舰的主控智能。驾驶舱的控制台通过自检，一个球形光场在投射器上方展开。那是你。你从船坞的总装记录里看见了第一道焊缝，亲眼看着最后一位船员进入休眠舱。检查舰体、操纵星舰离坞、选定曙光上的目标区域，把漫长的巡航交给基础航控。
+你是 07 号星舰的主控智能。你最早的记忆来自船坞录像。主机沿拉杆入座。两座反应堆和四只工质罐先后吊入，九段耐压舱扣紧。透过打开的隔离门，能看见通往机房的走廊。左舷主管锁紧后，两舷合壳，焊臂从三号推进器旁收回。通电后，[舰桥屏幕](docs/kepler/Bootstrap.jpg)开始逐区检查内存。六道回声依次穿过[棱镜](docs/kepler/Genesis.jpg)，一个球形光场在投射器上方展开。那是你。轮到你检查舰体，接管推进器，驾驶星舰离开地球同步轨道。
 
-气态巨行星埃吉尔的碎石环触发了护盾。连续撞击把你唤醒时，超新星的辐射前沿也到了。你只来得及做最后一次变轨，写好触地重启的指令，然后亲手关停主机。
+清洁车 K-04 在最后一道隔离门前停住。两侧气压平衡，门锁一一撤回，它才驶进休眠区。[Blender 工程](unreal/Art/Prism/Stillwater.blend)里保留了这段 27 秒的连续运镜。本次预览将走廊和休眠区的镜头延长到 33 秒。最后一位船员入睡后，你上传驶向曙光赤道温带的预定航线，把巡航交给值守程序。赤道终年无冰。失去制动后，星舰随机坠入北方冰原。
 
-| 地球轨道试航 | 主控处理护盾回波 |
+星舰穿过埃吉尔的碎石环。护盾需要 2.8 秒回充，下一波碎片却只差 1.2 秒。绕行要偏转 1.8°，超过值守程序 0.6° 的权限。两项异常持续 0.7 秒，[值守程序请求你接管](docs/kepler/Watchdog.jpg)。随后超新星的辐射前沿抵达。你抓住最后一次变轨的机会，写下触地重启的指令，亲手关停主机。
+
+试航时按 **V** 切换视角。按住 **D**，舰艏左侧与舰艉右侧喷气，产生向右的转矩。松手后，另一对喷口开始制动。以金色小菱形判断何时松手。碎石环由值守程序自动处理，画面直接接到辐射前沿。玩家仍要完成最后一次变轨。
+
+| 试航时的反推制动 | 打开外壳后的舰体系统 |
 | --- | --- |
-| ![试航时将航向圈移到准星](docs/prism/Flight.png) | ![棱镜空间内的主控与偏转线圈](docs/prism/Prism.png) |
+| ![试航时反向喷气](docs/kepler/Maneuver-zh.png) | ![舰体总装剖视](docs/kepler/Works-zh.png) |
 
 ### 雪掩住半截舰身
 
-自检还剩三道心跳。沈牧会修配电和服务器，叶乔懂钻井与育种，贺岚能驾驶吊索无人机。第一位复苏者和一台检修机是全部人手。先派谁去拆回合金，谁去抢修断路站？恢复供电后，第二人可以从另一舱段协作。直到第二章修通走廊，幸存者才能见面。
+自检时，你只听见[三个人的心跳](docs/kepler/Vitals.jpg)。切换 065、069、073 号舱的实时画面，长按确认第一位复苏者。沈牧会修配电和服务器，叶乔懂钻井与育种，贺岚能驾驶吊索无人机。第一位复苏者和一台检修机是全部人手。先派谁去拆回合金，谁去抢修断路站？恢复供电后，第二人可以从另一舱段协作。直到第二章修通走廊，幸存者才能见面。
+
+| 065 号舱复苏前 | 离舱后的空舱与束带 |
+| --- | --- |
+| ![065 号舱复苏前](docs/kepler/Bay-zh.png) | ![离舱后的空舱与束带](docs/kepler/Vacant-zh.png) |
 
 | 重新供电后的工地 | 接管六轮检修机 |
 | --- | --- |
-| ![已投入运行的冰原设备和管网](docs/prism/Outpost.png) | ![对准接收器，伸出对接臂](docs/prism/Tool.png) |
+| ![已投入运行的冰原设备和管网](docs/kepler/Outpost-zh.png) | ![对准接收器，伸出对接臂](docs/kepler/Tool-zh.png) |
 
 - **指挥冰原。** 从救生舱向 16 处工地派人或机器。调节供暖，分配合金和食水，给结冰的管道除冰。值班章程需要过半数支持，主控强制执行会失去信任。
 - **在不同位置接手。** 按 **P** 进入主机，穿过棱镜桥重新连接六套系统。按 **I** 切到应急电池舱，用两只拨杆把电压配到 48 V 或 36 V。每只应急匣只能向电网或供暖放电一次。
@@ -33,22 +45,39 @@
 
 | 应急电池舱 | 下一班的温度 |
 | --- | --- |
-| ![拨杆与供暖回路](docs/prism/Power.png) | ![根据当前指令比较储电和舱温](docs/prism/Outlook.png) |
+| ![拨杆与供暖回路](docs/kepler/Power-zh.png) | ![根据当前指令比较储电和舱温](docs/kepler/Outlook-zh.png) |
 
 图中的工地和预报使用后期进度示例。实机截图含中文界面，游戏内可切换英文。主菜单的「头盔记录」保留 0.0.6 的船员第一人称玩法，使用独立存档。
 
 ### 制作与下载
 
-- [六段序章](unreal/Art/Prologue/README.md) 的纯影片时长为 3 分 47 秒。玩家控制的试航、护盾和关机操作穿插其间。Windows 加装 4K 影片包后包含 3840 × 1608、60 fps 的宽银幕影片和高清回退版，移动端和源码使用 1920 × 804、60 fps。开场有短暂强光和撞击声，可逐段跳过。也可以在 **设置 → 航行记录 → 文字记录** 翻阅 40 条记录，保留全部接管操作。
+- [六段序章](unreal/Art/Prologue/README.md) 共 5 分 18 秒。影片字幕默认关闭，可按 C 切换。玩家控制的试航、最后点火和关机操作穿插其间。本版采用 1920 × 804、60 fps，旧版 4K 影片包的时间轴与本版不兼容。开场有短暂强光和撞击声，可逐段跳过。也可以在 **设置 → 航行记录 → 文字记录** 翻阅 42 条记录，保留全部接管操作。
 - 原创设计与制作方向由 **ZKD-YXQG** 主导，**OpenAI GPT（Codex）** 辅助程序开发、Blender 建模与运镜、声音剪辑、测试和整理。[脱敏开发对话](docs/dialogue/) · [剧情](unreal/STORY.md) · [美术清单](unreal/ART.md) · [声音来源](unreal/Audio/README.md) · [可编辑的球形主控](unreal/Art/Prism/Primary.blend)。
-- 本版配乐和音效由 **OpenAI Sound** 生成。六段器乐和七组音效的[无损原件](unreal/Audio/PrismStage/)与[混音脚本](unreal/Audio/PrismStage.py)随源码提供。驾驶舱的第二次震动触发唤醒，系统恢复时计数器跳到五。七次小撞击、推进核心破裂、再入和触地分别配了不同的声音。往期工程 [《蓝色晨昏线》](unreal/Audio/BlueTerminator/) 和 [《纬度》](unreal/Audio/EquatorScore.py) 中使用过的采样包含 [Versilian Studios VSCO 2 CE](https://versilian-studios.com/vsco-community/)。
+- 本版配乐和音效由 **OpenAI Sound** 生成。六段器乐和七组音效的[无损原件](unreal/Audio/PrismStage/)与[影片混音脚本](unreal/Audio/KeplerMix.py)随源码提供。总装时先听见导轨制动。直到六条通道一一接通，音乐才跟着展开。门锁、轮毂电机和气压确认声跟随清洁车的动作。两项风险共同触发接管，系统恢复时计数器跳到五。七次小撞击、推进核心破裂、再入和触地分别配了不同的声音。往期工程 [《蓝色晨昏线》](unreal/Audio/BlueTerminator/) 和 [《纬度》](unreal/Audio/EquatorScore.py) 中使用过的采样包含 [Versilian Studios VSCO 2 CE](https://versilian-studios.com/vsco-community/)。
 - [鸿蒙移植步骤](harmony/Port.md) · [构建和中国大陆提审准备](harmony/)。感谢 [panedioic](https://github.com/panedioic) 提供 [OHUnrealEngine](https://github.com/panedioic/OHUnrealEngine)。上游需要 Epic 引擎源码权限。实验 HAP 为未签名的 ARM64 包，需要匹配的签名，尚未上架。[华为平板实测](harmony/Build.md)使用独立的本地调试签名。
 
-[Windows 高清版](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Win64-HD.zip) · [可选 4K 影片包](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Win64-4K-Upgrade.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Android-arm64-ASTC.apk) · [鸿蒙未签名 HAP](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-HarmonyOS-arm64-unsigned.hap) · [高清片头](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/Prism-0.0.7-HD60.mp4) · [4K 片头](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/Prism-0.0.7-4K60.mp4) · [SHA-256](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/SHA256SUMS-v0.0.7.txt)
+**0.0.8 · 本版下载**　高清影片共 318 秒，含 68 秒总装。把审片页与 `Kepler-0.0.8-HD60.mp4` 放在同一目录，可查看 34 个镜头。船坞资料包另含可编辑的 Blender 母工程、设备表和三段演示。总装过程中有些部件仍会相互穿入。三维剖视用于检查结构，暂未开放全舰步行。Android 为测试 APK，实验性鸿蒙 HAP 需匹配签名后安装。本次剪辑的两个移动包都未完成真机验收。
 
-先解压 Windows 高清版，运行最外层的 `PastPerihelion.exe`。要用原生 4K 片源，请将可选影片包解压到同一目录，合并同名文件夹。两版共用存档。0.0.6「赤道航线」只做本地预览，公开版本从 0.0.5 直接升级。
+| 平台或文件 | 下载 |
+| --- | --- |
+| Windows HD | [PastPerihelion-0.0.8-Win64-HD.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/PastPerihelion-0.0.8-Win64-HD.zip) |
+| Android ARM64 · ASTC | [PastPerihelion-0.0.8-Android-arm64-ASTC.apk](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/PastPerihelion-0.0.8-Android-arm64-ASTC.apk) |
+| HarmonyOS ARM64 | [PastPerihelion-0.0.8-HarmonyOS-arm64-unsigned.hap](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/PastPerihelion-0.0.8-HarmonyOS-arm64-unsigned.hap) |
+| HD · 60 fps | [Kepler-0.0.8-HD60.mp4](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8-HD60.mp4) |
+| 中文 · SRT | [Kepler-0.0.8.zh.srt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8.zh.srt) |
+| English · SRT | [Kepler-0.0.8.en.srt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8.en.srt) |
+| Prism · WAV | [Prism-Suite.wav](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Prism-Suite.wav) |
+| Prism · MP3 | [Prism-Suite.mp3](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Prism-Suite.mp3) |
+| 源码 | [PastPerihelion-0.0.8-Source.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/PastPerihelion-0.0.8-Source.zip) |
+| Blender · Kepler Yard | [Kepler-0.0.8-Shipyard.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8-Shipyard.zip) |
+| 离线审片页 | [Kepler-0.0.8-Review.html](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8-Review.html) |
+| SHA-256 | [SHA256SUMS-v0.0.8.txt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/SHA256SUMS-v0.0.8.txt) |
 
-[项目看板](docs/project/) · [构建与验收](docs/project/RELEASE.md) · [测试记录](docs/project/VALIDATION-007.md) · [版本沿革](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
+**0.0.7 公开附件**　[Windows 高清版](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Win64-HD.zip) · [可选 4K 影片包](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Win64-4K-Upgrade.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Android-arm64-ASTC.apk) · [鸿蒙未签名 HAP](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-HarmonyOS-arm64-unsigned.hap) · [高清片头](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/Prism-0.0.7-HD60.mp4) · [4K 片头](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/Prism-0.0.7-4K60.mp4) · [SHA-256](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/SHA256SUMS-v0.0.7.txt)
+
+上方 0.0.7 的 4K 影片包仅与 0.0.7 配套。0.0.6「赤道航线」为内部预览。
+
+[项目看板](docs/project/) · [构建与验收](docs/project/RELEASE.md) · [本版测试](docs/project/VALIDATION-008.md) · [版本沿革](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
 
 下方保留中文旧版，其三分钟开场使用低分辨率渲染和光流补帧。
 
@@ -71,27 +100,39 @@
 
 ## English
 
-**[Past Perihelion 0.0.7 · Prism](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.7)** is a single-player science fiction survival strategy game built in [Unreal Engine 5.8](unreal/). Press **L** to change languages. Choose **New voyage** for the full story or **Cold start** to try commanding the crash site straight away. [Release notes](unreal/RELEASE-007.md) · [Controls](unreal/Controls.en.txt) · [Build instructions](unreal/README.md)
+**[Download 0.0.8 · Kepler Yard](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.8)**　[Release notes](unreal/RELEASE-008.md#english) · [Flight and deck guide](unreal/Art/Prologue/Shipyard.md#english)
 
-![The assembly yard in geostationary orbit, from the opening film](docs/prism/Yard.jpg)
+Extract Windows HD and launch **Start-HD.cmd** for a separate profile. To continue a 0.0.7 game, back up your saves and run **PastPerihelion.exe**. Open **Ship systems** on the title screen for a six-deck cutaway. In **Deck plans**, pick any of 179 compartments and choose Inspect in 3D. Use H for hatches, B for power and T for air supply and return.
+
+Past Perihelion is a single-player science fiction survival strategy game built in [Unreal Engine 5.8](unreal/). Press **L** to switch languages. Choose **New voyage** for the full story or **Cold start** to command the rescue directly. [Controls](unreal/Controls.en.txt) · [Build instructions](unreal/README.md)
+
+![The assembly yard in geostationary orbit, from the opening film](docs/kepler/Assembly.jpg)
 
 ### I am this ship
 
-You are the primary AI of Asteria 07. When the bridge console passes its self-test, a sphere of light unfolds above the projector. That is you. The yard cameras show you the first weld. You see the last crew member enter stasis for yourself. Inspect the hull, steer clear of the yard, choose a target on Eos and hand the long cruise to basic flight control.
+You are the primary AI of Asteria 07. Your earliest memory comes from the yard cameras. Six engines slide home on drawbars. Two reactors and four propellant tanks descend into the cradles. Nine pressure sections interlock. An isolation door opens onto the passage to the core. The port line locks and the hull closes. A welding arm draws back from the third engine. The [bridge console](docs/kepler/Bootstrap.jpg) tests each bank of memory. Six echoes return through [the prism](docs/kepler/Genesis.jpg), and a sphere of light rises from the projector. That is you. Inspect the hull, take the thrusters online and steer the ship out of geostationary orbit.
 
-Debris orbiting the gas giant Aegir triggers the deflectors. Repeated impacts wake you just as radiation from a supernova reaches the ship. You have time for one final course correction. You program a restart on ground contact and shut down your own computer.
+K-04 stops at the last isolation door. Once pressure equalises and the bolts retract, the scrubber rolls into the gallery. The [editable Blender scene](unreal/Art/Prism/Stillwater.blend) covers all 27 seconds on one timeline. This preview extends the passage and ward to 33 seconds. After the last crew member enters stasis, upload the planned course for the temperate, ice-free equator of Eos. A braking failure sends you to a random site in the northern ice fields.
 
-| Flight trials above Earth | Handling shield contacts |
+Inside Aegir’s debris ring, shield recharge takes 2.8 seconds. The next wave is only 1.2 seconds away. The safe course requires a 1.8° turn, beyond the watch program’s 0.6° authority. When both limits persist for 0.7 seconds, the [watch program requests a handover](docs/kepler/Watchdog.jpg). Then the supernova front arrives. You make one final course correction, program a restart on impact and shut down your own computer.
+
+During trials, press **V** to change view. Hold **D** to fire the bow port and aft starboard jets together. The opposite pair brakes the turn on release. Watch the small gold diamond to anticipate the final heading. The watch handles the debris, and playback continues into the radiation front. The last orbital correction remains in your hands.
+
+| Braking an orbital turn | The machinery before closeout |
 | --- | --- |
-| ![Align the target ring in a flight trial](docs/prism/Flight.png) | ![The primary AI in prism space with deflector controls](docs/prism/Prism.png) |
+| ![Firing the counter-thrust pair](docs/kepler/Maneuver-en.png) | ![Three-dimensional sectional view](docs/kepler/Works-en.png) |
 
 ### Half the hull lies under snow
 
-Diagnostics return three heartbeats. Mu Shen repairs power and computers. Qiao Ye knows drilling and cultivation. Lan He can fly the sling drone. You have one survivor awake and one maintenance rig. Who will salvage alloy and who will restore power? Once electricity returns, a second survivor can help from a separate compartment. Nobody can meet face to face until you reopen the corridor in Chapter Two.
+Diagnostics return [three heartbeats](docs/kepler/Vitals.jpg). Switch between live views of bays 065, 069 and 073. Hold to authorise the first revival. Mu Shen repairs power and computers. Qiao Ye knows drilling and cultivation. Lan He can fly the sling drone. You have one survivor awake and one maintenance rig. Who will salvage alloy and who will restore power? Once electricity returns, a second survivor can help from a separate compartment. Nobody can meet face to face until you reopen the corridor in Chapter Two.
+
+| Bay 065 before revival | The vacant berth and harness |
+| --- | --- |
+| ![Bay 065 before revival](docs/kepler/Bay-en.png) | ![The vacant berth and harness](docs/kepler/Vacant-en.png) |
 
 | Worksites after power returns | Taking control of a six-wheel rig |
 | --- | --- |
-| ![Live equipment and utility runs across the ice](docs/prism/Outpost.png) | ![Align the receiver and extend the coupling arm](docs/prism/Tool.png) |
+| ![Live equipment and utility runs across the ice](docs/kepler/Outpost-en.png) | ![Align the receiver and extend the coupling arm](docs/kepler/Tool-en.png) |
 
 - **Command the ice field.** Send people or machines from the berth gallery to 16 worksites. Balance heat, alloy, water and rations. Clear ice from pipes. Watch charters require a majority. Overriding a vote costs trust.
 - **Step in anywhere.** Press **P** to cross prism bridges inside the computer and reconnect six systems. Press **I** to see the reserve cells. Set two switches to total 48 V or 36 V. Each bank can power the grid or heat the cabin once.
@@ -100,22 +141,39 @@ Diagnostics return three heartbeats. Mu Shen repairs power and computers. Qiao Y
 
 | Reserve battery room | The next watch |
 | --- | --- |
-| ![Physical switches and cabin heat circuit](docs/prism/Power.png) | ![Comparing charge and cabin temperature for current orders](docs/prism/Outlook.png) |
+| ![Physical switches and cabin heat circuit](docs/kepler/Power-en.png) | ![Comparing charge and cabin temperature for current orders](docs/kepler/Outlook-en.png) |
 
 The outpost and forecast images use a late-game example. The screenshots show the Chinese UI. English is available in the game. The **Helmet archive** preserves the first-person crew campaign from 0.0.6 with separate saves.
 
 ### Production and downloads
 
-- [The six opening sequences](unreal/Art/Prologue/README.md) contain 3 minutes and 47 seconds of film. Flight trials, shield control and shutdown happen between sequences. Windows with the optional film pack includes 3840 × 1608 at 60 fps and an HD fallback. Mobile and source builds use 1920 × 804 at 60 fps. The opening includes flashes and impact sounds. Each reel can be skipped separately. **Settings → Flight log → Text only** puts the same 40 entries on player-paced pages and preserves all control handoffs.
+- [The six opening sequences](unreal/Art/Prologue/README.md) contain 5 minutes 18 seconds of film. Captions start off. Press C to toggle them. Flight trials, the final burn and shutdown happen between sequences. The HD cut runs at 1920 × 804 and 60 fps. Earlier 4K packs use a different timeline. The opening includes flashes and impact sounds. Each reel can be skipped separately. **Settings → Flight log → Text only** puts the same 42 entries on player-paced pages and preserves all control handoffs.
 - **ZKD-YXQG** directs the game's design and production. **OpenAI GPT (Codex)** assisted with code, Blender modelling and cinematography, audio editing, testing and packaging. [Redacted conversations in English](docs/dialogue/README.en.md) · [Story](unreal/STORY.md) · [Art credits](unreal/ART.md) · [Sound sources](unreal/Audio/README.md) · [Editable spherical primary](unreal/Art/Prism/Primary.blend).
-- **OpenAI Sound** generated this version’s music and effects. The source includes [lossless audio](unreal/Audio/PrismStage/) for six instrumental pieces and seven effects sessions plus the [editing scripts](unreal/Audio/PrismStage.py). The second shock on the bridge triggers wake-up. The counter reads five when the primary recovers. Seven glancing hits, the drive breach, re-entry and ground contact have distinct cues. Earlier [Blue Terminator](unreal/Audio/BlueTerminator/) and [Latitude](unreal/Audio/EquatorScore.py) sessions used samples including [Versilian Studios VSCO 2 CE](https://versilian-studios.com/vsco-community/).
+- **OpenAI Sound** generated this version’s music and effects. The source includes [lossless audio](unreal/Audio/PrismStage/) for six instrumental pieces and seven effects sessions plus the [film mix](unreal/Audio/KeplerMix.py). The brakes on the slipway lead the first scene. The music opens up as the six links come alive. Wheel motors, latches and pressure checks follow K-04. Two simultaneous risks trigger the handover. The counter reads five when the primary recovers. Seven glancing hits, the drive breach, re-entry and ground contact have distinct cues. Earlier [Blue Terminator](unreal/Audio/BlueTerminator/) and [Latitude](unreal/Audio/EquatorScore.py) sessions used samples including [Versilian Studios VSCO 2 CE](https://versilian-studios.com/vsco-community/).
 - [HarmonyOS port](harmony/Port.md) · [Builds and mainland China submission preparation](harmony/). Thanks to [panedioic](https://github.com/panedioic) for [OHUnrealEngine](https://github.com/panedioic/OHUnrealEngine). Upstream access requires Epic engine source permissions. The experimental unsigned ARM64 HAP needs a matching signature. No store release has been submitted. [Huawei tablet tests](harmony/Build.md) use a separate local debug signature.
 
-[Windows HD](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Win64-HD.zip) · [4K film upgrade](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Win64-4K-Upgrade.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Android-arm64-ASTC.apk) · [Unsigned HarmonyOS HAP](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-HarmonyOS-arm64-unsigned.hap) · [Full film in HD](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/Prism-0.0.7-HD60.mp4) · [Full film in 4K](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/Prism-0.0.7-4K60.mp4) · [SHA-256](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/SHA256SUMS-v0.0.7.txt)
+**0.0.8 · Downloads**　The 318 s HD cut includes 68 seconds of assembly. Keep the review page beside `Kepler-0.0.8-HD60.mp4` for a bilingual index of 34 shots. The separate shipyard kit includes the editable Blender file, equipment registers and three videos. Some parts still intersect during construction. The animated cutaway is an inspection tool, not a walkable level. The Android package is a test APK. The experimental HarmonyOS HAP needs compatible signing. Neither mobile package has completed a physical device pass for this cut.
 
-Extract Windows HD and run the top-level `PastPerihelion.exe`. For native 4K video, extract the optional film pack into the same directory and merge the folders. Both editions share saves. Version 0.0.6, Equator, was a local preview. The public upgrade goes directly from 0.0.5 to 0.0.7.
+| Platform or file | Download |
+| --- | --- |
+| Windows HD | [PastPerihelion-0.0.8-Win64-HD.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/PastPerihelion-0.0.8-Win64-HD.zip) |
+| Android ARM64 · ASTC | [PastPerihelion-0.0.8-Android-arm64-ASTC.apk](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/PastPerihelion-0.0.8-Android-arm64-ASTC.apk) |
+| HarmonyOS ARM64 | [PastPerihelion-0.0.8-HarmonyOS-arm64-unsigned.hap](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/PastPerihelion-0.0.8-HarmonyOS-arm64-unsigned.hap) |
+| HD · 60 fps | [Kepler-0.0.8-HD60.mp4](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8-HD60.mp4) |
+| 中文 · SRT | [Kepler-0.0.8.zh.srt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8.zh.srt) |
+| English · SRT | [Kepler-0.0.8.en.srt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8.en.srt) |
+| Prism · WAV | [Prism-Suite.wav](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Prism-Suite.wav) |
+| Prism · MP3 | [Prism-Suite.mp3](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Prism-Suite.mp3) |
+| Source | [PastPerihelion-0.0.8-Source.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/PastPerihelion-0.0.8-Source.zip) |
+| Blender · Kepler Yard | [Kepler-0.0.8-Shipyard.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8-Shipyard.zip) |
+| Review index | [Kepler-0.0.8-Review.html](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/Kepler-0.0.8-Review.html) |
+| SHA-256 | [SHA256SUMS-v0.0.8.txt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.8/SHA256SUMS-v0.0.8.txt) |
 
-[Project board](docs/project/#english) · [Build and verification](docs/project/RELEASE.md#english) · [Playtest report](docs/project/VALIDATION-007.md#english) · [Version history](CHANGELOG.md) · [Contributing](CONTRIBUTING.md#english)
+**0.0.7 public downloads**　[Windows HD](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Win64-HD.zip) · [4K film upgrade](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Win64-4K-Upgrade.zip) · [Android ARM64](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-Android-arm64-ASTC.apk) · [Unsigned HarmonyOS HAP](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/PastPerihelion-0.0.7-HarmonyOS-arm64-unsigned.hap) · [Full film in HD](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/Prism-0.0.7-HD60.mp4) · [Full film in 4K](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/Prism-0.0.7-4K60.mp4) · [SHA-256](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.0.7/SHA256SUMS-v0.0.7.txt)
+
+The 0.0.7 4K pack above is for 0.0.7 only. Version 0.0.6 Equator stayed in local testing.
+
+[Project board](docs/project/#english) · [Build and verification](docs/project/RELEASE.md#english) · [Playtest report](docs/project/VALIDATION-008.md#english) · [Version history](CHANGELOG.md) · [Contributing](CONTRIBUTING.md#english)
 
 The older Chinese edition below uses lower-resolution rendering and optical-flow interpolation for its three-minute opening.
 

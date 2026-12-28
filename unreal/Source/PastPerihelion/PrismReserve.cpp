@@ -42,6 +42,9 @@ void APrismPawn::PrepareReserve(){
     for(int i=0;i<4;++i){
         auto* arm=Ship->MountModel(ReserveRoom,TEXT("SiteIsolator"));
         arm->SetRelativeLocation({Lane(i),-27.,149.});Poles.Add(arm);
+        auto* needle=Ship->MountModel(ReserveRoom,TEXT("SiteNeedle"));
+        if(needle)needle->SetRelativeLocation({Lane(i),-25.,211.});
+        Needles.Add(needle);
         auto* light=Lamp7(ReserveRoom,{Lane(i),-38.,190.},Cold,960.f,81.);
         PilotLamps.Add(light);
     }
@@ -76,6 +79,13 @@ void APrismPawn::ReserveTick(float dt){
         Latch[i]=FMath::FInterpConstantTo(Latch[i],target,dt,4.89f);
         const double k=FMath::SmoothStep(0.f,1.f,Latch[i]);
         Poles[i]->SetRelativeRotation(FRotator(.0,.0,42.-84.*k));
+        if(Needles.IsValidIndex(i)&&Needles[i]){
+            // A de-energised cell returns to zero. The pointer travels along
+            // the same 0..36 V arc as the tick marks on the ceramic dial.
+            const double volts=accessible?PP7::State::Potential(Bank,1<<i)*k:0.;
+            const double angle=-.694+4.39*volts/36.;
+            Needles[i]->SetRelativeRotation(FRotator(FMath::RadiansToDegrees(angle),0.,0.));
+        }
         PilotLamps[i]->SetLightColor(shade);
         PilotLamps[i]->SetIntensity(!accessible?64.f:Latch[i]*(2184.f+314*FMath::Sin(7.2*t))+54.f);
     }
@@ -89,7 +99,7 @@ void APrismPawn::ReserveTick(float dt){
     auto hue=[&](uint8 a){return charge?FColor(97,214,251,a):FColor(255,134,49,a);};
     for(int i=0;i<4;++i){
         auto col=accessible?hue(uint8(238*Latch[i])):FColor(0,0,0,0);
-        layer.Quad({Lane(i),-27,211},right*12,up*12,col,1);
+        layer.Quad({Lane(i),-27,196},right*6.9,up*3.1,col,1);
         for(int j=0;j<5;++j){
             const auto k=FMath::Frac(.72*t+j*.2);
             layer.Quad({Lane(i)+9,-17,18.+k*47},right*2.,up*7.,col,1);
@@ -163,7 +173,7 @@ void Frame::reserve(){
         PP_FORMAT("舱温上升 %.1f°C，苏醒船员挂虑减少 9。","Raises cabin heat by %.1f°C. Awake crew lose 9 stress.",FMath::Clamp(28.f-S.Temp,0.f,7.f));
     wrap(note,x,y+354,352,15.7f,Mute);
     line(x,y+415,x+358,y+415,Border);
-    label(PP_WORD("输出电压","Output"),x,y+439,17,White,152,Strong);
+    label(used?PP_WORD("放电记录","Last discharge"):PP_WORD("输出电压","Output"),x,y+439,17,White,152,Strong);
     end(FString::Printf(TEXT("%02d  /  %02d V"),volts,target),x+358,y+429,26,live,231,Mono);
     bar(x,y+481,358,5,float(volts)/target,live,true);
     FString msg=used?(output==1?PP_WORD("已接通主电网","Delivered to grid"):PP_WORD("已接通供暖","Delivered to heating")):

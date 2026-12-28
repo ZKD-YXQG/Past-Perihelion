@@ -88,27 +88,8 @@ for j in range(14):
     for s in (-1,1):
         beam((x-1160,s*2010,700),(x+1160,s*1990,1740),173,230,1,35)
         box((x,s*1860,1990),(2360,245,200),3 if j%4==1 else 2,40)
-# Fore shield. Deep stepped bridge and external ranging array.
-name='01 ablation shroud and bridge'
-for x,X,w,h,W,H,z,Z,m in [(11200,14200,5300,4700,7900,6100,0,130,2),(14200,18850,7900,6100,8130,5580,130,45,1),(18850,22200,8130,5580,6200,3850,45,-370,8),(22200,24500,6200,3850,3950,2340,-370,-605,1),(24500,25200,3950,2340,2400,1350,-605,-704,6)]:
-    pod(x,X,0,z,w,h,W,H,m,.22,Z)
-for i in range(6):
-    x=14750+710*i
-    pod(x,x+662,0,110-i*12,8030+i*42,6080-70*i,8066+i*42,6014-70*i,3 if i==1 else 1)
-    for s in (-1,1):
-        box((x+326,s*(4027+i*21),270),(565,36,520),2,14)
-        for k in range(4):box((x+100+147*k,s*(4060+i*21),266),(75,55,374),6,10,(0,.36,0))
-for s in (-1,1):
-    beam((13550,2830*s,2180),(21200,s*2420,1190),456,384,2,105)
-    beam((17800,3710*s,-1060),(23780,s*2360,-1180),310,288,3,67)
-    pod(12800,18230,1250*s,2820,1670,1480,1550,1260,1)
-    box((15930,s*2066,3350),(3690,105,435),6,42)
-    mosaic((15930,s*2123,3420),157,135,23,2,7)
-    box((15800,s*1230,3635),(4220,1860,211),2,87,(0,.035,0))
-    for i in range(3):pipe((19600,1920*s,2330-i*90),(24620-i*766,1450*s,1100-i*85),54,0)
-for j in range(6):
-    box((13700+j*274,0,3860),(112,128,1100-j*119),0,21,(0,.21,0))
-    box((13802+j*261,0,4400-j*57),(80,85,63),4)
+# New forebody loft and structural datum table. Shared by the film and UE.
+exec(compile((out/'Art/KeplerStations.py').read_bytes(),'KeplerStations','exec'))
 # Habitation section. Ribbed, modular pressure shells on both sides of the truss.
 name='02 habitation cylinders'
 pod(-7810,9920,0,0,6090,4990,6090,4990,6)
@@ -139,7 +120,7 @@ for i in range(12):
             box((x,s*3555,z),(206,95,126),3 if z==815 else 0,23)
 # Massive clamping rings, compression bolts and tangential feed pipes.
 name='03 orbital collars'
-for x in (-8020,-4380,3810,9970):
+for x in [round(p*100) for p in RINGS]:
     for k,offset in enumerate((-254,0,254)):
         collar(x+offset,0,0,(97,390,97)[k],4080-k%2*126,3710-k%2*126,737,2 if k==1 else 1,40)
     for i in range(32):
@@ -152,16 +133,16 @@ for x in (-8020,-4380,3810,9970):
 exec(compile((out/'Art/HeatExchange.py').read_bytes(),'HeatExchange','exec'))
 for side in (-1,1):
     for lane in range(3):
-        x=-14920+1850*lane
+        x=round(SHOES[lane]*100)
         stage='flight' if side<0 else 'common'
         for j in range(8):
-            name='04 outboard' if side<0 and j>lane else '04 radiator cassettes'
-            exchanger((x-675*j,side*(4260+j*1320),2270+j*310),side)
+            name='04 outboard' if side<0 and j>lane else '04 port manifolds' if side<0 else '04 radiator cassettes'
+            exchanger(V(leaf_station(lane,j,side))*100,side,LEAF_PITCH[lane])
         if side<0:
             stage='wreck';name='04 folded vanes'
             for j in range(lane+1):
                 exchanger((x-675*j,-4210-j*1250,2190+j*252),side,.232-.056*j,.044*lane,True)
-        stage='common';name='04 heat pipe truss'
+        stage='common';name='04 port truss' if side<0 else '04 heat pipe truss'
         beam((x,side*844,1122),(x+306,side*3760,2167),395,323,2,73)
         for k in (-1,1):
             beam((x+610*k,side*1880,1120),(x+230,side*3660,2080),104,147,8,22)
@@ -215,7 +196,7 @@ for i in range(11):
             beam((x-626+k*1252,side*3070,1542),(x-626+k*1252,side*1800,2813),47,42,0)
         for k in range(7):
             box((x-492+k*164,side*3190,1210),(137,115,101),0 if k%3 else 8,17)
-for x in (-7480,-5090,-2700,4470):
+for x in [round(p*100) for p in WATER_BAYS]:
     for k in (-1,1):
         for i in range(9):
             box((x+k*793,-4200,571-i*94),(66,24,64),0,8)
@@ -240,7 +221,8 @@ for s in (-1,1):
     for i in range(13):
         x=-20700+242*i
         box((x,s*4230,2840-i*88),(174,2030,510),8,63,(0,.29,0))
-for en,(x,y,z,r) in enumerate([(-25000,0,1360,1990),(-24650,0,-1810,1460),(-24100,-3930,970,1550),(-24100,3930,970,1550),(-23330,-2860,-1910,1030),(-23330,2860,-1910,1030)]):
+for en,values in enumerate(ENGINES):
+    x,y,z,r=[v*100 for v in values]
     name='08 thrust chamber %02d'%en
     tube([(x,r),(x+1170,r*.84),(x+2130,r*.90),(x+2740,r*1.08),(x+4210,r*1.08),(x+5280,r*.7)],y,z,0,40)
     # Bell interior uses the interior normals of a reversed profile
@@ -264,9 +246,8 @@ for en,(x,y,z,r) in enumerate([(-25000,0,1360,1990),(-24650,0,-1810,1460),(-2410
             box(point(2980,1.16),(391,43,44),7 if en%2 else 10)
 # Interlocking cargo carriers, deck supports and exposed machine labels on the port side.
 name='09 outer service row'
-for j in range(6):
-    x=-7480+2390*j
-    if abs(x)<2360:continue
+for j,centre in enumerate(WATER_BAYS):
+    x=round(centre*100)
     box((x,-3660,-366),(1850,850,2336),2,123)
     box((x,-4110,161),(1720,165,1010),1,53)
     digits((x,-4196,150),612,'%02d'%(j+4),0)
@@ -417,6 +398,8 @@ for s in (-1,1):
         a=[x+V((cos(k*pi/4)*q.x,sin(k*pi/4)*q.y,-.5*q.z)) for k in range(8)]
         b=[x+V((cos(k*pi/4)*q.x*.7,sin(k*pi/4)*q.y*.6,.6*q.z*rng.uniform(.5,1.3))) for k in range(8)]
         join(a,b,5)
+exec(compile((out/'Art/KeplerHull.py').read_bytes(),'KeplerHull','exec'))
+exec(compile((out/'Art/Fairwater.py').read_bytes(),'Fairwater','exec'))
 detail=out/'Art/FlightDetail.py'
 exec(compile(detail.read_bytes(),str(detail),'exec'))
 trimfile=out/'Art/TrimVolumes.py'

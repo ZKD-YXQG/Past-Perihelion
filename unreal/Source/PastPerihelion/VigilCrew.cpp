@@ -29,7 +29,7 @@ namespace {
 struct FSuitBatch {
     TArray<FVector> P,N;
     TArray<int32> I;
-    TArray<FVector2D> UV;
+    TArray<FVector2D> UV,Finish,TintRG,Trim;
 };
 FVector ReadJoint(const uint8* Data){
     float V[3];FMemory::Memcpy(V,Data,sizeof(V));
@@ -59,29 +59,52 @@ void AVigilCrew::Fit(APPShip* Craft,int32 Profession,bool FieldRoot){
         (FieldRoot?Profession==3:Profession==1)?FLinearColor(.69f,.179f,.028f):Profession==2?FLinearColor(.041f,.382f,.269f):FLinearColor(.066f,.212f,.419f),
         {1,.12f,.016f},{.482f,.56f,.59f},{.017f,.031f,.043f},{.517f,.847f,1.f},{.306f,.321f,.331f},
         {.013f,.019f,.023f},{.75f,.79f,.78f},{.051f,.056f,.064f},{.724f,.408f,.044f}};
-    UMaterialInstanceDynamic* Materials[13];
-    for(int k=0;k<13;++k){
+    // Expedition equipment shares one opaque shader. Each rigid joint can
+    // submit its entire kit together. The helmet archive keeps its old MIDs.
+    auto* suit=FieldRoot?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Prism/M_Expedition.M_Expedition")):nullptr;
+    if(FieldRoot&&!suit)UE_LOG(LogTemp,Warning,TEXT("KEPLER_SUIT fallback"));
+    if(suit){
+        auto* layer=UMaterialInstanceDynamic::Create(suit,this);
+        // Tiled command terrain uses the mobile renderer with a single
+        // directional key. Its unlit snow cannot return any bounce light.
+        layer->SetScalarParameterValue(TEXT("SnowReturn"),Craft->SurveyTiles.Num()>1?1.f:.12f);
+        suit=layer;
+    }
+    auto rough=[](int k){return k==6?.083f:k==5||k==11?.238f:k==8||k==9?.733f:.391f;};
+    auto metal=[](int k){return k==6||k==5||k==11||k==12?.82f:k==8||k==9?.043f:.292f;};
+    auto cloth=[](int k){return k==8||k==0||k==9;};
+    auto lamp=[](int k){return k==4?1.88f:k==7?3.6f:0.f;};
+    UMaterialInstanceDynamic* Materials[13]{};
+    if(!suit)for(int k=0;k<13;++k){
         UMaterialInstanceDynamic* Mat=UMaterialInstanceDynamic::Create(Vessel->WatchLayer,this);
         Materials[k]=Mat;
         Mat->SetVectorParameterValue(TEXT("Pigment"),Paint[k]);
-        Mat->SetScalarParameterValue(TEXT("Rough"),k==6?.083f:k==5||k==11?.238f:k==8||k==9?.733f:.391f);
-        Mat->SetScalarParameterValue(TEXT("Metal"),k==6||k==5||k==11||k==12?.82f:k==8||k==9?.043f:.292f);
+        Mat->SetScalarParameterValue(TEXT("Rough"),rough(k));
+        Mat->SetScalarParameterValue(TEXT("Metal"),metal(k));
         Mat->SetScalarParameterValue(TEXT("Mirror"),k==6?1.f:0.f);
-        Mat->SetScalarParameterValue(TEXT("Cloth"),k==8||k==0||k==9?1.f:0.f);
-        Mat->SetScalarParameterValue(TEXT("Lamp"),k==4?1.88f:k==7?3.6f:0.f);
+        Mat->SetScalarParameterValue(TEXT("Cloth"),cloth(k)?1.f:0.f);
+        Mat->SetScalarParameterValue(TEXT("Lamp"),lamp(k));
     }
-    TArray<FSuitBatch> Sections;Sections.SetNum(15*13);
+    TArray<FSuitBatch> Sections;Sections.SetNum(suit?15:15*13);
+    int submitted=0,faces=0;
     for(int i=0;i<15;i++)Socket[i]=ReadJoint(Raw.GetData()+4+i*12);
     FPPIndexedSurface cache((Raw.Num()-Start)/47);
     for(int a=Start;a<Raw.Num();a+=47){
         const int j=Raw[a],m=Raw[a+1];if(j>=15 || m>=13)continue;
-        auto& Part=Sections[j*13+m];
+        auto& Part=Sections[suit?j:j*13+m];
         for(int k=0;k<3;k++){
             const auto* v=Raw.GetData()+a+2+15*k;
             auto P=ReadJoint(v);
             const auto* N=reinterpret_cast<const int8*>(v+12);
             const auto Normal=FVector(N[0],N[1],N[2]).GetSafeNormal();
             if(!cache.Emit(j*13+m,P,Normal,Part.P,Part.N,Part.I))continue;
+            // Preserve the original material in the weld key. Never
+            // interpolate a finish, visor or cloth code across a paint seam.
+            if(suit){
+                Part.Finish.Emplace(rough(m),metal(m));
+                Part.TintRG.Emplace(Paint[m].R,Paint[m].G);
+                Part.Trim.Emplace(Paint[m].B,m==6?-2.f:cloth(m)?-1.f:lamp(m));
+            }
             const auto Axis=Normal.GetAbs();
             Part.UV.Add((Axis.Z>.72?FVector2D(P.X,P.Y):Axis.X>Axis.Y?FVector2D(P.Y,P.Z):FVector2D(P.X,P.Z))/33.);
         }
@@ -93,13 +116,24 @@ void AVigilCrew::Fit(APPShip* Craft,int32 Profession,bool FieldRoot){
         Surface->SetRelativeLocation(Socket[i]-FVector(0,0,88));
         Surface->SetCollisionEnabled(ECollisionEnabled::NoCollision);Surface->SetLightingChannels(true,true,false);
         Surface->SetCanEverAffectNavigation(false);Surface->SetCastShadow(true);
+        if(suit){
+            const auto& part=Sections[i];
+            check(part.P.Num()==part.Trim.Num()&&part.I.Num()%3==0);
+            Surface->CreateMeshSection(0,part.P,part.I,part.N,part.UV,part.Finish,part.TintRG,part.Trim,{}, {},false);
+            Surface->SetMaterial(0,suit);
+            ++submitted;faces+=part.I.Num()/3;
+        }
         int M=0;
-        for(int j=0;j<13;j++){
+        if(!suit)for(int j=0;j<13;j++){
             auto& Part=Sections[i*13+j];if(Part.P.IsEmpty())continue;
             Surface->CreateMeshSection(M,Part.P,Part.I,Part.N,Part.UV,TArray<FColor>(),{},false);
             Surface->SetMaterial(M++,Materials[j]);
         }
         Surface->RegisterComponent();
+    }
+    if(suit){
+        if(faces!=(Raw.Num()-Start)/47||submitted!=15)UE_LOG(LogTemp,Error,TEXT("KEPLER_SUIT incomplete"));
+        UE_LOG(LogTemp,Display,TEXT("KEPLER_SUIT role=%d joints=%d faces=%d"),Profession,submitted,faces);
     }
     Hood=NewObject<UPointLightComponent>(this);AddInstanceComponent(Hood);Hood->SetupAttachment(Plates[2]);
     Hood->SetRelativeLocation({23,4,19});Hood->SetAttenuationRadius(151);Hood->SetIntensity(124);
@@ -242,7 +276,13 @@ void AVigilCrew::Pose(AActor& Player,float Delta,float Speed){
     const auto CycleBlend=FMath::Clamp(double(Speed)/621.,0.,1.);
     const double Bob=1.87*FMath::Cos(2.*Gait)*Lean;
     const double Tilt=FMath::Sin(Gait+.81)*Lean;
-    const FVector Hip(-Crouch*8.,2.81*Tilt,87.1-Bob-3.82*Lean-28.*Crouch+.384*Pulse);
+    // The two leg links total 80 cm. In a resting expedition pose lift the
+    // pelvis onto the lower supporting boot. Keep a soft knee on uneven ice.
+    const double idle=FieldRole?(1.-Lean)*(1.-Knelt):0.;
+    const double support=FMath::Clamp(double(FMath::Min(LegBase[0],LegBase[1])),-8.,10.);
+    const double sway=idle*FMath::Sin(.986*Now+FieldRole*2.15);
+    const FVector Hip(-Crouch*8.+idle*Wave*.92,2.81*Tilt+1.36*sway,
+        87.1-Bob-3.82*Lean-28.*Crouch+.384*Pulse+idle*(2.03+support-.166*Pulse));
     FQuat Belt=FRotator(0,4.3*Lean*FMath::Cos(Gait),Tilt*1.61).Quaternion();
     const auto Chest=Hip+Belt.RotateVector(Socket[1]-Socket[0]);
     const double Turn=5.31*Lean*FMath::Cos(Gait);

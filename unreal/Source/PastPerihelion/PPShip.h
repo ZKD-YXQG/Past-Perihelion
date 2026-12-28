@@ -129,7 +129,7 @@ public:
     UPROPERTY() FTraverse Trail;
     bool bMainPower=false;
     int32 Companion=0;
-    class UProceduralMeshComponent* MountModel(AActor* Vehicle,FString Name,int32 Suit=0);
+    class UProceduralMeshComponent* MountModel(AActor* Vehicle,FString Name,int32 Suit=0,TArray<uint8> Data={});
     // Model units are cm. Art/Ark.py uses the same datum at the torn sill.
     static FTransform DeckFrame(){
         const FQuat Q=FRotator(-7.5,0,-10.5).Quaternion();
@@ -154,7 +154,10 @@ public:
     UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Plume;
     UPROPERTY() TObjectPtr<class UProceduralMeshComponent> Giant;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> GroundCover;
+    // Near surface in row-major order. One mesh for desktop and helmet mode.
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> SurveyTiles;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> DriftRocks;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> SurveyBlocks;
     void SetAir(float Altitude,float Wind);
     void BuildMarkers();
     void UpdateMarkers(float Delta);
@@ -235,7 +238,7 @@ public:
     void RestoreMain();
     float WindStrength() const {return StormLevel;}
     void Weather(FVector Center,float Delta,bool mapView=false);
-    static double Rift(double X,double Y,FVector2D* Profile=nullptr);
+    static double Rift(double X,double Y);
     void CycleAirlock();
     int32 Jam=0;
     FRiftBreak Seal,Armor,ShelfIce,ValveIce,ShearedWing;
@@ -339,6 +342,7 @@ private:
     UPROPERTY() TObjectPtr<USceneComponent> Firmament;
     float OuterLift=0;
     UPROPERTY() TObjectPtr<UMaterialInterface> Alloy;
+    UPROPERTY() TObjectPtr<UMaterialInterface> CabinSkin;
     UPROPERTY() TObjectPtr<UMaterialInterface> Snow;
     UPROPERTY() TObjectPtr<UMaterialInterface> Glow;
     UPROPERTY() TObjectPtr<UMaterialInterface> Sky;

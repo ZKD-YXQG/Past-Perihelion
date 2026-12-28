@@ -14,8 +14,14 @@ float rock = smoothstep(0.07, 0.92, Climate.r + 0.37 * (0.4 - Powder.b) + 0.11 *
 float3 snow = lerp(float3(0.37,0.468,0.552),float3(0.784,0.854,0.929),frost);
 float3 basalt = float3(0.052,0.081,0.112) + Stone.rgb * float3(0.32,0.34,0.391);
 float3 crust = lerp(snow,basalt,rock);
-float crack = smoothstep(0.067,0.82,Climate.b);
+float crack = smoothstep(.036,.87,Rifts.r)*Sheet;
+crust *= 1.+Sheet*(.219*Rifts.g-.29*Rifts.b);
 crust = lerp(crust, float3(0.017,0.075,0.105) + frost*float3(0.047,0.096,0.127), crack);
+// The ground is the only depth-writing surface for the fine impact cracks.
+// Use the unwarped atlas for contact and the wind field for powder colour.
+float3 vein = lerp(float3(.009,.029,.045),float3(.081,.192,.246),coarse);
+crust += float3(.176,.207,.25)*Stress.g*(.57+.78*Powder.g)*Sheet;
+crust = lerp(crust,vein,saturate(1.27*Stress.r)*Sheet)*(1.-.59*Stress.b*Sheet);
 float3 ambient = lerp(float3(0.157,0.218,0.318),float3(0.559,0.648,0.762),Daylight);
 float3 direct = lerp(float3(0.188,0.289,0.448),float3(1.47,1.15,0.93),Daylight);
 float sun = saturate(dot(slope,normalize(float3(KeyVector))));
@@ -30,14 +36,15 @@ float2 metres = uv * float2(2.18,-2.18);
 float2 hull = float2(max(0.0,abs(metres.x+18.)-178.),metres.y-40.5);
 float shelter = 1.0 - smoothstep(13.,57.,length(hull));
 float3 lit = (crust * (0.62 + 0.4*coarse + 0.248*Powder.r) + sheen) * irradiance * (1.0-0.49*shelter);
-// Soft footprints are evaluated in ground coordinates. The two closest
-// bodies and docking shoe move with the actors even during manual coupling.
+// The third shadow belongs to the docking shoe during manual coupling,
+// and to the last survivor when all three meet at the passage.
 float2 da=(metres-FootA.xy)*FootA.z;
 float2 db=(metres-FootB.xy)*FootB.z;
 float2 dc=(metres-FootC.xy)*FootC.z;
 float contact=min(dot(da,da),min(dot(db,db),dot(dc,dc)));
 float penumbra=1.-smoothstep(.03,1.19,contact);
-float2 root=(dot(da,da)<dot(db,db)?da:db)+float2(KeyVector.xy)*.573;
+float2 nearAB=dot(da,da)<dot(db,db)?da:db;
+float2 root=(dot(dc,dc)<dot(nearAB,nearAB)?dc:nearAB)+float2(KeyVector.xy)*.573;
 float cast=1.-smoothstep(.06,1.44,dot(root,root));
 lit*=(1.-.626*penumbra)*(1.-.32*cast);
 float3 haze = lerp(float3(0.039,0.081,0.134),float3(0.408,0.516,0.672),Daylight);

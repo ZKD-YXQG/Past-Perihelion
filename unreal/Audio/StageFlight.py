@@ -4,6 +4,12 @@ All inputs are lossless Sound recordings. The exterior track represents hull
 conduction and instrument monitoring from the primary's point of view.
 There is no implied microphone in a vacuum.
 """
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Art/Prologue'))
+from PassagePlan import REQUEST,SAFE,START,GO,PARK
+from Watchdog import RESUME,ONLINE
+from Descent import GROUND_CUT
 from PrismStage import cut, fade, grade, normalize, balance, samples, peak, value
 from PrismStage import panin, np, METER, SR, db, write, json
 
@@ -12,7 +18,10 @@ class Stage:
         self.desk=desk
         self.label=label
         self.duration=b-a
-        self.music=normalize(fade(cut(record,a,b),.447,.838),-21.81,-4.37)
+        if record is None:
+            self.music=np.zeros((samples(self.duration),2),dtype='f')
+        else:
+            self.music=normalize(fade(cut(record,a,b),.447,.838),-21.81,-4.37)
         self.rooms=np.zeros_like(self.music)
         self.fx=np.zeros_like(self.music)
         self.events=[]
@@ -31,19 +40,22 @@ class Stage:
         self.events.append(dict(clip=source,src=[a,b],at=round(t,4),length=round(len(x)/SR,4),role=mark))
     def bed(self,t,a,b,target=-32.,rate=1.,low=4720,source='Airframe',pan=0.):
         self.put(t,source,a,b,target,pan,rate,low,39,(.64,1.11),True)
-    def done(self,level=-19.36):
+    def done(self,level=-19.36,legacy=False):
         mix=self.music+self.rooms+self.fx
         mix=normalize(fade(mix,.049,.213),level,-2.23)
         assert len(mix)==self.duration*SR
-        write(self.desk.path/(self.label+'.wav'),mix)
+        if not legacy:write(self.desk.path/(self.label+'.wav'),mix)
         print('MIX',self.label,len(mix)/SR,'s',len(self.events),'events',
               'LUFS',round(METER.integrated_loudness(mix),2),'peak',round(value(peak(mix)),2),flush=True)
         return mix
 
-def theatre(desk,records):
+def theatre(desk,records,legacy=False):
+    # The archive has its own picture edit. Rebuild its historical cues in
+    # memory, without replacing any of the six new timed reels.
+    if not legacy:theatre(desk,records,True)
     reels={};events={}
     def finish(r,level=-19.36):
-        reels[r.label]=r.done(level);events[r.label]=r.events
+        reels[r.label]=r.done(level,legacy);events[r.label]=r.events
 
     # Crane brakes, robotic couplers and a short weld, the last relay seating
     # exactly as the bridge display emerges from black.
@@ -71,9 +83,20 @@ def theatre(desk,records):
     s.put(6.57,'Dock',36.26,40.797,-17.64,(-.41,.01),1.024,3180)
     s.bed(8.71,1.661,12.542,-32.01,.757,6420)
     s.bed(9.11,38.601,48.686,-34.84,.752,2548)
-    for j,(a,b) in enumerate([(12.21,12.601),(13.156,13.599),(14.178,14.601),(15.172,15.616),(16.164,16.642),(17.212,17.51)]):
-        s.put(10.61+.68*j,'Treads',a,b,-22.8-1.31*j,-.22+.066*j,.91,5940,75,(.004,.04))
-    s.put(16.329,'Dock',.499,3.911,-19.11,(.612,-.11),.87,3470)
+    if legacy:
+        for j,(a,b) in enumerate([(12.21,12.601),(13.156,13.599),(14.178,14.601),(15.172,15.616),(16.164,16.642),(17.212,17.51)]):
+            s.put(10.61+.68*j,'Treads',a,b,-22.8-1.31*j,-.22+.066*j,.91,5940,75,(.004,.04))
+        s.put(16.329,'Dock',.499,3.911,-19.11,(.612,-.11),.87,3470)
+    else:
+        # The camera follows the brush carriage, not a walking observer.
+        # Only use the recorded motor and brake tracks. Leave a clear gap
+        # before the seal opens and let the scrub head drift out to port.
+        s.put(9.04,'Airframe',27.82,34.593,-24.21,(-.341,-.013),.971,3522,87,(.373,.85),mark='cleaner approach')
+        s.put(9+REQUEST,'Contacts',21.997,22.422,-24.54,-.36,1.042,6840,174,(.009,.166),mark='door request')
+        s.put(9+SAFE,'Contacts',18.956,19.507,-19.8,.087,.846,4730,65,(.006,.098),mark='seal verified')
+        s.put(9+START-.012,'Dock',.581,2.891,-18.74,(.432,-.297),1.021,4510,67,(.027,.291),mark='sliding leaves')
+        s.put(9+GO,'Airframe',27.48,27.48+PARK-GO,-22.91,(.016,-.673),1.,3487,89,(.211,.97),mark='cleaner departure')
+        s.put(9+PARK-.08,'Contacts',7.991,8.413,-29.18,-.683,.84,2910,122,(.017,.144))
     s.bed(20.93,86.984,96.613,-33.61,.714,6112)
     s.bed(24.32,13.379,24.242,-34.81,.871,3524)
     s.bed(33.991,75.099,85.816,-36.94,.809,5050)
@@ -85,7 +108,7 @@ def theatre(desk,records):
     finish(s,-20.4)
 
     # The field turns the first three pebbles. The bridge counts only those
-    # loads that reach its accelerometers. The second trips the wake latch.
+    # loads at its accelerometers. Handover needs a sustained dual condition.
     s=Stage(desk,'Approach',records['Aegir'],0,60)
     s.bed(4.631,38.551,48.818,-38.62,.621,640)
     s.bed(15.372,25.488,36.512,-34.49,.664,2061)
@@ -105,10 +128,10 @@ def theatre(desk,records):
               [1.183,.762,.882,.937,1.031][j],3371 if j<2 else 2517,29,mark='bridge impact '+str(j+1))
         if j==1:s.put(hit+.064,'Ballistics',.151,3.307,-14.85,.18,1.076,1010,30)
         if j==3:s.put(hit+.087,'Stress',62.375,64.631,-21.6,.196,.847,1691)
-    s.put(39.933,'Contacts',7.999,8.306,-16.61,-.13,.683,7671,51,(.003,.043),mark='watchdog')
+    s.put(39.933 if legacy else 37.+RESUME,'Contacts',7.999,8.306,-16.61,-.13,.683,7671,51,(.003,.043),mark='watchdog')
     s.put(42.18,'Dock',19.193,25.16,-21.2,(-.139,.193),1.19,3398)
     s.put(43.198,'Contacts',21.974,22.73,-22.47,.178,.662,5124)
-    s.put(46.923,'Dock',6.581,8.843,-21.373,.03,1.29,3980,46,mark='primary online')
+    s.put(46.923 if legacy else 37.+ONLINE,'Dock',6.581,8.843,-21.373,.03,1.29,3980,46,mark='primary online')
     s.bed(50.84,86.988,96.317,-35.32,.937,4762)
     finish(s)
 
@@ -164,7 +187,7 @@ def theatre(desk,records):
     s.bed(12.376,18.722,34.981,-31.19,1.166,3641,'Icefield')
     s.put(18.366,'Dock',36.321,41.162,-19.812,(-.171,.301),.817,3520)
     s.put(20.461,'Stress',41.16,45.741,-17.37,(.463,-.234),1.066,3730,38,(1.427,.621))
-    touchdown=24.378
+    touchdown=24.378 if legacy else 22.+GROUND_CUT
     s.put(touchdown-.028,'Stress',49.956,60.42,-6.28,(.274,-.364),1.076,9361,31,(.008,1.31),mark='shelf')
     s.put(touchdown+.133,'Icefield',79.023,85.381,-11.496,(-.317,.457),.942,7373)
     s.put(touchdown+.241,'Icefield',48.514,50.257,-15.58,(.371,-.612),.684,9381)
@@ -178,10 +201,12 @@ def theatre(desk,records):
     s.put(48.019,'Contacts',21.997,22.66,-25.37,.092,.73,4123)
     finish(s,-19.27)
 
+    if not legacy:
+        (desk.path/'exposures.json').write_text(json.dumps(events,indent=2)+'\n',encoding='utf8')
+        return
     # The retired 180 s crew cut has no Kepler Yard or Prism inserts.
     # Keep its picture and timings. Only the soundtrack is changed.
     diary=np.concatenate([fade(cut(reels[key],a,b),.126,.23) for key,a,b in [
         ('Approach',0.,52.),('Berth',9.,44.),('Front',0.,20.),('Strike',0.,22.),('Land',0.,51.)]])
     assert len(diary)==180*SR
     write(desk.path/'Vigil.wav',diary)
-    (desk.path/'exposures.json').write_text(json.dumps(events,indent=2)+'\n',encoding='utf8')

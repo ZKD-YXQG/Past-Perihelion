@@ -8,3 +8,11 @@ Enter-VsDevShell -VsInstallPath $VS -SkipAutomaticLocation -DevCmdArguments '-ar
 if($LASTEXITCODE){throw 'Tide compile failed'}
 & ./Saved/PrismRules/Tide.exe
 if($LASTEXITCODE){throw 'Prism simulation test failed'}
+& cl.exe /nologo /std:c++20 /permissive- /O2 /EHsc /W4 /utf-8 /ISource/PastPerihelion /Fo'Saved/PrismRules/' /Fe'Saved/PrismRules/Map.exe' Tests/KeplerMap.cpp
+if($LASTEXITCODE){throw 'Map compile failed'}
+& ./Saved/PrismRules/Map.exe
+if($LASTEXITCODE){throw 'Site label test failed'}
+& cl.exe /nologo /std:c++20 /permissive- /O2 /EHsc /W4 /utf-8 /ISource/PastPerihelion /Fo'Saved/PrismRules/' /Fe'Saved/PrismRules/Motion.exe' Source/PastPerihelion/PrismTide.cpp Tests/PrismManeuver.cpp
+if($LASTEXITCODE){throw 'Motion compile failed'}
+& ./Saved/PrismRules/Motion.exe
+if($LASTEXITCODE){throw 'Motion reference test failed'}

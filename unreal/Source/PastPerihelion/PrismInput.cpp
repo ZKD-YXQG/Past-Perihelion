@@ -32,12 +32,9 @@ void APrismPawn::MapGesture(const FVector2D& span){
         const double degrees=FMath::RadiansToDegrees(FMath::Atan2(sine,cosine));
         // If two fingers cross, start again without jumping half a revolution.
         if(FMath::Abs(degrees)<75.){
-            MapZoom=FMath::Clamp(float(MapZoom*before/after),.089f,2.17f);
-            MapAngle+=float(degrees);
-            if(FMath::Abs(MapAngle)>180.f){
-                const float turn=MapAngle>0.f?360.f:-360.f;
-                MapAngle-=turn;CamAngle-=turn;
-            }
+            // Screen Y increases downwards. Orbit the lens against the
+            // twist so the ice follows the fingers on the display.
+            AdjustSurvey(float(MapZoom*before/after),MapAngle-float(degrees));
         }
     }
     PinchVector=span;
@@ -74,6 +71,16 @@ void APrismPawn::Handle(float dt){
     if(tap(EKeys::Escape)||tap(EKeys::Android_Back)||tap(EKeys::Gamepad_FaceButton_Right)){Back();return;}
     if(tap(EKeys::L)){Act(U::ToggleLocale);return;}
     const bool pair=touch&&second;
+    if(Page==U::Works&&(pair||Pinching||DrainTouches)){
+        Down={};WasHeld=true;HoldTime=0;Hover={};
+        const auto span=FVector2D(tx2,ty2)-Pointer;
+        if(pair&&Inhibit<=0){
+            if(Pinching&&PinchVector.Size()>16&&span.Size()>16)
+                WorkRange=FMath::Clamp(float(WorkRange*PinchVector.Size()/span.Size()),23.f,1060.f);
+            PinchVector=span;Pinching=true;DrainTouches=false;
+        }else{Pinching=false;DrainTouches=touch||second;}
+        return;
+    }
     if((pair&&Surface()&&!Page&&Remote<0&&!FlightCamera)||Pinching||DrainTouches){
         Down={};HoldTime=0;WasHeld=true;Hover={};HoverAge=0;ControlAxis=FVector2D::ZeroVector;
         if(pair&&Surface()&&!Page&&Remote<0&&!FlightCamera&&Inhibit<=0){
@@ -90,6 +97,7 @@ void APrismPawn::Handle(float dt){
     if(Inhibit>0)return;
     if(!Page&&tap(EKeys::Tab)&&!InFilm()&&Campaign()){QuietHUD=!QuietHUD;Hover={};return;}
     if(QuietHUD&&touch&&edge){QuietHUD=false;return;}
+    if(!Page&&InFilm()&&!Reading&&!MediaBad&&edge)CaptionToolsUntil=Uptime+3.f;
     if(edge&&cursor){
         Down=Hover;CursorStart=Pointer;PressAt=Pointer;Ripple=0;HoldTime=0;WasHeld=false;
         if(Down.Hold>0)Sound(TEXT("P7_Tick"),.32f);
@@ -115,7 +123,33 @@ void APrismPawn::Handle(float dt){
     };
     int32 n=num();
     if(Page){
-        if(Page==U::EndConfirm&&Coda()&&CodaAge<15.f&&tap(EKeys::SpaceBar)){Act(U::EndShot);return;}
+        if(Page==U::Works){
+            const float sx=float(FMath::Max(1.,Screen.Y));
+            if((active&&!Down.Op&&!WasHeld&&!edge)||drag){
+                WorkAzimuth-=float(delta.X*174./sx);
+                WorkElevation=FMath::Clamp(WorkElevation+float(delta.Y*136./sx),-83.f,88.f);
+            }
+            const float across=(on(EKeys::Right)||on(EKeys::D))-(on(EKeys::Left)||on(EKeys::A));
+            const float vertical=(on(EKeys::Up)||on(EKeys::W))-(on(EKeys::Down)||on(EKeys::S));
+            WorkAzimuth+=across*59.f*dt;
+            WorkElevation=FMath::Clamp(WorkElevation+vertical*53.f*dt,-83.f,88.f);
+            if(tap(EKeys::MouseScrollUp))AdjustWorks(1);
+            if(tap(EKeys::MouseScrollDown))AdjustWorks(2);
+            if(tap(EKeys::Home)||tap(EKeys::R))AdjustWorks(0);
+            if(WorkMode==6&&WorkPoint>=0){
+                if(tap(EKeys::H))Act(U::WorksAdjust,12);
+                if(tap(EKeys::B))Act(U::WorksAdjust,13);
+                if(tap(EKeys::T))Act(U::WorksAdjust,14);
+            }
+            if(tap(EKeys::Q))Act(U::WorksLayer,(WorkMode+6)%7);
+            if(tap(EKeys::E))Act(U::WorksLayer,(WorkMode+1)%7);
+            return;
+        }
+        if(Page==U::EndConfirm&&Coda()&&CodaAge<15.f){
+            if(tap(EKeys::SpaceBar))Act(U::EndShot);
+            else if(tap(EKeys::C))Act(U::ToggleCaptions);
+            return;
+        }
         if(Page==U::ForecastPanel){
             if(n>=0&&n<3)Act(U::TrialHeat,n);
             if(tap(EKeys::N))Back();
@@ -139,6 +173,7 @@ void APrismPawn::Handle(float dt){
     }
     if(InFilm()){
         if(tap(EKeys::SpaceBar))Act(U::SkipClip);
+        else if(!Reading&&!MediaBad&&!NativeReel&&tap(EKeys::C))Act(U::ToggleCaptions);
         else if(Reading&&(tap(EKeys::Right)||tap(EKeys::PageDown)))Act(U::LogAdvance,1);
         else if(Reading&&(tap(EKeys::Left)||tap(EKeys::PageUp)))Act(U::LogAdvance,-1);
         return;
@@ -148,8 +183,6 @@ void APrismPawn::Handle(float dt){
     if(tap(EKeys::F9)){if(Occupied[1])ReadSlot(1);else Open(U::Load);return;}
     if(n>=0){
         if(J.PhaseId==PP7::Checklist&&n<3)Act(U::Inspect,n);
-        if(J.PhaseId==PP7::Destination&&n<2)Act(U::PickShore,n);
-        if(J.PhaseId==PP7::AwakeCore&&n<3)Act(U::FocusSector,n);
         if(J.PhaseId==PP7::Safing&&n<2)Act(U::SetLatch,n);
         if(InPrism())Act(U::GoPortal,n);
         if(Surface()&&n<4&&Remote<0)Act(U::Speed,1<<n);
@@ -157,6 +190,7 @@ void APrismPawn::Handle(float dt){
     if(J.PhaseId==PP7::SelfCheck&&tap(EKeys::SpaceBar)){Act(U::FastForward);return;}
     ControlAxis+=FVector2D(int(on(EKeys::D)||on(EKeys::Right))-int(on(EKeys::A)||on(EKeys::Left)),
         int(on(EKeys::W)||on(EKeys::Up))-int(on(EKeys::S)||on(EKeys::Down)));
+    if(J.IsFlight()&&tap(EKeys::V))Act(U::PilotCamera);
     if(J.IsFlight()||(InPrism()&&!Page)){
         if(active&&!Down.Op)ControlAxis+=FVector2D(Pointer.X-CursorStart.X,CursorStart.Y-Pointer.Y)/FMath::Max(42.,Screen.Y*.11);
         if(drag&&J.IsFlight())ControlAxis+=FVector2D(delta.X,-delta.Y)/FMath::Max(.5,dt*Screen.Y*.35);
@@ -183,13 +217,16 @@ void APrismPawn::Handle(float dt){
         if(tap(EKeys::V)){Act(U::View);return;}
         if(tap(EKeys::MouseScrollUp)||tap(EKeys::Equals))Act(U::Zoom,-1);
         if(tap(EKeys::MouseScrollDown)||tap(EKeys::Hyphen))Act(U::Zoom,1);
-        MapAngle+=(float(on(EKeys::E))-float(on(EKeys::Q)))*dt*39.f;
-        FVector2D move=ControlAxis.GetSafeNormal()*(dt*18600.*MapZoom);
+        const float orbit=(float(on(EKeys::E))-float(on(EKeys::Q)))*dt*39.f;
+        if(orbit!=0.f)AdjustSurvey(MapZoom,MapAngle+orbit);
+        // At base heading the camera faces +Y. Screen right is world -X.
+        // Keys move the camera. Dragging moves the ground the other way.
+        FVector2D move=FVector2D(-ControlAxis.X,ControlAxis.Y).GetSafeNormal()*(dt*18600.*MapZoom);
         if(drag||(active&&!Down.Op&&!edge&&(Pointer-CursorStart).Size()>6)){
-            move+=FVector2D(-delta.X,delta.Y)*MapZoom*34210./FMath::Max(512.,Screen.Y);
+            move+=FVector2D(delta.X,delta.Y)*MapZoom*34210./FMath::Max(512.,Screen.Y);
         }
         if(!move.IsNearlyZero()){
-            Follow=-1;
+            Follow=-1;LockToSite=false;
             Center+=move.GetRotated(MapAngle);
             Center.X=FMath::Clamp(Center.X,-30800.,30800.);Center.Y=FMath::Clamp(Center.Y,-30100.,16800.);
         }

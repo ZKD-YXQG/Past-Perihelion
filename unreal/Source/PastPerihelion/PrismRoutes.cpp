@@ -14,18 +14,38 @@ FVector APrismPawn::PanelPosition(int32 id)const{
     double x=PP7::Map[id].X,y=PP7::Map[id].Y;
     return Ship->Position(x,y,APPShip::Height(x,y));
 }
+FVector2D APrismPawn::FrameSite(float zoom,float yaw)const{
+    if(!PP7::ValidSite(Selected))return Center;
+    const auto& site=PP7::Map[Selected];
+    // Keep the selected roof on the open side of the action panel. A
+    // fixed 10.2 m offset used to become a quarter of a close frame.
+    const FVector2D offset(-5510.*zoom,FMath::Min(1020.,1436.62*zoom));
+    auto pivot=FVector2D(site.X,site.Y)+offset.GetRotated(yaw);
+    pivot.X=FMath::Clamp(pivot.X,-30800.,30800.);
+    pivot.Y=FMath::Clamp(pivot.Y,-30100.,16800.);
+    return pivot;
+}
+void APrismPawn::AdjustSurvey(float scale,float yaw){
+    MapZoom=FMath::Clamp(scale,.089f,2.17f);
+    MapAngle=yaw;
+    if(FMath::Abs(MapAngle)>180.f){
+        const float turn=MapAngle>0.f?360.f:-360.f;
+        MapAngle-=turn;CamAngle-=turn;
+    }
+    if(LockToSite&&PP7::ValidSite(Selected)&&Follow<0&&!FlightCamera)
+        Center=FrameSite(MapZoom,MapAngle);
+}
 void APrismPawn::MoveTo(int32 id,bool snap){
     if(!PP7::ValidSite(id))return;
-    Selected=id;Follow=-1;StationFold=false;ActiveAge=0;
+    Selected=id;Follow=-1;StationFold=false;ActiveAge=0;LockToSite=true;
     RunningLoop=false;
     SortCrew(id);
     if(snap&&id==PP7::Berths){
         CameraCenter=Center=FVector2D(0,-9900);MapZoom=CamZoom=1.13f;CamAngle=MapAngle=0;
-        Selected=-1;return;
+        Selected=-1;LockToSite=false;return;
     }
-    const auto& v=PP7::Map[id];
     MapZoom=FMath::Clamp(MapZoom,.46f,.71f);
-    Center=FVector2D(v.X,v.Y)+FVector2D(-5510.*MapZoom,1020.).GetRotated(MapAngle);
+    Center=FrameSite(MapZoom,MapAngle);
     if(snap){CameraCenter=Center;CamZoom=MapZoom;}
 }
 void APrismPawn::Routes7(){

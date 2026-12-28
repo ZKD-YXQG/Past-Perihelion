@@ -28,18 +28,18 @@ class UTexture2D;
 namespace PrismUI {
 enum Page : int32 {Closed, Pause, Settings, Save, Load, Overwrite, Fresh, Retire,
     Help, Crew, Bill, Machine, ChooseLina, Talk, Entries, Ending, EndConfirm,
-    Router, Editorial, Inventory, Crisis, Options, StartOver, Exit, SwitchRoom, ForecastPanel, Credits};
+    Router, Editorial, Inventory, Crisis, Options, StartOver, Exit, SwitchRoom, ForecastPanel, Credits, DeckRegister, Works};
 enum Action : int32 {
     Nothing, NewStory, Landing, ContinueSlot, Archive, Quit, ToggleLocale, PickPage, Close, PickSave,
     PickLoad, ConfirmSave, AcceptFresh, Home, Resume, AcceptRetire, ConfirmExit, SetPreset, SetFrames, Volume,
-    SkipClip, RetryClip, ResumeClip, OpenChecklist, Inspect, Depart, PickShore, Chart, Standby, Engage,
-    FocusSector, ConfirmSector, Align, RetryBurn, SetLatch, Shutdown, Boot, FastForward,
+    SkipClip, RetryClip, ResumeClip, OpenChecklist, Inspect, Depart, Chart, Standby, Engage,
+    Align, RetryBurn, SetLatch, Shutdown, Boot, FastForward,
     Speed, SelectSite, DismissSite, PickUnit, FocusAgent, Work, Recall, Repeat, ToggleStation, Heat,
     Wake, Drone, EnterCore, GoPortal, InspectGate, TapNode, Rebuild, LeaveCore, TipNode, ResetNode,
     PickVote, ConfirmVote, Override, AcceptOrder, Offer, AssignLina, LinaOff, AutoPolicy, Chat, Decide,
     Destination, CommitEnding, OpenEnding, FocusHome, Zoom, Visibility, View, PageLog, Fold, NavPad, Zero,
     SetAudio, SetQuality, ToggleAuto, IntroNext, Rewind, InspectWork, RestartChapter, SwitchAgent, Hint, ReadCover, TimeAdjust, SetAutoLina, SectorPage, ResetMap, FlightAid, Briefing, ToggleFeed, ViewCrew, SoundCheck, LoadAuto, Triage, Project, GoLina, JackIn, JackOut, ConnectTool, FlightCam,
-    PickCell, RouteCell, FlipContact, CloseBus, TrialHeat, AdoptHeat, ManualBurn, EndShot, ReplayShot, VideoMode, ReadLog, LogAdvance
+    PickCell, RouteCell, FlipContact, CloseBus, TrialHeat, AdoptHeat, ManualBurn, EndShot, ReplayShot, VideoMode, ReadLog, LogAdvance, TextPreset, ToggleCaptions, PickDeck, PilotCamera, WorksLayer, WorksMark, WorksAdjust
 };
 struct Button {
     FBox2D Rect;
@@ -94,12 +94,19 @@ public:
     bool Pinching=false,DrainTouches=false;
     FVector2D PinchVector=FVector2D::ZeroVector;
     void MapGesture(const FVector2D& Span);
+    void AdjustSurvey(float Zoom,float Rotation);
+    FVector2D FrameSite(float Zoom,float Rotation)const;
+    bool LockToSite=false;
     void SetSound();
-    void SaveSettings();
+    void SaveSettings(bool saveEngine=false);
     void Stamp();
     void Sound(const TCHAR* Asset,float Gain=1.f,float Pitch=1.f);
     void Theme(int32 state);
     void Mix(float Delta);
+    void ThrustSound(float Delta);
+    UPROPERTY() TArray<TObjectPtr<UAudioComponent>> NozzlePickups;
+    UPROPERTY() TObjectPtr<USoundAttenuation> FlightPickup;
+    float MainLast=0,EngineCooldown=0;
     void SyncSpatial(float dt);
     void Spot(const TCHAR* Key,FVector Where,float Gain,float Pitch=1.f);
     UPROPERTY() TObjectPtr<USoundAttenuation> CloseField;
@@ -111,7 +118,8 @@ public:
     UFUNCTION()
     void MarkReelEnd();
     bool ReelEndSignal=false;
-    void BeginReel(bool compact=false);
+    bool TryAlternate=false;
+    void BeginReel(bool compact=false,bool alternate=false);
     void ReelTick(float dt);
     void CloseReel();
     void HoldReel(bool hold);
@@ -119,6 +127,20 @@ public:
     void CinemaMode(bool on);
     void PrepareScene(int32 id);
     void SceneTick(float dt);
+    // Interactive engineering plates. Local to this view, never serialized.
+    void BuildWorks();
+    void RetireWorks();
+    void ShowWorks(int32 layer,int32 focus,bool snap=false);
+    void AdjustWorks(int32 control);
+    void WorksTick(float dt);
+    int32 PreviousScene=0,WorkMode=0,WorkPoint=-1,WorkTrace=0,WorkAnchor=0;
+    bool CinemaBehind=false,WorkDirty=true,WorkMissing=false;
+    float WorkAzimuth=0,WorkElevation=0,WorkRange=0;
+    float WorkYaw=0,WorkTilt=0,WorkRadius=0,WorkSpan=0,WorkAge=0;
+    FVector WorkPivot=FVector::ZeroVector,WorkTarget=FVector::ZeroVector;
+    TArray<uint8> WorkLibrary;
+    UPROPERTY() TObjectPtr<AActor> WorkRoom;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> WorkParts;
     void BuildFlight();
     void FlightTick(float dt);
     void BuildCore();
@@ -136,11 +158,26 @@ public:
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Tow;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Shine;
     UPROPERTY() TObjectPtr<UPointLightComponent> PulseLight;
+    void SyncCrewCamera();
+    void BuildTriage();
+    void TriageTick(float dt);
+    UPROPERTY() TObjectPtr<AActor> Clinic;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bed;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> ReturnPad;
+    UPROPERTY() TObjectPtr<UMaterialInterface> PrivacyFilm;
+    UPROPERTY() TObjectPtr<UMaterialInterface> ClearFilm;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Cleaner;
+    UPROPERTY() TObjectPtr<UPointLightComponent> BedLight;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> BeatMarker;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> BedTags;
+    int32 PreviousBed=-1;
+    float Warmth=0;
     void PrepareReserve();
     void ReserveTick(float dt);
     void SetCell(int32 bank);
     UPROPERTY() TObjectPtr<AActor> ReserveRoom;
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Poles;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Needles;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> CutOut;
     UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> PilotLamps;
     UPROPERTY() TObjectPtr<UPointLightComponent> ReserveGlow;
@@ -191,12 +228,14 @@ public:
     bool DirectStart=false;
     bool Ribbon=true;
     int32 Page=0,Previous=0,Quality=2,FrameLimit=60,VolumeLevel=8,MusicLevel=7;
+    int32 DeckIndex=72; // Local UI only. D07, frame 07, port.
     int32 Slot=0,Choice=0,Selected=-1,Unit=0,Follow=-1,Tactical=0,Sheet=0,Proposal=0;
     int32 Gate=0,Slide=0,PendingEnding=PP7::Shelter,StageHint=0,Challenge=0;
     bool RunningLoop=false,MoveToGate=false,ReachGate=false,TransitReady=false;
     bool WasDown=false,WasHeld=false,Pressed=false,ShowFailure=false,WasTouch=false;
     bool bPauseOnNotice=true,TapAssist=false,StationFold=false,HelpOnStart=true,AutoHint=false;
     float Uptime=0,PhaseAge=0,PageAge=0,HoverAge=0.0f,Ripple=3.f,HoldTime=0,ToastTime=0,Inhibit=0,ActiveAge=0;
+    float CaptionToolsUntil=0;
     float FeedbackTime=0,InputPulse=0,SyncRate=0,SimRemainder=0,Blink=0,LastSaveTime=-10,CloseDelay=0;
     float MapZoom=1,MapAngle=0,FollowPull=0,ViewYaw=0,CamZoom=1,CamAngle=0,PathPhase=0,AvatarYaw=0,StepClock=0;
     int32 Pace=0,LastPace=1,Highlight=-1,Task=0,DayReport=-1,CurrentCue=0;
@@ -218,7 +257,7 @@ public:
     UPROPERTY() TMap<FName,TObjectPtr<USoundBase>> Waves;
     UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Music;
     UPROPERTY() TMap<FName,TObjectPtr<UTexture2D>> Art;
-    int32 MoviePlan=0,LogStart=0;
+    int32 MoviePlan=0,LogStart=0,InkSize=0;
     bool Reading=false;
     void BeginTranscript();
     float MediaTime=0,Buffer=0,ResumeAt=0,TrackAge=0,FrontMix=0;
@@ -240,6 +279,18 @@ public:
     UPROPERTY() TObjectPtr<UStaticMesh> Cube;
     UPROPERTY() TObjectPtr<UStaticMesh> Globe;
     UPROPERTY() TObjectPtr<AActor> Vessel;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> PumpCover;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> PumpRupture;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> VesselSkin;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> VesselDetail;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> CoolingLeaves;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> TrimPods;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> TrimJets;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> TrimFlame;
+    UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> TrimLamps;
+    bool PilotPlan=false;
+    float PilotElevation=0;
+    int32 DriveCondition=-1;
     UPROPERTY() TObjectPtr<AActor> Satellite;
     UPROPERTY() TObjectPtr<AActor> GasGiant;
     UPROPERTY() TArray<TObjectPtr<AActor>> Stones;
@@ -256,10 +307,8 @@ public:
     UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> GuideLights;
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Crystals;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Crown;
-    UPROPERTY() TObjectPtr<UProceduralMeshComponent> Kernel;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Avatar;
     UPROPERTY() TObjectPtr<AActor> CompanionLight;
-    UPROPERTY() TObjectPtr<AActor> DataChart;
     UPROPERTY() TObjectPtr<AActor> Sparks;
     UPROPERTY() TArray<TObjectPtr<AActor>> Buildings;
     UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Beacons;
@@ -269,7 +318,6 @@ public:
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Cables;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Pipes;
     UPROPERTY() TObjectPtr<AActor> Surveyor;
-    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Beam;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> IceBlue;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Metal;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Pore;

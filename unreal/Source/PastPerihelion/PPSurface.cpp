@@ -6,6 +6,7 @@
 #include "RiftMap.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -66,24 +67,13 @@ double Shelf(double X,double Y){
     return Z;
 }
 }
-double APPShip::Rift(double X,double Y,FVector2D* Profile){
+double APPShip::Rift(double X,double Y){
     const double Zig=123*FMath::Sin(X*.0047)+39*FMath::Sin(X*.019)+14*FMath::Sin(X*.071);
     const double North=FMath::Max(FMath::Abs(Y+4130+.23*X+Zig),FMath::Abs(X-2820)-5220.);
     const double West=FMath::Max(FMath::Abs(Y+12220+.29*X-Zig),FMath::Abs(X+9270)-7700.);
     const double East=FMath::Max(FMath::Abs(Y+18940-.53*X+Zig),FMath::Abs(X-12550)-7200.);
     const double South=FMath::Abs(Y+26040+.23*X+Zig*2.);
-    const double distance=FMath::Min(FMath::Min(North,West),FMath::Min(East,South));
-    if(Profile){
-        // A distance with a sign interpolates through zero on the coarse
-        // map mesh. The second component fades both ends and distant ice.
-        const double signedY=distance==North?Y+4130+.23*X+Zig:distance==West?Y+12220+.29*X-Zig:
-            distance==East?Y+18940-.53*X+Zig:Y+26040+.23*X+Zig*2.;
-        const double dx=distance==North?FMath::Abs(X-2820)-5220.:distance==West?FMath::Abs(X+9270)-7700.:
-            distance==East?FMath::Abs(X-12550)-7200.:FMath::Abs(X)-35500.;
-        const double fade=(1.-FMath::SmoothStep(-1160.,0.,dx))*(1.-FMath::SmoothStep(800.,1690.,distance));
-        *Profile={FMath::Clamp(signedY*.01,-20.,20.),fade};
-    }
-    return distance;
+    return FMath::Min(FMath::Min(North,West),FMath::Min(East,South));
 }
 double APPShip::Height(double X,double Y){
     double Z=Shelf(X,Y);
@@ -127,17 +117,35 @@ void APPShip::BuildSurface(){
         Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         return Mesh;
     };
-    auto* Land=NewMesh();GroundCover=Land;
-    #if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
+    bool tiled=false;
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
     constexpr int W=408,H=408;
+    tiled=bSurveyOnly;
+#elif WITH_EDITOR
+    // Exercise the physical 408-cell grid in tablet preview too. Its 51-cell
+    // patches have even vertex counts, unlike desktop's 86-cell patches.
+    tiled=bSurveyOnly&&FParse::Param(FCommandLine::Get(),TEXT("PPHandheld"));
+    const int W=tiled?408:688,H=W;
 #else
     constexpr int W=688,H=688;
 #endif
+    static_assert(408%8==0&&688%8==0);
     auto Axis=[](double T){return T*(14170+FMath::Pow(T,4.)*42700+FMath::Pow(T,10.)*183000);};
+    // This grid grows from 0.7 m at the berth to over 7 m per row
+    // near the southern fault. Resolve light over a local cell footprint.
+    // A narrow crack sampled in one row must not darken the entire fan of
+    // stretched triangles. The texture still draws the lips continuously.
+    TArray<double> Spacing;
+    Spacing.Reserve(W+1);
+    for(int i=0;i<=W;++i){
+        const double u=2.*i/W-1.;
+        Spacing.Add((Axis(u+2./W)-Axis(u-2./W))*.5);
+    }
     TArray<FVector> V,N;
     TArray<FVector2D> UV;
-    TArray<int32> Tri;
     TArray<FColor> Climate;
+    const int total=(W+1)*(H+1);
+    V.Reserve(total);N.Reserve(total);UV.Reserve(total);Climate.Reserve(total);
     for(int J=0;J<=H;++J){
         const double T=double(J)/H;
         const double D=Axis(2*T-1);
@@ -147,32 +155,69 @@ void APPShip::BuildSurface(){
             const double Z=Height(X,-D);
             V.Add(FVector(X,-D,Z));
             UV.Add(FVector2D(X,D)/218.);
-            const double E=FMath::Clamp(R*.0028,15.,1070.);
-            const FVector Normal(Height(X-E,-D)-Height(X+E,-D),Height(X,-D-E)-Height(X,-D+E),2*E);
+            const double span=FMath::Max(Spacing[I],Spacing[J]);
+            const double broad=FMath::SmoothStep(132.,431.,span);
+            const double E=FMath::Clamp(FMath::Max(R*.0028,.83*span*broad),15.,3100.);
+            auto lightHeight=[broad](double x,double y){
+                if(broad<=0.)return APPShip::Height(x,y);
+                const double land=Shelf(x,y);
+                if(broad>=1.)return land;
+                return FMath::Lerp(APPShip::Height(x,y),land,broad);
+            };
+            const FVector Normal(lightHeight(X-E,-D)-lightHeight(X+E,-D),
+                                 lightHeight(X,-D-E)-lightHeight(X,-D+E),2*E);
             N.Add(Normal.GetSafeNormal());
             const double Scrape=FMath::Exp(-FMath::Square((-D+2470-.48*X)/365.)-FMath::Square((X+4930)/6410.));
             const double Gap=Rift(X,-D);
             const double Slope=1.-FMath::SmoothStep(.69,.96,N.Last().Z);
             const double Frost=.5+.5*FMath::PerlinNoise2D(FVector2D(X,D)/2217.);
             const double Gravel=FMath::SmoothStep(.71,.91,Frost)*FMath::SmoothStep(711.,2530.,R);
-            const double Rock=FMath::Max3(FMath::Max(Slope,Gravel*.68),Scrape,(1.-FMath::SmoothStep(-315.,-77.,Z))*.68);
+            const double baseZ=broad>0.?FMath::Lerp(Z,Shelf(X,-D),broad):Z;
+            const double Rock=FMath::Max3(FMath::Max(Slope,Gravel*.68),Scrape,(1.-FMath::SmoothStep(-315.,-77.,baseZ))*.68);
             const double Mist=.37*FMath::SmoothStep(15700.,117300.,R);
             const double Blue=(1.-FMath::SmoothStep(54.,246.,Gap))*(1.-FMath::SmoothStep(29000.,44000.,R));
             Climate.Add(FColor(uint8(Rock*255),uint8(Mist*255),uint8(Blue*255),255));
-            if(I&&J){
-                const int K=V.Num()-W-3;
-
-                Tri.Append({K,K+1,K+W+1,K+1,K+W+2,K+W+1});
-            }
         }
     }
-    Land->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-    Land->SetCollisionResponseToAllChannels(ECR_Block);
-    Land->bUseComplexAsSimpleCollision=true;
-    Land->CreateMeshSection(0,V,Tri,N,UV,Climate,{},true);
-    Land->SetMaterial(0,Snowfield);
-    Land->SetLightingChannels(true,true,false);
-    Land->RegisterComponent();
+    // A low drone sees a small fraction of the basin. Give each patch a
+    // proper frustum bound without resampling any height, normal or colour.
+    // Both neighbours copy their shared edge from the same source row.
+    const int split=tiled?8:1;
+    const int edge=W/split,row=edge+1;
+    TArray<int32> Tri;
+    Tri.Reserve(6*edge*edge);
+    for(int y=0;y<edge;y++)for(int x=0;x<edge;x++){
+        const int k=y*row+x;
+        Tri.Append({k,k+1,k+row,k+1,k+row+1,k+row});
+    }
+    auto addTile=[&](const auto& vertices,const auto& normals,const auto& uv,const auto& paint){
+        auto* land=NewMesh();
+        land->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        land->SetCollisionResponseToAllChannels(ECR_Block);
+        land->bUseComplexAsSimpleCollision=true;
+        land->CreateMeshSection(0,vertices,Tri,normals,uv,paint,{},true);
+        land->SetMaterial(0,Snowfield);
+        land->SetLightingChannels(true,true,false);
+        land->RegisterComponent();
+        SurveyTiles.Add(land);
+    };
+    if(!tiled)addTile(V,N,UV,Climate);
+    else{
+        TArray<FVector> points,normals;
+        TArray<FVector2D> tex;
+        TArray<FColor> colours;
+        for(int y=0;y<split;y++)for(int x=0;x<split;x++){
+            points.Reset(row*row);normals.Reset(row*row);tex.Reset(row*row);colours.Reset(row*row);
+            for(int j=0;j<row;j++){
+                const int base=(y*edge+j)*(W+1)+x*edge;
+                points.Append(V.GetData()+base,row);normals.Append(N.GetData()+base,row);
+                tex.Append(UV.GetData()+base,row);colours.Append(Climate.GetData()+base,row);
+            }
+            addTile(points,normals,tex,colours);
+        }
+    }
+    GroundCover=SurveyTiles[0];
+    UE_LOG(LogTemp,Display,TEXT("KEPLER_BASIN tiles=%d faces=%d"),SurveyTiles.Num(),Tri.Num()/3*SurveyTiles.Num());
     Scatter();
     RimLight=NewObject<UDirectionalLightComponent>(this);
     AddInstanceComponent(RimLight);RimLight->SetupAttachment(RootComponent);

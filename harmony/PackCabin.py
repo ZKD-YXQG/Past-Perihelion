@@ -19,18 +19,25 @@ def prism_files():
         yield root+'Typography/'+name
     for part in ('Dais','Diadem','Emissary','Gateheart','Keeper','Path','Portal','Pylon','Throne'):
         yield root+'Geometry/Prism'+part+'.pmesh'
-    for part in ('ArkFlight','ArkGround'):
+    yield root+'Geometry/SiteHorizon.topo'
+    yield root+'Geometry/SiteWorks.pmesh'
+    for part in ('ArkFlight','ArkGround','SiteRCS'):
         yield root+'Geometry/'+part+'.meshbin'
-    for part in ('Switchboard','Isolator','RailGate','Contactor','TerminalWall','Sledge',
+    for part in ('PumpFace','PumpBreach','GroundBreach','Icefall',
+                 'Cabin','Cradle','Cleaner','Recline','Bay065','Bay069','Bay073',
+                 'Switchboard','Needle','Isolator','RailGate','Contactor','TerminalWall','Sledge',
                  'Dock','Arm','Lock','Bot00','Bot01','Bot02','WindRotor','Trim','Expansion','Surveyor','Impeller'):
         yield root+'Geometry/Site'+part+'.meshbin'
+    for part in ('Cabin','Cradle','Cleaner','Recline','Bay065','Bay069','Bay073','TerminalWall','Switchboard','RailGate'):
+        yield root+'Geometry/Site'+part+'Light.topo'
     for i in range(1,17):
         yield root+'Geometry/SiteQuarter%02d.meshbin'%i
+        yield root+'Geometry/SiteQuarter%02dRoof.topo'%i
     for i in range(1,4):
         yield root+'Geometry/Kit%d.rig'%i
-    for part in 'Aurora BlueMarble Facet Vacuum SurveyIce SurveyFar'.split():
+    for part in 'Aurora BlueMarble Facet Vacuum SurveyIce SurveyFar Stillwater LandingIce ReturnGlass Expedition District'.split():
         yield root+'Prism/M_'+part+'.uasset'
-    for part in 'clouds daymap nightmap Home Engineer Flight Geology Stars'.split():
+    for part in 'clouds daymap nightmap Home Engineer Flight Geology Stars Shear Rifts'.split():
         yield root+'Prism/T_P7_'+part+'.uasset'
     for part in ('Alert Awake Click Cut Deny Drive Link Load Lock Mind MusicCold MusicFail MusicGlass MusicHome '
                  'MusicNavigation MusicOrbit MusicSnow Outside Pulse Scan Storm Thrust Tick Turn Way').split():
@@ -71,7 +78,7 @@ def collect(opt):
     # The launch shell can outlive the cook. Pull the version and title from
     # the current project while retaining the OpenHarmony cook format.
     settings=opt.geometry.resolve().parents[1]/'Config'/'DefaultGame.ini'
-    if not settings.is_file() or b'ProjectVersion=0.0.7' not in settings.read_bytes():raise ValueError('Prepare a 0.0.7 project copy')
+    if not settings.is_file() or b'ProjectVersion=0.0.8' not in settings.read_bytes():raise ValueError('Prepare a 0.0.8 project copy')
     files[GAME+'/Config/DefaultGame.ini']=settings
     current=settings.parents[1]
     # Never ship the name/version or obsolete module list of a previous staged build.
@@ -126,8 +133,8 @@ def write(opt):
                 if name==GAME+"/Config/DefaultGame.ini":
                     data=data.replace(b'bUseIoStore=True',b'bUseIoStore=False')
                 if name==GAME+"/Config/DefaultEngine.ini":
-                    data=re.sub(rb'(?m)^VersionDisplayName=.+$',b'VersionDisplayName=0.0.7',data)
-                    data=re.sub(rb'(?m)^StoreVersion=.+$',b'StoreVersion=7',data)
+                    data=re.sub(rb'(?m)^VersionDisplayName=.+$',b'VersionDisplayName=0.0.8',data)
+                    data=re.sub(rb'(?m)^StoreVersion=.+$',b'StoreVersion=8',data)
                 if name=="Engine/Config/Unix/UnixEngine.ini":
                     data=data.replace(b'AudioMixerModuleName=AudioMixerSDL',b'AudioMixerModuleName=PPAudioOHOS')
                     if b'AudioMixerModuleName=PPAudioOHOS' not in data:raise ValueError('Audio profile')

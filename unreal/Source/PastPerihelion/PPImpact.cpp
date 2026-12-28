@@ -1,4 +1,5 @@
 #include "PPShip.h"
+#include "KeplerWing.h"
 #include "ColdCinema.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
@@ -35,7 +36,7 @@ FTransform HullPose(double T){
     return FTransform(R,FVector(X,End.Y+FMath::Sin(F*UE_DOUBLE_PI)*2250,Z));
 }
 FTransform PanelFrame(FTransform Pose,FVector Base){
-    return FTransform(Pose.GetRotation()*FRotator(0,0,13.22).Quaternion(),Base+Pose.TransformPosition({-14920,-4260,2270}));
+    return FTransform(Pose.GetRotation(),Base+Pose.TransformPosition(KeplerWing::Root()));
 }
 FTransform StrikeFrame(FTransform Pose,FVector Base){
     return FTransform(Pose.GetRotation()*FRotator(0,0,-90).Quaternion(),Base+Pose.TransformPosition(Tile));
@@ -178,7 +179,7 @@ void APPShip::Shot(float T,UCameraComponent* Lens){
     auto U=[&](){return double(R.FRand());};
     // Expanding exhaust lobes are oriented along the common engine axis.
     for(int k=0;k<6;k++){
-        static const FVector Jets[]={{-25000,0,1360},{-24650,0,-1810},{-24100,-3930,970},{-24100,3930,970},{-23330,-2860,-1910},{-23330,2860,-1910}};
+        static const FVector Jets[]={{-25000,0,1590},{-24650,0,-2045},{-24100,-3930,970},{-24100,3930,970},{-23330,-2860,-1910},{-23330,2860,-1910}};
         const double Strength=FMath::Clamp(1.-(Hit-.13*k)*(k==2?4.:.44),0.,1.);
         if(Strength<=0)continue;
         for(int j=0;j<12;j++){

@@ -12,7 +12,10 @@ import pyloudnorm as pyln
 
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'Art/Prologue'))
-from PrismReel import segments,times
+from PrismReel import segments,times,conform
+from PassagePlan import REQUEST,SAFE,START,GO
+from Watchdog import RESUME,ONLINE
+from Descent import GROUND_CUT
 
 def read(p):
     hz,raw=wavfile.read(p,mmap=True)
@@ -20,6 +23,17 @@ def read(p):
     if raw.ndim<2:raw=raw[:,None]
     assert np.max(np.abs(raw.astype('i')))<32767 and raw.any(),p
     return raw
+def timing(notes, stamp):
+    for name, tag, expected in stamp:
+        actual = [cue['at'] for cue in notes[name] if cue['role'].startswith(tag)]
+        assert len(actual) == len(expected), (name, tag, actual)
+        assert all(abs(a-b) < .055 for a, b in zip(actual, expected)), (name, tag, actual)
+
+def true_peak(x):
+    # Include overlap so filter boundary samples cannot mask a peak.
+    return max(np.abs(resample_poly(x[max(0,i-96):i+240096],4,1,axis=0)).max()
+               for i in range(0,len(x),240000))
+
 def checks(folder):
     lib=folder/'UE'
     catalog=json.loads((lib/'index.json').read_text(encoding='utf8'))
@@ -44,24 +58,105 @@ def checks(folder):
     stamp=[('Yard','self-test',[16.013]),('Approach','deflection',[33.39,35.08,36.31]),
            ('Approach','bridge impact',[37.34,39.79,42.38,44.43,46.91]),
            ('Strike','gouge',[1.86,3.98,5.935,6.37,7.58,9.91,10.348]),
-           ('Strike','core strike',[15.43]),('Land','shelf',[24.378])]
-    for name,tag,times7 in stamp:
-        events=[d['at'] for d in notes[name] if d['role'].startswith(tag)]
-        assert len(events)==len(times7) and all(abs(a-b)<.055 for a,b in zip(events,times7)),(name,tag)
+           ('Strike','core strike',[15.43]),('Land','shelf',[22.+GROUND_CUT]),
+           ('Berth','door request',[9+REQUEST]),('Berth','seal verified',[9+SAFE]),
+           ('Berth','sliding leaves',[9+START]),('Berth','cleaner departure',[9+GO]),
+           ('Approach','watchdog',[37+RESUME]),('Approach','primary online',[37+ONLINE])]
+    timing(notes, stamp)
     print('Timing',sum(len(q) for q in notes.values()),'edits including the bridge, port, pump and landing')
-    program=[(key,seconds) for (key,_),seconds in zip(segments,times)]+[('Vigil',180),('Prism-Suite',300)]
+    # The 227 s picture edit on the reference desk is archived independently
+    # from the expanded Kepler runtime timeline.
+    program=[('Yard',21),('Berth',47),('Approach',60),('Front',26),('Strike',22),('Land',51),
+             ('Vigil',180),('Prism-Suite',300)]
     for name,seconds in program:
         raw=read(folder/(name+'.wav'))
         assert raw.shape==(48000*seconds,2)
         x=raw.astype('f')/32768.
         loudness=pyln.Meter(48000).integrated_loudness(x)
         assert -22<loudness<-17.3,(name,loudness)
-        # Inter-sample peak across short windows including overlap.
-        highest=max(np.abs(resample_poly(x[max(0,i-96):i+240096],4,1,axis=0)).max()
-                    for i in range(0,len(x),240000))
+        highest=true_peak(x)
         assert highest<.947,(name,highest)
         print(name,len(raw)//48000,'s',round(loudness,2),'LUFS',round(float(20*np.log10(highest)),2),'dBTP (4x)',flush=True)
     return program
+def rms(x, a, b):
+    window = x[round(a*48000):round(b*48000)]
+    return np.sqrt(np.mean(window**2))
+
+def kepler_checks(folder):
+    notes = json.loads((folder/'exposures.json').read_text('utf8'))
+    masters = json.loads((folder/'masters.json').read_text('utf8'))
+    program = [(name, seconds) for (name, _), seconds in zip(segments, times)]
+    assert [seconds for _, seconds in program] == [90, 56, 64, 28, 25, 55]
+    assert set(notes) == set(masters) == {name for name, _ in program}
+    ecg = (45.635, 46.671, 47.913, 48.949, 50.191)
+    timing(notes, [
+        ('Yard','socket draw',[10.16,11.38,12.89,13.43,13.91,14.41]),
+        ('Yard','deck contact',[20.793,23.097,27.14,28.93,34.91,36.25,38.031]),
+        ('Yard','aisle door',[40.33,41.0,42.76]),
+        ('Yard','pipe mate',[44.28,46.123,46.263,47.328]),
+        ('Yard','carrier lock',[55.68,60.82,67.19])])
+    old_cues=[
+        ('Yard', 'weld', [12.0, 12.02, 14.226]),
+        ('Yard', 'self-test', [16.30, 17.30, 19.60, 21.60]),
+        ('Yard', 'beam return', [23.05, 23.72, 24.43, 25.18, 25.95, 26.68]),
+        ('Yard', 'core online', [27.50]), ('Yard', 'projector rises', [29.30]),
+        ('Berth', 'door request', [9+REQUEST]), ('Berth', 'seal verified', [9+SAFE]),
+        ('Berth', 'sliding leaves', [9+START]), ('Berth', 'cleaner departure', [9+GO]),
+        ('Approach', 'deflection', [33.39, 35.08, 36.31]),
+        ('Approach', 'bridge impact', [37.34, 39.79, 42.38, 44.43, 46.91]),
+        ('Approach', 'watchdog', [37+RESUME]), ('Approach', 'primary online', [37+ONLINE]),
+        ('Front', 'link break', [21.34]),
+        ('Strike', 'gouge', [1.86, 3.98, 5.935, 6.37, 7.58, 9.91, 10.348]),
+        ('Strike', 'core strike', [15.43]), ('Strike', 'loss of thrust', [17.55]),
+        ('Land', 'shelf', [22.+GROUND_CUT]),
+        ('Land', 'ECG pulse', ecg)]
+    timing(notes,[(name,role,[conform(dict(segments)[name],t) for t in points])
+                  for name,role,points in old_cues])
+    ecg=tuple(v+4 for v in ecg)
+    music = [(name, cue['at'], cue['at']+cue['length'])
+             for name, _ in program for cue in notes[name] if cue.get('bus') == 'score']
+    assert music[0] == ('Yard', 85.3, 90.), music
+    assert {name for name, _, _ in music} == {'Yard','Berth','Approach'}, music
+    bounds = {'Yard':(-30.,-26.), 'Berth':(-29.,-25.), 'Approach':(-29.5,-25.5),
+              'Front':(-27.,-23.), 'Strike':(-24.,-20.), 'Land':(-26.,-22.)}
+    for name, seconds in program:
+        path = folder/(name+'.wav')
+        raw = read(path)
+        assert raw.shape == (48000*seconds,2), name
+        assert not raw[[0,-1]].any(), name
+        for cue in notes[name]:
+            assert 0 <= cue['at'] < seconds and cue['at']+cue['length'] <= seconds+.001, cue
+        meta = masters[name]
+        assert meta['seconds'] == seconds and meta['samples'] == len(raw), name
+        with path.open('rb') as src:
+            assert hashlib.file_digest(src, 'sha256').hexdigest() == meta['sha256'], name
+        x = raw.astype('f')/32768.
+        assert np.corrcoef(x[::12].T)[0,1] < .97, name
+        loudness = pyln.Meter(48000).integrated_loudness(x)
+        assert bounds[name][0] < loudness < bounds[name][1], (name,loudness)
+        assert abs(loudness-meta['integrated_lufs']) < .04, name
+        tp = float(20*np.log10(true_peak(x)))
+        assert tp < -3., (name,tp)
+        if name == 'Front':
+            assert rms(x, 9, 12) > 2.4*rms(x, 0, 5)
+            assert rms(x, 26, 27.8) < .03*rms(x, 9, 12)
+        elif name == 'Strike':
+            assert rms(x, 18.43, 20.4) > 4*rms(x, 14, 18.2)
+            assert rms(x, 23.6, 24.9) < .01*rms(x, 18.43, 20.4)
+        elif name == 'Land':
+            assert rms(x, 33.7, 35.9) < .015*rms(x, 28.32, 31.4)
+            for at in ecg:
+                left = round((at-.025)*48000)
+                right = round((at+.075)*48000)
+                transient = np.abs(x[left:right]).max(axis=1)
+                background = x[round((at-.22)*48000):round((at-.06)*48000)]
+                delay = (left+transient.argmax())/48000-at
+                assert abs(delay) < .018, (at,delay)
+                assert transient.max() > 1.4*np.abs(background).max(), at
+        print(f'{name} {seconds}s {loudness:.2f} LUFS {tp:.2f} dBTP (4x)', flush=True)
+    print('KEPLER PICTURE EDIT',sum(t for _,t in program),'s /',sum(map(len,notes.values())),'cues')
+    return program
+
 def muxed(label,duration,dry,mp4,ff):
     # Decoded AAC and MP3 may vary in amplitude. Compare content and channel
     # order at a fixed sample offset. Silence cannot count as a successful match.
@@ -76,6 +171,7 @@ def muxed(label,duration,dry,mp4,ff):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('mix',type=Path)
+    p.add_argument('--film',type=Path,help='Verify 318 s masters in this separate directory')
     p.add_argument('--installed',action='store_true',help='Verify the HD and optional UHD reel soundtracks')
     p.add_argument('--ffmpeg',default='ffmpeg')
     a=p.parse_args()
@@ -86,8 +182,13 @@ if __name__=='__main__':
             muxed(name,t,dry,a.mix/(name+'.mp3'),a.ffmpeg)
         elif name=='Vigil':
             muxed(name,t,dry,root/'Content/Movies/Vigil.mp4',a.ffmpeg)
-        elif a.installed:
+    installed_program = [(a.mix,name,t) for name,t in allfiles if name not in ('Prism-Suite','Vigil')]
+    if a.film:
+        installed_program = [(a.film,name,t) for name,t in kepler_checks(a.film)]
+    if a.installed:
+        for folder,name,t in installed_program:
+            dry=read(folder/(name+'.wav'))
             muxed(name+' HD',t,dry,root/'Content/Movies'/(name+'_HD.mp4'),a.ffmpeg)
-            fourk=root/'Saved/PrismReels'/(name+'_4K.mp4')
+            fourk=root/'Saved/KeplerReels'/(name+'_4K.mp4')
             if fourk.exists():muxed(name+' 4K',t,dry,fourk,a.ffmpeg)
     print('PRISM_SOUND_OK')

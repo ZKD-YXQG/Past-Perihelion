@@ -3,28 +3,32 @@ without transcoding. New shots keep one unique presentation timestamp per exposu
 from pathlib import Path
 from PrismReel import segments,length,times,new,flatten
 from PrismCompact import compact
+from FrameCut import span9,ship10
 import argparse,subprocess,os,hashlib,shutil,av,time
 from scipy.io import wavfile
 import numpy as np
 p=argparse.ArgumentParser()
 p.add_argument('production',type=Path)
-p.add_argument('--archive',type=Path,required=True,help='Equator006/Reels original 60 Hz film elements')
+p.add_argument('--archive',type=Path,help='Legacy archive for historical edits. The current edit is self-contained.')
 p.add_argument('--ffmpeg',default='ffmpeg')
 p.add_argument('--software',action='store_true')
 p.add_argument('--available',action='store_true',help='Print just the rolls that have finished')
 p.add_argument('--screening',action='store_true')
 p.add_argument('--deploy',action='store_true',help='Install validated compact segments in Content/Movies')
-p.add_argument('--sound-dir',type=Path,help='48 kHz stereo mixes from Audio/PrismStage.py')
+p.add_argument('--sound-dir',type=Path,help='48 kHz stereo mixes from Audio/KeplerMix.py')
 p.add_argument('--force-mix',action='store_true')
+p.add_argument('--study',action='store_true',help='Assemble the current 1920x804 approval edit.')
+p.add_argument('--reuse-hd',type=Path,help='Approved study camera clips (Work/Picture). Never reused for ship10 exteriors.')
 p.add_argument('--check',action='store_true')
 a=p.parse_args()
 project=Path(__file__).resolve().parents[2]
 w=a.production.resolve()
-daily=w/'Production/3840_60'
-reels=w/'Reels'
-audio=a.sound_dir.resolve() if a.sound_dir else w/'SoundDesk/Mix'
-prints=project/'Saved/PrismReels'
-dest=w/'Deliverables'
+daily=w/('Frames/1920_60' if a.study else 'Production/3840_60')
+reels=w/('Work/Picture' if a.study else 'Reels')
+if a.study and not a.archive:p.error('The HD study requires --archive pointing to the previous Reels folder.')
+audio=a.sound_dir.resolve() if a.sound_dir else w/'SoundDesk/RevisionB'
+prints=project/'Saved/KeplerReels'
+dest=w/('Review' if a.study else 'Deliverables')
 for path in (reels,prints,dest):path.mkdir(exist_ok=True,parents=True)
 def run(cmd):
     subprocess.run([a.ffmpeg,'-y','-nostdin','-hide_banner','-loglevel','error','-xerror',*map(str,cmd)],check=True,cwd=str(reels))
@@ -46,6 +50,55 @@ def validate(file,small,seconds,final=True):
             frames.add(int(at))
         assert frames==set(range(seconds*60)),file
     print('PTS',file.name,seconds*60,flush=True)
+def study_roll(shot):
+    # Every cut must have the same AVC parameters, also when it came from a
+    # previously approved camera file. Do not resize the new review frames.
+    seconds=length[shot]
+    target=reels/(shot+'-HD.mp4')
+    if a.check:
+        validate(target,True,seconds,False)
+        return target
+    if a.reuse_hd and shot not in ship10:
+        keep=a.reuse_hd.resolve()/(shot+'-HD.mp4')
+        validate(keep,True,seconds,False)
+        assert keep!=target
+        if not target.is_file() or keep.read_bytes()!=target.read_bytes():
+            shutil.copyfile(keep,target)
+        return target
+    if shot in span9:
+        source=daily/shot
+        seq=[source/('%04d.jpg'%f) for f in range(1,seconds*60+1)]
+        if not all(x.is_file() for x in seq):
+            if a.available:return
+            raise ValueError('Missing frames: '+shot)
+        for item in seq:
+            with item.open('rb') as st:
+                assert st.seek(-2,2)>15000 and st.read()==b'\xff\xd9',item
+        src=['-framerate',60,'-start_number',1,'-i',source/'%04d.jpg']
+        scale='scale=1920:804:in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709'
+    else:
+        file=(a.archive/(shot+'-game.mp4')).resolve()
+        validate(file,False,seconds,False)
+        seq=[file];src=['-i',file]
+        scale='scale=1920:804:flags=lanczos'
+    if not target.exists() or target.stat().st_mtime<=max(f.stat().st_mtime for f in seq+[Path(__file__)]):
+        tmp=target.with_suffix('.part.mp4')
+        cmd=['-threads',4,*src,'-an','-frames:v',seconds*60,'-filter_threads',4,
+             '-vf',scale+',setsar=1,format=yuv420p','-r',60,'-fps_mode','cfr']
+        if a.software:
+            cmd+=['-c:v','libx264','-preset','fast','-threads',4,'-crf',16,'-x264-params','open-gop=0:scenecut=0']
+        else:
+            cmd+=['-c:v','h264_nvenc','-preset','p5','-tune','hq','-rc','vbr','-spatial-aq',1,
+                  '-aq-strength',7,'-forced-idr',1,'-zerolatency',1,'-cq',17]
+        cmd+=['-b:v','7M','-maxrate','8200k','-bufsize','6M','-profile:v','high','-level:v','4.2',
+              '-bf',0,'-g',60,'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
+              '-movie_timescale',60000,'-video_track_timescale',60000,tmp]
+        run(cmd)
+        validate(tmp,True,seconds,False)
+        os.replace(tmp,target)
+    else:validate(target,True,seconds,False)
+    return target
+
 def encode(shot):
     seconds=length[shot];src=daily/shot;count=seconds*60
     kind='game'
@@ -90,13 +143,17 @@ def mux(target,small,items,score,additional=(),showcase=False):
     args=putList(target.stem,items)+['-i',score,*additional,'-map','0:v:0','-map','1:a:0']
     if showcase:
         args+=['-map','2:0','-map','3:0','-c:s','mov_text','-metadata:s:s:0','language=zho','-metadata:s:s:1','language=eng',
-            '-disposition:s:0','default','-disposition:s:1','0','-map_metadata','0','-map_chapters','4']
+            '-disposition:s:0','0','-disposition:s:1','0','-map_metadata','0','-map_chapters','4']
     else:args+=['-map_metadata','-1','-map_chapters','-1']
-    args+=['-metadata','title=Past Perihelion  /  Prism','-metadata','artist=ZKD-YXQG',
+    args+=['-metadata','title=Past Perihelion  /  Kepler Yard','-metadata','artist=ZKD-YXQG',
            '-c:v','copy','-c:a','aac','-b:a','192k' if small else '320k','-ar',48000,'-ac',2,
            '-af',f'atrim=end_sample={seconds*48000},asetpts=PTS-STARTPTS','-t',seconds,
            '-movie_timescale',60000,'-video_track_timescale',60000,'-movflags','+faststart',tmp]
-    run(args);validate(tmp,small,seconds);os.replace(tmp,target)
+    run(args)
+    if showcase:
+        from OptionalCC import initial_off
+        initial_off(tmp)
+    validate(tmp,small,seconds);os.replace(tmp,target)
     print('ASSEMBLED',target,target.stat().st_size,flush=True)
 def subtitles():
     def time7(t):
@@ -109,7 +166,9 @@ def subtitles():
         for j,(seg,beg,end,tag,*word) in enumerate(flatten()):
             offset=int(offsets[seg])
             lines.extend([str(j+1),time7(offset+beg)+' --> '+time7(offset+end),word[i],''])
-        src=reels/('Prism-'+lang+'.srt')
+        text_dir=dest/'Captions' if a.study else dest
+        text_dir.mkdir(exist_ok=True)
+        src=text_dir/(('Asteria-HD60.' if a.study else 'Kepler-0.0.8.')+lang+'.srt')
         src.write_text('\n'.join(lines),encoding='utf-8');files.extend(['-i',src])
     titles=['地球同步轨道  /  Kepler Yard','入眠  /  Last watch','埃吉尔  /  Aegir','断联  /  The front','最后航向  /  Last burn','曙光  /  Ground contact']
     meta=reels/'Prism.ffmeta'
@@ -117,11 +176,13 @@ def subtitles():
     return files+['-f','ffmetadata','-i',meta]
 complete=True
 finished=set()
-for small in (False,True):
+for small in ((True,) if a.study else (False,True)):
     series=[];cutOK=True
     for seg,(label,shots) in enumerate(segments):
         clip=prints/(label+('_HD.mp4' if small else '_4K.mp4'))
-        if small:
+        if a.study:
+            items=[(study_roll(shot),length[shot]) for shot in shots]
+        elif small:
             if label not in finished:
                 complete=False;cutOK=False;continue
             master=prints/(label+'_4K.mp4')
@@ -143,10 +204,10 @@ for small in (False,True):
             assert clip.stat().st_size<99_000_000
             if not target.is_file() or hashlib.sha256(target.read_bytes()).digest()!=hashlib.sha256(clip.read_bytes()).digest():shutil.copyfile(clip,target)
     if cutOK and a.screening:
-        target=dest/('Prism-0.0.7-'+('HD60' if small else '4K60')+'.mp4')
+        target=dest/('Asteria-HD60.mp4' if a.study else 'Kepler-0.0.8-'+('HD60' if small else '4K60')+'.mp4')
         full=audio/'Prism.wav'
         if not a.check:
-            if not small or not full.is_file():
+            if a.study or not small or not full.is_file():
                 wavfile.write(full,48000,np.concatenate([wavfile.read(audio/(name+'.wav'),mmap=True)[1] for name,_ in segments]))
             mux(target,small,series,full,subtitles(),True)
         validate(target,small,sum(times))

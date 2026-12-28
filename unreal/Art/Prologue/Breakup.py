@@ -5,6 +5,7 @@ the armoured pump casing. A prompt ejecta cone, detached structure, ionised
 material and escaping coolant each have different angular scales and clocks.
 No force of gravity is applied to the drift in the absence of thrust.
 """
+load('Quench')
 hole7=V((-111.,-40.83,3.83))
 lag7=3.43
 flow7=V((-91.,58.,-9.45))
@@ -82,6 +83,7 @@ def driveBay7(parent,F,phase):
     # Keep the cables behind the first wall until it departs.
     k.pts=[(v[0],max(v[1],p.y-1.263) if abs(v[0]-p.x)<14. else v[1],v[2]) for v in k.pts]
     k.put('Turbopump and split containment',parent,.031,1)
+    quench8(parent,F,p,hot,black,copper,broken)
     if phase=='graze':
         cover=Parts()
         cover.box(p+V((0,-1.673,0)),(35.134,1.1,19.7),F[2])
@@ -102,6 +104,7 @@ def driveBay7(parent,F,phase):
             for x in [-.086,.086]:
                 q.lathe(pol(7.26,-3.15,x)-center,rot,[(-.28,.207),(.158,.181)],F[6],8)
             q.box(pol(5.821,-3.22)-center,(1.68,.16,.372),hot if j%3 else F[3],(0,-a,0))
+            bridge8(q,pol,center,j,a,F,hot,copper)
             ob7=q.put('Lock quadrant',parent,.032,1)
             ob7.location=center+p
             if detonating:
@@ -166,7 +169,7 @@ def cells7(parent,p,F,copper,fire,black,rest):
                 for _ in range(3):rr.random()
             else:drift7(chip,center+p,v,start,rr,1.117 if j%9==0 else 3.22)
 
-def scars7(parent,F,pos7,when,reach,rr,fixed=False):
+def scars7(parent,F,pos7,when,reach,rr,fixed=False,trees=None):
     # An irregular carbonised footprint and a thin spalled rim, anchored to
     # the actual panel. Keep this damage throughout the following cuts.
     black=material('Ablated nickel',(.009,.006,.004),.19,.95)
@@ -178,7 +181,14 @@ def scars7(parent,F,pos7,when,reach,rr,fixed=False):
         a=tau*i/size;u=reach*rr.uniform(.56,.952)
         v=V((u*1.42*cos(a),-rr.uniform(.03,.143),u*.632*sin(a)))
         ring.append(v);inner.append(v*rr.uniform(.663,.916)+V((0,-rr.uniform(.15,.43),0)))
-    q=Parts();q.geo(inner,[tuple(range(size))],black)
+    q=Parts()
+    # A shallow, slag-lined crater. Surrounding shards conform to the
+    # curved cheek in the original pose before the ship and camera roll.
+    pit=[V((a.x*.783,a.y*.61,a.z*.754)) for a in inner]
+    for i in range(size):
+        j=(i+1)%size
+        q.geo([inner[i],inner[j],pit[j],pit[i]],[(0,1,2,3)],F[0] if i%4 else F[6])
+        q.geo([pit[i],pit[j],V((0,-.017,0))],[(0,1,2)],black if i%3 else F[6])
     for i in range(size):
         j=(i+1)%size
         q.geo([ring[i],ring[j],inner[j],inner[i]],[(0,1,2,3)],bronze if rr.random()>.39 else F[6])
@@ -191,6 +201,14 @@ def scars7(parent,F,pos7,when,reach,rr,fixed=False):
     for j in range(16):
         u=rr.choice(ring)
         q.rod(u,u+V((-reach*rr.uniform(.3,1.87),-.126,rr.gauss(0,.296))),rr.uniform(.028,.167),F[6],4)
+    if trees:
+        for i,v in enumerate(q.pts):
+            point=V(v)
+            start=V((pos7.x+point.x,-54.,pos7.z+point.z))
+            hits=[t.ray_cast(start,V((0.,1.,0.)),15.)[0] for t in trees]
+            depth=min((h.y for h in hits if h is not None),default=pos7.y)
+            point.y+=max(-1.22,min(1.54,depth-pos7.y))-.032
+            q.pts[i]=point
     patch=q.put('Impact gouge',parent)
     patch.location=pos7
     if not fixed:
@@ -198,23 +216,26 @@ def scars7(parent,F,pos7,when,reach,rr,fixed=False):
 
 # Use a projected line against the source topology once, not painted coordinates
 # on the plate. Every shot can reproduce the exact contact on the spine.
-etch7=[(1.86,68.5,3.43,.86),(3.98,44.7,-3.95,.61),
-       (5.935,-27.,4.17,1.28),(6.37,-50.8,-4.2,.714),(7.58,-51.,5.31,.968),
-       (9.91,-74.9,2.1,1.57),(10.348,-74.,-5.01,.518)]
-def port7(parent,F,live=False):
+etch7=[(t,WATER_BAYS[k]+dx,z,scale) for t,k,dx,z,scale in (
+       (1.86,4,-.10,3.43,.86),(3.98,3,0.,-3.95,.61),
+       (5.935,2,0.,4.17,1.28),(6.37,1,.1,-4.2,.714),(7.58,1,-.1,5.31,.968),
+       (9.91,0,-.1,2.1,1.57),(10.348,0,.8,-5.01,.518))]
+def port7(parent,F,live=False,source=None):
     from mathutils.bvhtree import BVHTree
     # Outer facing triangles in the bays, service rails included.
     objs=[obj for obj in parent.children if obj.type=='MESH' and obj.name.startswith(('Asteria','Rescue numbers'))]
+    if source is not None:objs=[source if q.name.startswith('Asteria') else q for q in objs]
     trees=[BVHTree.FromPolygons([v.co for v in obj.data.vertices],[p.vertices[:] for p in obj.data.polygons]) for obj in objs]
     for n,(when,x,z,r) in enumerate(etch7):
         rr=random.Random(8814+n)
-        a=V((x,-34. if n==0 else -42.,z));b=flow7.normalized()
+        # The gallery and its seven surface marks survive the slide.
+        a=V((x,-47.44,z));b=flow7.normalized()
         rays=[tree.ray_cast(a-96*b,b,203) for tree in trees]
         dist,pt=min((item[3],item[0]) for item in rays if item[0] is not None)
-        assert -46.51<pt[1]<-28.,(x,z,pt)
+        assert -48.48<pt[1]<-39.95 and abs(pt[0]-x)<4.2,(x,z,pt)
         print('CONTACT',n,when,tuple(round(v,2) for v in pt),flush=True)
         p=pt-.117*b
-        scars7(parent,F,p,when,2.17*r,rr,not live)
+        scars7(parent,F,p,when,2.17*r,rr,not live,trees)
         if not live:continue
         pebble=stone('Inbound / %02d'%n,carbon7,n+317,4)
         at7(pebble,p-b*r*1.26,flow7,when,r*1.44,rr,True,1.42)
@@ -360,7 +381,7 @@ def breach7(parent,F):
         plume7(parent,p0+V(point),hit+dt,.81,rr,spray,1.042,cold,vel,.42)
     for b in bpy.data.materials:
         if b.name.startswith('Magnetic'):
-            keys7(emiss(b),hit,[(-.02,7.8),(.23,6.1),(.53,.38),(.67,4.91),(.89,.316),(1.05,1.64),(1.27,.008)])
+            keys7(emiss(b),hit,[(-.02,4.1),(.23,3.72),(.53,.38),(.67,4.91),(.89,.316),(1.05,1.64),(1.27,.008)])
 
 def exodus7(parent,F,elapsed):
     # Hinge failure spreads outward. Every liberated section carries uniform
@@ -375,4 +396,4 @@ def exodus7(parent,F,elapsed):
             for t in (drop,21.):
                 age=t-drop
                 pos(wing,leaf_origin(i,j)+v*age,event7(t-elapsed))
-                kv(wing,'rotation_euler',V((-.232,.0,.0))+w*age,event7(t-elapsed))
+                kv(wing,'rotation_euler',V((-LEAF_PITCH[i],.0,.0))+w*age,event7(t-elapsed))

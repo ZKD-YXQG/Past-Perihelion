@@ -3,6 +3,9 @@ s.cycles.max_bounces=6;s.cycles.diffuse_bounces=3;s.cycles.glossy_bounces=4
 s.view_settings.exposure=-.61
 optics(.92,.27,.039)
 sky(.82,191,8)
+if shot in ('crossing','vault','stasis','flash','pulse','bootstrap','post','interrupt','failure'):
+    cabin8=True
+else:cabin8=False
 steel=alloy('Blued nickel',(.198,.213,.22),.85,.261,3.05,.00055,.46)
 porcelain=alloy('Porcelain',(.387,.42,.424),.46,.306,2.6,.00032,.22,.3)
 graphite=alloy('Graphite',(.038,.05,.053),.76,.286,3.9,.00062,.73)
@@ -22,6 +25,17 @@ keylit=material('Status • green',(.22,.983,.593),.12,.243,3.87)
 tool=material('Hazard paint',(.44,.164,.048),.33,.371)
 lamp=material('Ceramic luminaire',(.714,.854,.891),.06,.37,4.91)
 ice=(.621,.815,1.);aqua=(.3,.737,.871);heat=(1.,.381,.15)
+if cabin8:
+    load('PassagePlan');load('CabinKit')
+    steel=powder8('Fibre-reinforced phenolic',(.264,.323,.342),177.,.472,.046,.139)
+    porcelain=opal
+    graphite=cove
+    chassis=powder8('Pearl grey satin',(.402,.466,.481),144.,.37,.061,.262)
+    bright=material('Bead blasted Ti',(.406,.481,.503),.587,.398)
+    black=seal
+    copper=bronze
+    tool=mango
+    floor=powder8('Floor / conductive elastomer',(.12,.16,.17),212.,.647)
 def label(p,text,size,mat=dim,parent=None,mid=True):
     return font(text[:9],p,text,size,mat,(pi/2,0,-pi/2),parent,mid)
 def arrayplate(B,x,y,z,w,h,txt,mode,parent=None,accent=None):
@@ -84,10 +98,12 @@ def joint(B,x,y,z,rad=.035):
 def lightswitch(D,t):
     for time,ratio in t:kv(D,'energy',ratio,1+(time-(3.06 if shot=='flash' else 0.))*fps)
 metal=steel
-if shot in ['cryo','officers','cathedral','rupture','post','interrupt','sentience','disconnect']:pass
+if shot in ['cryo','officers','cathedral','rupture','bootstrap','genesis','post','interrupt','sentience','disconnect']:pass
 elif shot in ['helm','failure']:load('Bridge')
 else:
     load('Transit')
-    load('Vault')
+    load('Stillwater' if cabin8 else 'Vault')
     if shot=='crossing':concourse()
+    if shot in ('crossing','vault'):load('Porter')
     load('CabinDust')
+    if cabin8 and selection!='studio':load('Habitat')

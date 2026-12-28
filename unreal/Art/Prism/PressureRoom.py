@@ -3,6 +3,11 @@ articulated shunts; auxiliary cut-out and wired sockets. No albedo cards.
 blender -b --factory-startup -P Art/Prism/PressureRoom.py"""
 from pathlib import Path
 exec(compile(Path(__file__).with_name('Workshop.py').read_bytes(),'Workshop.py','exec'))
+# Share the clinic's mould radii and finish with the emergency switchgear.
+kit8=(root/'Art/Prologue/CabinKit.py').read_text('utf-8-sig')
+exec(compile(kit8[kit8.index('def pill8'):kit8.index('def loops8')],'CabinKit.py','exec'))
+def cushion(g,x,y,z,w,h,c,thickness,r):
+    pill8(g,(x,y+thickness*.5,z),(w,thickness,h),r,c,1,5)
 def screw(g,x,y,z,r=1.16,c=inox):
     g.rod((x,y,z),(x,y-1.23,z),r,c,6)
     g.box((x,y-1.3,z),(1.16*r,.34,.32*r),black,(0,-.73,0))
@@ -76,10 +81,25 @@ g=Parts()
 for n in range(4):
     x=(n-1.5)*55
     tray(g,x,-11,147,54.7,163,black,44,False)
-    tray(g,x,-14,149,52.2,159,blue,7.1)
-    tray(g,x,-17,145,44.6,105,iv,6)
-    tray(g,x,-20,145,35.4,87,fe,5,False)
-    tray(g,x,-22,149,24.9,69,black,6,False)
+    cushion(g,x,-14,149,52.2,159,iv,7.1,8.72)
+    cushion(g,x,-15.5,149,48.8,154,frost,5.16,7.3)
+    cushion(g,x,-17,145,44.6,105,blue,6,6.12)
+    cushion(g,x,-18.2,145,43.3,102.6,iv,5.14,4.81)
+    cushion(g,x,-20,145,35.4,87,fe,5.,8.1)
+    cushion(g,x,-22,149,24.9,69,black,6.,9.6)
+    # Insulating finger guards and indented emergency-release tabs.
+    for sign in (-1,1):
+        q=x+21.4*sign
+        cushion(g,q,-27.,146,5.7,89.8,iv,13.,2.81)
+        cushion(g,q,-28.,146,3.6,67.4,blue,3.1,1.73)
+        cushion(g,q,-28.5,162,1.3,19.6,lit,1.1,.64)
+        for k in range(7):g.box((q,-28.5,122+k*3.34),(2.26,1.26,.97),inox)
+        for z in (104.,188.):screw(g,q,-28.,z,.882)
+        for z in (78.,221.):screw(g,x+21.3*sign,-16.,z,.917)
+    # Engraved metal collar gives each cartridge an ID by touch.
+    cushion(g,x,-19.,97.5,33.,7.6,blue,2.17,3.7)
+    for k in range(n+1):
+        cushion(g,x+(k-n*.5)*3.73,-20.3,97.5,1.48,4.71,frost,2.,.7)
     # Copper terminals with alternating ceramic and thermal insulators.
     for side in (-1,1):
         xx=x+side*16.
@@ -110,13 +130,16 @@ for n in range(4):
     for s0 in [-1,1]:
         g.ring((x+s0*14.1,-27,149),X,7.61,1.88,3.,inox,24)
         g.rod((x+s0*16.71,-27,149),(x+s0*18.53,-27,149),4.2,blue,8)
-    tray(g,x,-18,211,19.4,25,black,6,False)
+    cushion(g,x,-18,211,23.7,26.,blue,6.,7.21)
+    cushion(g,x,-19,211,19.4,22.7,black,3.,8.33)
     g.ring((x,-21,211),Y,8.12,2.13,4,inox,27)
     g.rod((x,-20,211),(x,-23,211),6.5,pv,28)
     for k in range(18):
-        ang=.19+k*.263
+        ang=-.694+k*4.39/17
         g.box((x+5.68*cos(ang),-23.8,211+5.68*sin(ang)),(1.33,.51,.26 if k%4 else .68),iv,(0,-ang,0))
-    g.box((x+1.,-24.41,211.87),(6,.54,.52),amber,(0,-.6-n*1.08,0))
+    # A separate moving needle mounts here in the runtime.
+    g.ring((x,-23.6,211),Y,6.71,.333,.432,ox,28)
+    g.rod((x,-23.,211),(x,-24.77,211),.78,inox,12)
     for k in range(9):
         g.box((x-10+2.4*k,-23.,82),(1.4,1.3,5.8),inox if k%3 else amber)
 for side in [-1,1]:
@@ -127,7 +150,20 @@ for z in [61,233]:
     g.box((0,-14.16,z),(236,2,3.8),black)
     for i in range(16):
         g.box(((i-7.5)*14.34,-16,z),(3,2.7,4),amber,(0,.51,0))
-write(g,'Switchboard',1,.115,(0,0,0))
+write(g,'Switchboard',1,.094,(0,0,0))
+# Dynamic bus gauges. 0..36 V scale. X-Z plane, centred on each pivot.
+g=Parts()
+g.box((2.63,0,0),(5.56,.54,.51),amber)
+g.box((4.41,-.151,0),(2.31,.417,.36),warm)
+g.rod((0,.47,0),(0,-.441,0),.769,fe,14)
+g.rod((0,-.445,0),(0,-.517,0),.411,frost,14)
+pointer=write(g,'Needle',5,.023,(-82.5,-25.,211.))
+for i in range(4):
+    q=pointer if not i else pointer.copy()
+    if i:scene.collection.objects.link(q);q.location.x+=55*i
+    for frame,val in ((1,0),(15,0),(24,(12+i*6)/36),(63,0)):
+        q.rotation_euler.y=.694-4.39*val
+        q.keyframe_insert('rotation_euler',frame=frame+i*9)
 # The roller shaft is along X. Native pivots use identical origins.
 g=Parts()
 for side in (-1,1):
@@ -175,4 +211,4 @@ for i in range(9):g.box(((i-4)*3.09,-16.62,0),(1.58,1.4,5.73),iv,(0,-.37,0))
 write(g,'Contactor',4,.097,(145,-22.,148.))
 scene.frame_set(1)
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/Prism/PressureRoom.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/Prism/PressureRoom.blend'),compress=True)

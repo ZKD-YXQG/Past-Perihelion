@@ -1,7 +1,9 @@
 """Kepler and Aegir. One bridge, two distinct starts of the same primary."""
-load('Deck');load('Bridge')
+load('Deck');load('Watchdog');load('Bridge')
 load('Lattice');load('Kernel')
-departing=shot=='post'
+departing=shot in ('bootstrap','post')
+physical=shot=='post'
+bench_only=shot=='bootstrap'
 s.render.use_motion_blur=False;s.cycles.max_bounces=4
 s.view_settings.exposure=-.214
 collar=axis('Forward matrix',(1.327,0.,1.827))
@@ -18,23 +20,23 @@ for i in range(6):
     m=material('Terminal',(.011,.483,.768),.28,.261,0)
     trace7(p,[(.168*cos(f),.168*sin(f),.036) for f in np.linspace(a,b,23)],.006,m)
     p.put('Pickup',collar)
-    delay=(.45+.39*i) if departing else (2.8+.864*i)
+    delay=(-1. if physical else 2.31+.426*i) if departing else (RESUME+.04+.756*i)
     kcurve(emiss(m),'default_value',lambda t:.006+4.5*smooth((t*sec-delay)/.14),88)
 # Relays energise in groups, not with a global exposure ramp.
-hits=[] if departing else [.34,2.79,5.38,7.43,9.91]
+hits=[] if departing else CONTACTS
 def shock(time,frequency=0):
     return sum(exp(-(time-v)*9)*cos((time-v)*frequency) for v in hits if v<=time<=v+.55)
 for j,l in enumerate([o for o in list(s.objects) if o.type=='LIGHT' and o.data.type=='AREA' and o!=fault]):
     init=l.data.energy
-    delay=.24+j*.106 if departing else 5.23+j*.317
+    delay=(-2. if physical else .64+j*.197) if departing else RESUME+.12+j*.202
     low=.075 if departing else .151
     if 'Window' in l.name:low=.65
     kcurve(l.data,'energy',lambda t:init*(low+(1-low)*smooth((t*sec-delay)/.81)),83)
 for j,m in enumerate((cold,lamp,mint,warm,thin)):
     base=emiss(m).default_value
-    delay=.37+j*.56 if departing else 5.7+j*.84
+    delay=(-2. if physical else .68+j*.778) if departing else RESUME+.44+j*.527
     kcurve(emiss(m),'default_value',lambda t:base*((.015 if departing else .066)+.92*smooth((t*sec-delay)/.51)),86)
-kcurve(emiss(instrument),'default_value',lambda t:1.756*smooth((t*sec-.077)/.152) if departing else 1.928+.483*shock(t*sec),102)
+kcurve(emiss(instrument),'default_value',lambda t:1.49 if physical else 1.61*smooth((t*sec-.048)/.144) if bench_only else 1.732+.363*shock(t*sec),102)
 if not departing:
     kcurve(fault.data,'energy',lambda t:.29+52*shock(t*sec)+4.6*smooth((t*sec-2.73)/.233)*(1-smooth((t*sec-7.43)/2.04)),202)
     for j,ht in enumerate(hits):
@@ -49,8 +51,8 @@ if not departing:
 signal,banks,inner=lens7(False,True)
 halo=horizon7()
 targetZ=2.248
-first=2.67 if departing else 6.24
-rise=1.61 if departing else 4.88
+first=.301 if physical else 12. if bench_only else RESUME+1.14
+rise=2.863 if departing else ONLINE-first
 def gate7(t):return smooth((t*sec-first)/rise)
 def r7(t):return .00002+.329*gate7(t)**.8
 for anchor in (signal,halo):
@@ -58,7 +60,7 @@ for anchor in (signal,halo):
     kcurve(anchor,'scale',lambda t:(r7(t),r7(t),r7(t)*(.087+.913*gate7(t))),74)
 for j,bus in enumerate(banks):
     kcurve(bus,'scale',lambda t:(.01+.99*smooth((gate7(t)-.104*j)/.392),)*3,113)
-    kcurve(bus,'rotation_euler',lambda t:(0.,0.,(1.4+.13*j)*(1.-gate7(t))+.27*t),41)
+    kcurve(bus,'rotation_euler',lambda t:(0.,0.,(1.4+.13*j)*(1.-gate7(t))+.27*t),63)
 kcurve(signal,'rotation_euler',lambda t:(.179+.127*sin(t*4),.34*t,-pi/2+2.*t),39)
 kcurve(inner,'rotation_euler',lambda t:(.61*t,.14,1.83*t))
 kcurve(halo,'rotation_euler',lambda t:(.41+.237*sin(5*t),.416,-2.18*t),36)
@@ -74,21 +76,28 @@ stream=g.put('Waveguide',collar)
 kcurve(stream,'scale',lambda t:(max(gate7(t),.0001),)*3,45)
 kcurve(stream,'rotation_euler',lambda t:(0,0,4.2*t),32)
 # Follow the physical switch-on, the display, then the volume above it.
-if departing:
-    def start7(t):
-        a=smooth((t-.322)/.517)
-        return ((-.051-.897*a,.155-.337*t,1.491+.572*a),
-          (1.188+.123*a,.023-.057*t,1.401+.721*a),30.61-4.42*a,-1.197+2.342*t)
-    camera(start7,aperture=5.62)
+load('OpticalBench')
+if bench_only:
+    def start8(t):
+        # Focus is locked to the glass, not the material laid over the cut.
+        return ((-.556+.601*t,.372-.456*t,1.531-.125*t),
+                (1.188,.031-.047*t,1.402),34.9,.97-1.58*t)
+    camera(start8,aperture=8.)
+elif physical:
+    def project8(t):
+        a=smooth(t/.734)
+        return ((.119-1.213*t,.439-.61*t,2.042+.219*t),
+                (1.311+.043*t,.009-.019*t,1.894+.359*a),32.2,1.831-2.96*t)
+    camera(project8,aperture=6.1)
 else:
     def resume7(t):
         f=t*sec
-        travel=smooth((f-.024)/7.3)
+        travel=1-(1.-clamp(f/7.4))**1.736
         lift=smooth((f-5.01)/6.374)
         inspection=smooth((f-10.21)/4.79)
         j=shock(f,49.)
-        eye=(-4.441+3.932*travel+.429*inspection,.371-.837*t+.423*inspection,
-            2.352-.813*travel+.684*lift+.007*j)
-        at=(1.212+.119*lift,.087-.173*t+.093*inspection,1.571-.121*travel+.644*lift+.142*inspection+.01*j)
-        return eye,at,26.7-3.42*lift+3.77*inspection,1.43-1.985*t+.57*j
+        eye=(-2.944+2.731*travel-.138*inspection-.189*lift,.246-.572*t+.294*inspection,
+            1.84-.363*travel+.76*lift+.004*j)
+        at=(1.212+.119*lift,.043-.086*t+.041*inspection,1.462-.054*travel+.806*lift+.056*inspection+.006*j)
+        return eye,at,32.1-6.45*lift+1.473*inspection,.96-1.38*t+.36*j
     camera(resume7,aperture=5.1)

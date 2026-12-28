@@ -8,5 +8,6 @@ namespace PPFilm {
     void Hold(int Ticket,bool Paused);
     int Event(int Ticket);
     void Close(int Ticket);
+    void GameFrame();
 }
 #endif

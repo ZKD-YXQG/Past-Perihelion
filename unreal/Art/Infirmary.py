@@ -129,35 +129,70 @@ for i,((st,label),(v,f,m)) in enumerate(groups.items()):
     ob=bpy.data.objects.new(label,me);scene.collection.objects.link(ob)
     ob.location=(-2054+i*484,281,0) if label!='SiteWard' else (0,0,0)
     if label in ('SiteNursery','SiteGrowth'):ob.location=(3197,1104,0)
-# Bring the hero cassette from the same scene used for the film into the playable ward.
-# The baked mesh is supplied in this .blend for standalone edits.
-studio=art.parent/'Saved/Reel/vault.blend'
-if studio.exists():
-    with bpy.data.libraries.load(str(studio),link=False) as (src,dst):
-        dst.objects=['Cradle','Isolation tub','Pressure shell','Sun screen','Controller','Loom','Practical','Plenum','Canopy guide']
-    for q in dst.objects:
-        if q:scene.collection.objects.link(q)
-    bpy.context.view_layer.update()
-    origin=next(i for i in dst.objects if i and i.name=='Cradle').matrix_world.inverted()
-    deps=bpy.context.evaluated_depsgraph_get()
-    ids={'Satin trim':8,'Pressure':1,'Ceramic luminaire':7,'Work light':7,'Safety light':4,'Porcelain':1,'Thermal copper':3,'Laminate':11,'Tinted screen':11,'Aqua ink':7,'Phosphor':7,'Titanium':8,'Blued nickel':0,'Graphite':6,'Refractory':6}
+# Use the same editable masters that drive the continuous flight-log take.
+# A stale legacy scene in Saved/Reel must never silently replace the berth.
+studio=art/'Prism/Stillwater.blend'
+if not studio.is_file():raise RuntimeError('Generate Art/Prism/StillwaterStudio.py first')
+collections8={'CRYO / cassette':('SiteCradle',(2800,2698,0)), 'K-04 / service':('SiteCleaner',(1788,2798,0))}
+with bpy.data.libraries.load(str(studio),link=False) as (src,dst):
+    assert set(collections8).issubset(set(src.collections))
+    dst.collections=list(collections8)
+for coll in dst.collections:
+    scene.collection.children.link(coll)
+    # Fillets on distant bolt heads are invisible in the cabin view.
+    # Keep the authored rounded profiles, actual tubes, and moving parts.
+    for o in coll.objects:
+        if o.type=='CURVE' and o.name.startswith('EKG'):o.data.bevel_depth=.00194
+        for mod in o.modifiers:
+            if mod.type=='BEVEL':mod.show_viewport=False
+scene.frame_set(1)
+deps=bpy.context.evaluated_depsgraph_get()
+ids={'Fibre-reinforced phenolic':8,'Calcium composite':1,'Warm ivory / aramid':5,
+     'Woven PET seal':5,'Carbon mesh / sea blue':2,'Signal / marine':2,
+     'Acoustic shield':0,'Thermoplastic seal':6,'Anodised hinge':8,'Escape latch':3,
+     'Optical window':11,'Indigo filter / privacy':11,'Bead blasted Ti':8,
+     'Pearl grey satin':1,'Refractory':6,'Silicon':6,'Heartbeat / line':7,
+     'Low colour temperature lamp':10,'Printed legend':1,'Aqua ink':7,
+     'Phosphor':7,'K04 interlock':7,'Work light':7,'Status • green':7,
+     'Viable':5,'Safety light':4,'Ceramic luminaire':10,'Tinted screen':6}
+for coll in dst.collections:
+    target,at=collections8[coll.name]
+    root8=next(o for o in coll.objects if o.get('export_group')==coll.name)
+    local=root8.matrix_world.inverted()
     v=[];f=[];mi=[]
-    for q in list(dst.objects):
-        if q and q.type=='MESH':
-            g=q.evaluated_get(deps);m=g.to_mesh()
-            off=len(v);v.extend([(origin@g.matrix_world@u.co)*100. for u in m.vertices])
-            for face in m.polygons:
-                f.append(tuple(off+t for t in face.vertices));mi.append(ids.get(m.materials[face.material_index].name.split('.')[0],2))
-            g.to_mesh_clear()
-    me=bpy.data.meshes.new('Vault');me.from_pydata(v,[],f);me.update()
+    for q in coll.objects:
+        if q.type not in ('MESH','CURVE','FONT'):continue
+        # Each station has its own ID in the surviving crew manifest.
+        if q.type=='FONT' and '07   /' in q.data.body:continue
+        ev=q.evaluated_get(deps)
+        surface=ev.to_mesh()
+        off=len(v)
+        pose=local@ev.matrix_world
+        # The Blender lens looks along +X with -Y to screen right.
+        # The UE lens sees +Y on its right. Reflect glyphs and winding too.
+        for pt in surface.vertices:
+            if q.type=='CURVE' and q.name.startswith('EKG'):
+                point=pt.co.copy();point.x-=.0036
+            else:point=pt.co
+            x0,y0,z0=pose@point
+            v.append((x0*100.,-y0*100.,z0*100.))
+        for poly in surface.polygons:
+            f.append(tuple(off+i for i in reversed(poly.vertices)))
+            mat=surface.materials[poly.material_index]
+            mi.append(ids.get(mat.name.split('.')[0],0))
+        ev.to_mesh_clear()
+    assert len(v)>1000 and len(f)>1000
+    me=bpy.data.meshes.new(target);me.from_pydata(v,[],f);me.update()
     for mat in mats:me.materials.append(mat)
     me.polygons.foreach_set('material_index',mi)
-    ob=bpy.data.objects.new('SiteCradle',me);scene.collection.objects.link(ob);ob.location=(2800,2698,0)
-    for q in list(dst.objects):
-        if q:bpy.data.objects.remove(q,do_unlink=True)
-    print('CASSETTE',len(f),'faces',flush=True)
+    obj=bpy.data.objects.new(target,me);scene.collection.objects.link(obj);obj.location=at
+    print('08 MASTER',target,len(f),'faces',[(round(min(u),3),round(max(u),3)) for u in zip(*v)],flush=True)
+for coll in dst.collections:
+    for q in list(coll.objects):bpy.data.objects.remove(q,do_unlink=True)
+    bpy.data.collections.remove(coll)
+bpy.data.orphans_purge(do_recursive=True)
 bpy.context.preferences.filepaths.save_version=0
 exp=art/'ExportExpedition.py'
-bpy.data.texts.load(str(exp))
-bpy.ops.wm.save_as_mainfile(filepath=str(art/'Infirmary.blend'))
+bpy.data.texts.new('ExportExpedition.py').write(exp.read_text(encoding='utf-8-sig'))
+bpy.ops.wm.save_as_mainfile(filepath=str(art/'Infirmary.blend'),compress=True)
 exec(compile(exp.read_bytes(),str(exp),'exec'))

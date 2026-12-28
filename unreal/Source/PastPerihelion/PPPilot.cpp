@@ -366,7 +366,10 @@ void APPPilot::DeployDrone(){
     Deploy(S->Companion==3);
 }
 void APPPilot::Ascend(){if(bCut&&!HasMenu()){FinishCut();return;}if(bDrone&&!HasMenu())FlightHeight=FMath::Min(5600.f,FlightHeight+300);}
-void APPPilot::Descend(){if(bDrone&&!HasMenu())FlightHeight=FMath::Max(300.f,FlightHeight-300);}
+void APPPilot::Descend(){
+    if(bCut&&!HasMenu()){if(!NativeReel)Activate(16);return;}
+    if(bDrone&&!HasMenu())FlightHeight=FMath::Max(300.f,FlightHeight-300);
+}
 void APPPilot::FlightTick(float Delta){
     const FVector R=Rover->GetActorLocation()-Ship()->GetActorLocation();
     if(R.Size2D()>Ship()->Tether-150 || (R.Y>-710 && R.X>-5100 && R.X<4250 && R.Y<3300)){

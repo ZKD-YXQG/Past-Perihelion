@@ -12,7 +12,7 @@ prism_takes=[("foundry",12,"Foundry"),("weld",9,"Foundry"),("burn",9,"Foundry"),
 for k,n,m in prism_takes:length[k]=n;module[k]=m
 length["marquee"]=4;module["marquee"]="Marquee"
 # Second pass. No pickup overwrites a previously approved negative.
-pickups=[("join",4,"Foundry"),("post",5,"ColdBoot"),("stasis",11,"LastWatch"),
+pickups=[("join",4,"Foundry"),("bootstrap",6,"ColdBoot"),("genesis",7,"FirstLight"),("post",5,"ColdBoot"),("stasis",11,"LastWatch"),
          ("shield",7,"Departure"),("interrupt",15,"ColdBoot"),("sentience",8,"Prism"),
          ("disconnect",6,"Prism"),("graze",12,"Scar"),("corehit",10,"Scar"),
          ("coast",10,"Scar"),("bowshock",12,"Ice"),("strikeice",10,"Ice")]

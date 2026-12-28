@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MIT
+float3 r=normalize(Ray);
+float sky=smoothstep(-.18,.67,r.z);
+float3 c=lerp(float3(.008,.019,.021),float3(.043,.091,.138),sky);
+float band=exp(-abs(r.z-.41-.22*r.x)*119.);
+float dome=pow(saturate(dot(r,normalize(float3(-.268,-.55,.81)))),65.);
+float edge=pow(saturate(Facing),3.);
+float mirror=saturate(-TrimPair.y-1.);
+float lamp=max(0.,TrimPair.y);
+float3 sheen=c+float3(.64,.701,.73)*band*.404+float3(.234,.42,.611)*dome+float3(.411,.241,.097)*edge;
+// Bright snow reflects upward into an otherwise black, backlit suit.
+// The side lobe comes from the warm work lamp beside the broken sill.
+float3 n=normalize(float3(Norm));
+float3 pigment=float3(TintRG,TrimPair.x);
+float3 snow=float3(.131,.179,.251)*(.64-.36*n.z);
+float spill=saturate(dot(n,float3(.325,-.862,.389)));
+float3 field=snow+float3(.097,.063,.034)*spill;
+float rim=(.36+.64*saturate(n.z+.21))*edge;
+float3 bounce=pigment*field+float3(.022,.046,.059)*rim;
+return mirror*sheen+lamp*pigment+SnowReturn*bounce;

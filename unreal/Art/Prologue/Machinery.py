@@ -80,34 +80,30 @@ def ark(parent,damage=False):
     name='ArkGround' if damage else 'ArkFlight'
     f=root/'Content/Geometry'/(name+'.meshbin')
     a=np.fromfile(f,dtype=[('slot','<u4'),('xyz','<f4',(3,3))])
-    mat=[alloy('Graphite nickel',(.093,.111,.129),.77,.32,21,.014),
-         alloy('Ceramic panels',(.273,.279,.277),.68,.283,17,.022),
-         alloy('Slated carbon',(.044,.062,.074),.64,.355,23,.017),
-         alloy('Weathered primer',(.21,.097,.041),.61,.344,18,.015),
-         material('Port',(.92,.05,.007),0,.17,4.9),
-         material('Panes',(.011,.025,.04),.86,.099,.032,.91),
-         alloy('Manganese',(.026,.029,.033),.81,.35,16,.009),
-         material('Portholes',(.42,.67,.88),0,.16,1.93),
-         alloy('Machined',(.177,.198,.21),.81,.286,18,.021),
-         alloy('Red oxide',(.16,.038,.018),.45,.52,8,.02),
-         material('Marker',(1.,.596,.30),0,.15,5.3),
-         alloy('Cell',(.036,.058,.084),.79,.17,31,.006,1.2,.61)]
+    load('SurfaceFinish')
+    mat=enamel8()
     coords=np.ascontiguousarray(a['xyz'][:,::-1,:].reshape(-1,3)*.01)
     q=mesh('PP-07 • '+name,coords,np.arange(len(a)*3).reshape(-1,3),mat,a['slot'].copy().astype(np.int32),parent)
     if damage:return q,mat
     q.name='Asteria • 07'
+    if globals().get('shot')!='assembly':
+        load('Maneuver')
+        attitudes10(parent,mat)
     return q,mat
-bell=[(-250,0,13.6,19.9),(-246.5,0,-18.1,14.6),(-241,-39.3,9.7,15.5),(-241,39.3,9.7,15.5),(-233.3,-28.6,-19.1,10.3),(-233.3,28.6,-19.1,10.3)]
+exec(compile((root/'Art/KeplerStations.py').read_bytes(),'KeplerStations','exec'))
+bell=ENGINES
 def refit(parent,F,live=True,sails=True):
-    rail=Parts();hot=Parts();trim=Parts();lit=Parts()
+    load('FluxCollar')
+    rail=Parts();hot=Parts();trim=Parts()
     for i,(x,y,z,r) in enumerate(bell):
-        power=material('Magnetic pinch %02d'%i,(.18,.61,1.),.22,.17,(7.8 if live else .005))
+        power=material('Magnetic pinch %02d'%i,(.137,.482,.949),.22,.17,(4.1 if live else .005))
+        impingement8(hot,rail,power,F,(x,y,z,r))
         for j in range(3):
             hot.ring((x+.9+j*1.51,y,z),X,r*(.94-.025*j),.16+j*.06,.35,power if j==2 else F[8],80)
         # A cage and concentric throat retain detail in the hot part of the engine.
         for j in range(10):
             f=.78-j*.058
-            hot.ring((x+6.+.41*j,y,z),X,r*f,r*(.021 if j%2==0 else .037),.35,power if j in (1,4,7) else F[8],84)
+            hot.ring((x+6.+.41*j,y,z),X,r*f,r*(.021 if j%2==0 else .037),.35,power if j in (1,7) else F[6] if j in (3,5) else F[8],84)
         hot.lathe((x+9.62,y,z),X,[(-.21,r*.207),(.18,r*.225)],power,80)
         for a in np.arange(0,tau-.001,tau/60):
             for f,df in [(.82,.206),(.49,.28)]:
@@ -146,12 +142,12 @@ def refit(parent,F,live=True,sails=True):
                 x1=x+u*6.35
                 trim.box((x1,side*34.51,11.74),(.39,.22,.97),F[8])
                 trim.box((x1,side*34.68,11.59),(.22,.16,.31),F[4 if u==1 else 2])
-        for x in [-74.8,-50.9,-27,44.7]:
+        for x in WATER_BAYS:
             for j in range(73):
                 dx=rng.uniform(-7.01,7.01);dz=rng.uniform(-8.17,8.97)
                 trim.box((x+dx,side*42.14,dz),(rng.uniform(.31,1.19),.26,rng.uniform(.14,.36)),F[6 if j%6 else 8])
     # Sensor trenches, lifting lugs, wiring runs, bay service catwalks.
-    for row in (-74.8,-50.9,-27,44.7,68.6):
+    for row in WATER_BAYS:
         for y,z in [(-42.47,-7.7),(-42.52,9.33)]:
             trim.box((row,y,z),(16.64,.22,.34),F[0])
             for k in range(15):
@@ -172,17 +168,17 @@ def refit(parent,F,live=True,sails=True):
                 trim.box((x,-42.35,3.88+.117*j),(2.19,.35,.05),F[8],(.4,0,0))
         font('Tugs',(row,-42.016,6.91),'ASTERIA     /    MAINTENANCE     WALKWAY         %02d'%abs(row),.5,F[8],parent=parent)
     for k in range(10):
-        trim.rod((121.3,-23.5,33.1+k*.18),(188.1,-23.5,33.1+k*.18),.076,F[6 if k%2 else 8],8)
+        trim.rod((132.6,-20.8,32.91+k*.128),(180.2,-20.8,31.83+k*.128),.076,F[6 if k%2 else 8],8)
     for i in range(34):
-        x=130+i*1.65
-        trim.box((x,-23.65,33.97),(.218,.35,2.44),F[8])
-        trim.box((x,-23.98,34.66),(.117,.29,.39),F[7 if i%8==1 else 6])
+        x=132.8+i*1.426
+        trim.box((x,-21.08,33.65-.026*(x-132.)),(.218,.35,2.44),F[8])
+        trim.box((x,-21.29,34.21-.026*(x-132.)),(.117,.29,.39),F[7 if i%8==1 else 6])
     if sails:
         for i in range(3):
             for j in range(i+1,8):
                 leaf=leaf_model(parent,F)
                 leaf.location=leaf_origin(i,j)
-                leaf.rotation_euler=(-.232,0,0)
+                leaf.rotation_euler=(-LEAF_PITCH[i],0,0)
     # Narrow dish feed on a double gimbal. Repeated runs are routed beneath it.
     tube=Parts()
     for k in range(13):
@@ -195,19 +191,12 @@ def refit(parent,F,live=True,sails=True):
             y=out-1.9 if -14<u<26 else out
             zz=z+(1.5 if -14<u<26 else 0)
             tube.ring((u,y,zz),X,.105,.047,.167,F[8 if j%4 else 0],9)
-    for j in range(32):
-        u=134.3+j*1.49
-        for i in range(3):
-            z=30.29+i*.86
-            tube.box((u,-21.34,z),(1.39,.45,.756),F[2])
-            tube.box((u,-21.616,z),(1.04,.14,.501),F[5 if (i+j)%4 else 6])
-            if (j*31+i*17)%7==0:tube.box((u,-21.72,z+.12),(.93,.034,.06),F[10])
     tube.put('Instrument feed • starboard',parent)
     q=Parts()
-    q.lathe((162,-20.8,37.),Z,[(-2.1,1.88),(-.52,1.91),(.07,1.49),(.96,1.16)],F[2],48)
-    for t in [.3,.64,.91]:q.ring((162,-20.8,37+t),Z,1.53,.18,.11,F[8],56)
+    q.lathe((162,-18.1,37.),Z,[(-2.1,1.88),(-.52,1.91),(.07,1.49),(.96,1.16)],F[2],48)
+    for t in [.3,.64,.91]:q.ring((162,-18.1,37+t),Z,1.53,.18,.11,F[8],56)
     q.put('Ka antenna bearings',parent,.021)
-    p=axis('Search',(162,-20.8,38),parent);p.rotation_euler=(.37,0,0)
+    p=axis('Search',(162,-18.1,38),parent);p.rotation_euler=(.37,0,0)
     kcurve(p,'rotation_euler',lambda t:(.37,0,1.21*t-.68))
     q=Parts()
     q.lathe((0,0,2.29),Y,[(-1.23,2.75),(-.26,1.91),(.45,.51),(.69,.42)],F[8],72)
@@ -222,7 +211,19 @@ def refit(parent,F,live=True,sails=True):
     trim.put('Rescue numbers • service rails',parent,.027)
     for x in (-61.44,76.29):
         font('Airlock mark',(x,-34.16,-5.18),'07',3.01,F[1],parent=parent)
+    pumps8(parent,F)
+    if shot!='burn':add_mounts(parent,F)
+    # The side pump is accessible while the fitting team is still welding.
+    # Seal it for flight. The shield shot only sees the nose, while Scar
+    # and Ice own their animated and ruptured variants of this same module.
+    if shot in ('wake','limb','nova','burn','marquee'):
+        load('Breakup')
+        driveBay7(parent,F,'graze')
     return hot
+
+def add_mounts(group,slots):
+    rack={'ship':group, 'F':slots}
+    exec(compile((arts/'Outrigger.py').read_bytes(),'Outrigger','exec'),dict(globals(),**rack))
 def planet(p,r,tilt=.18,power=1.):
     m=material('Aegir • upper weather deck',(.08,.11,.2),0,.88)
     n,wire=graph(m)
@@ -249,7 +250,7 @@ def planet(p,r,tilt=.18,power=1.):
     return o
 
 def leaf_origin(lane,index):
-    return V((-149.2+lane*18.5-6.75*index,-42.6-index*13.2,22.7+index*3.10))
+    return V(leaf_station(lane,index))
 def leaf_model(parent,F):
     f=root/'Content/Geometry/SiteSail.meshbin'
     data=np.fromfile(f,dtype=[('slot','<u4'),('xyz','<f4',(3,3))])

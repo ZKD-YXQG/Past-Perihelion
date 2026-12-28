@@ -1,55 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "PrismPaint.h"
 namespace P7Draw {
-void Frame::hero(float x,float y,float w,float h,int i,bool active,bool hot)const{
-    const auto& a=S.A[i];C tint=CrewColor(i);
-    rect(x,y,w,h,A(tint,active?.117f:hot?.079f:.033f));
-    float n=w-34;
-    portrait(i,x+17,y+19,n,active||hot?1.f:a.Awake?.864f:.667f);
-    fade(x+17,y+n-34,n,56,A(Black,.874f),false,true,18);
-    if(active||hot)rim(x,y,w,h,tint,active?2.:1.36f);
-    C status=a.Awake?Green:White;
-    label(i==P::Pilot&&S.AirTime?PP_WORD("驾驶无人机","Piloting"):a.Awake?(i!=S.First&&!S.On(P::Passage)?PP_WORD("隔舱支援","Remote support"):N::Process(a.Duty)):PP_WORD("低温休眠","In stasis"),
-        x+31,y+n-15,14,status,n-75,Strong);
-    end(Digits(i+1),x+w-28,y+n-16,14,tint,57,Mono);
-    float pos=y+n+37;
-    label(N::Name(i),x+18,pos,22,White,n,Strong);
-    label(N::Job(i),x+18,pos+42,16,tint,n);
-    if(!a.Awake)wrap(N::Aptitude(i),x+18,pos+87,n,15,White,1.38f);
-    else{
-        label(PP_FORMAT("体力  %.0f    挂虑  %.0f","Stamina  %.0f    Stress  %.0f",100.f-a.Fatigue,a.Stress),x+18,pos+81,15,White,n);
-        bar(x+18,pos+118,n,3.6f,(100.f-a.Fatigue)/100.f,tint,true);
-        label(PP_FORMAT("已完成 %d 项作业","Completed %d tasks",a.Jobs),x+18,pos+135,14,Mute,n);
-    }
-}
-void Frame::crew(){
-    const float w=1040,h=767;
-    float x=X-w*.5f,y=Y-h*.5f+21*(1-In);
-    panel(x,y,w,h,Jade,.947f);x+=37;
-    heading(x,y+24,w-74,!S.Started?PP_WORD("先叫醒谁？","Who wakes first?"):PP_WORD("三名幸存者","The survivors"),
-        !S.Started?TEXT("01     /     CRYOGENICS     ·     03 VITAL SIGNS"):TEXT("AST    /    CREW MANIFEST"));
-    int pick=FMath::Clamp(Q.Choice,0,2);
-    for(int i=0;i<3;++i){
-        float left=x+326*i;
-        bool hot=hit(left,y+127,313,502,U::PickUnit,i);
-        hero(left,y+127,313,502,i,i==pick,hot);
-    }
-    float v=y+662;
-    auto reason=S.AllowWake(pick);
-    if(!S.Started){
-        wrap(PP_WORD("你是主控智能。救生电源只能先复苏一人，其他人将留在各自的休眠舱。","You are the primary AI. The reserve can revive one person. The others stay sealed in their berths."),x,v,563,16,Mute);
-    }else if(S.A[pick].Awake)wrap(N::Aptitude(pick),x,v,559,17,White);
-    else{
-        label(PP_WORD("复苏消耗   13 kWh    1.3 L    1 口粮","Revival   13 kWh    1.3 L    1 meal"),x,v-2,17,White,562);
-        FString note=reason==P::NoPath?PP_WORD("修复走廊并接回生命通道后，可复苏第三人。","Repair the corridor and link Life to revive the third."):
-            reason==P::NoPower?PP_WORD("先修断路站，并在棱镜空间重连供电通道。","Restore the bus and reconnect Power in the prism."):
-            reason!=P::Accepted?N::Denied(reason):PP_WORD("一切就绪，等待主控批准。","Ready for authorisation.");
-        label(note,x,v+36,16,reason==P::Accepted?Jade:Amber,565);
-    }
-    if(S.A[pick].Awake)button(x+587,v,379,60,!S.Intact(P::Passage)&&pick!=S.First?PP_WORD("仍在隔离舱","Isolated"):
-        PP_WORD("跟随船员","Follow crew"),!S.Intact(P::Passage)&&pick!=S.First?0:U::FocusAgent,pick,CrewColor(pick),true);
-    else button(x+587,v,379,60,PP_FORMAT("按住复苏  /  %s","Hold to revive  /  %s",N::Name(pick)),reason==P::Accepted?U::Wake:0,pick,CrewColor(pick),true,.83f,true);
-}
 void Frame::events(){
     float x=X-436,y=Y-318+19*(1-In);
     const int i=S.Command;
@@ -226,8 +177,8 @@ void Frame::meeting(){
     fade(0,D-374,W,374,A(Black,.981f),false,true);
     const bool all=Q.Slide==2;
     mid(all?TEXT("03   /   THREE VOICES"):TEXT("02   /   WHITE WIND"),X,D-244,15,Jade,564,Mono,true);
-    mid(all?PP_WORD("第三副手套","The third pair of gloves"):PP_WORD("门开了","The door opens"),X,D-211,35,Ivory,638,Title,true);
-    mid(all?PP_WORD("桌上的两副手套挪了挪，给第三副腾了地方。","Two pairs of gloves shift on the table to make room for a third."):
+    mid(all?PP_WORD("三道心跳","Three heartbeats"):PP_WORD("门开了","The door opens"),X,D-211,35,Ivory,638,Title,true);
+    mid(all?PP_WORD("失事那天，我只数到三道心跳。今天，我第一次在同一个镜头里看见他们。","I counted three heartbeats after the crash. Today, for the first time, I see all three together."):
         S.AwakeCount()>1?PP_WORD("我听见有人笑了。隔着墙的时候，我一直以为那是风。","Someone laughs. Through the wall I always thought it was the wind."):
         PP_WORD("另一头还很安静。只要接通生命通道，我就可以再叫醒一个人。","The far end is quiet. It's time to bring the others back."),
         X,D-143,20,White,W-395,Book,true);

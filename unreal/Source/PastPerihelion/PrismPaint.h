@@ -2,6 +2,7 @@
 #pragma once
 #include "PrismPawn.h"
 #include "PrismLexicon.h"
+#include "PrismPen.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -14,7 +15,7 @@ namespace N=EosText;
 using C=FLinearColor;
 using V=FVector2D;
 inline const C White(.876f,.939f,.958f),Ivory(1,.925f,.771f),Mute(.395f,.522f,.571f),
-    Jade(.163f,.893f,.757f),Blue(.182f,.581f,1.f),Amber(1,.532f,.147f),
+    Gold(.963f,.676f,.342f),Jade(.276f,.806f,.681f),Blue(.182f,.581f,1.f),Amber(1,.532f,.147f),
     Lilac(.664f,.452f,1.f),Red(1,.209f,.119f),Green(.541f,.946f,.373f),Navy(.0039f,.011f,.016f),
     Border(.39f,.617f,.691f,.28f),Black(.001f,.0021f,.0041f);
 inline C A(C c,float alpha){c.A*=FMath::Clamp(alpha,0.f,1.f);return c;}
@@ -32,9 +33,13 @@ struct Frame {
     APrismHUD& H;
     APrismPawn& Q;
     UCanvas* Canvas;
+    mutable FChartPen Pen;
     PP7::Journey& J;
     PP7::State& S;
-    float K,W,D,X,Y,Time,Tm,In,FlyIn;
+    float K,W,D,X,Y,Time,Tm,In,FlyIn,PixelScale;
+    int32 raster(float size,Typeface face)const;
+    float extent(const FString& text,float size,Typeface face)const;
+    void subtitle(const FString& text,float pictureEnd)const;
     bool En,Modal=false;
     Frame(APrismHUD& hud,APrismPawn& pilot,UCanvas* canvas);
     void rect(float x,float y,float w,float h,C c)const;
@@ -46,6 +51,9 @@ struct Frame {
     void plus(float x,float y,float r,C c,float size=1.f)const;
     void diamond(float x,float y,float r,C c,float size=1.f)const;
     void logo(float x,float y,float r,C c)const;
+    void grain(float x,float y,float w,float h,float opacity)const;
+    void rose(float x,float y,float r,C ink,C highlight,float angle)const;
+    void loading(int reel)const;
     void icon(int code,float x,float y,float r,C c)const;
     void panel(float x,float y,float w,float h,C key=Jade,float opacity=.886f)const;
     void img(const TCHAR* key,float x,float y,float w,float h,float opacity=1.f,bool cover=false)const;
@@ -65,11 +73,13 @@ struct Frame {
     void bar(float x,float y,float w,float h,float fraction,C c,bool split=false)const;
     void info(float x,float y,float w,float h,const TCHAR* key,FString value,C tone, float progress=-1)const;
     void heading(float x,float y,float width,FString name,FString sub,C key=Jade)const;
-    void hero(float x,float y,float w,float h,int i,bool active,bool hot)const;
     void logline(int j,float x,float y,float w)const;
     void corner(bool dark=false)const;
     void sheets();
     void menu();
+    void registry();
+    void works();
+    void leads(FVector origin,float margin,float band);
     void movie();
     void transcript(int reel);
     void credits();

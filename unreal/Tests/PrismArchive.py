@@ -4,7 +4,8 @@ On Android also run apksigner verify and aapt dump badging on the outer APK.
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 from argparse import ArgumentParser
-import hashlib,struct,sys
+import hashlib,posixpath,re,struct,sys
+from urllib.parse import unquote,urlsplit
 
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root.parent/'harmony'))
@@ -32,7 +33,7 @@ def verify(zipfile,names,uhd):
     require(actual==set(movies),sorted(actual^set(movies)))
     for name in movies:
         leaf=Path(name).name
-        original=root/('Saved/PrismReels' if '_4K.' in name else 'Content/Movies')/leaf
+        original=root/('Saved/KeplerReels' if '_4K.' in name else 'Content/Movies')/leaf
         require(original.stat().st_size==zipfile.getinfo(name).file_size, name)
         with original.open('rb') as src,zipfile.open(name) as test:
             require(hashlib.file_digest(src,'sha256').digest()==hashlib.file_digest(test,'sha256').digest(),name)
@@ -46,9 +47,29 @@ def verify(zipfile,names,uhd):
             while src.read(1024*1024):pass
     print('GAME_ARCHIVE_OK',len(names),'items,',len(movies),'movie hashes match')
 
+def portable_notes(z,names):
+    # The source repository also has a README. A portable player should
+    # land in the playtest guide and be able to read all local attributions.
+    docs=('README.md','ART.md','Orbit.md','RELEASE-008.md','STORY.md',
+          'Audio/README.md','LICENSES/README.md')
+    checked=0
+    for page in docs:
+        require(page in names,page)
+        for href in re.findall(r'\]\(([^)\r\n]+)\)',z.read(page).decode('utf-8-sig')):
+            url=urlsplit(href)
+            if url.scheme in ('https','http','mailto') or href.startswith('#'):continue
+            name=posixpath.normpath(posixpath.join(posixpath.dirname(page),unquote(url.path)))
+            require(not url.scheme and not url.netloc and name in names,f'{page} links to {href}')
+            checked+=1
+    for name,source in [('LICENSE',root.parent/'LICENSE'),('LICENSES/MIT.txt',root.parent/'LICENSES/MIT.txt'),
+                        ('LICENSES/OFL.txt',root/'Content/Typography/OFL.txt')]:
+        require(z.read(name)==source.read_bytes(),name)
+    print('PLAYTEST_GUIDE_OK',len(docs),'guides,',checked,'local links')
+
 def windows(z,names,uhd):
+    portable_notes(z,names)
     for key in ('PastPerihelion.exe','试玩说明.txt','Controls.en.txt','NOTICE.txt','ART.md','Orbit.md',
-                'RELEASE-007.md','STORY.md','LICENSES/MIT.txt','LICENSES/OFL.txt'):
+                'RELEASE-008.md','STORY.md','LICENSES/MIT.txt','LICENSES/OFL.txt'):
         require(key in names and z.getinfo(key).file_size>200,key)
     require(z.read('NOTICE.txt')==(root/'NOTICE.txt').read_bytes(), 'Stale attribution')
     require(len([k for k in names if k.startswith('LICENSES/kenney-')])==3,'Archive sound licenses')

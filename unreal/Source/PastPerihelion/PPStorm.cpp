@@ -14,6 +14,7 @@ void APPShip::Scatter(){
     Stones->SetLightingChannels(true,true,false);
     Stones->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     Stones->SetCollisionResponseToAllChannels(ECR_Block);
+    const bool survey=bSurveyOnly&&SurveyTiles.Num()>1;
     FRandomStream Stream(78331);
     for(int Layer=0;Layer<2;Layer++){
         TArray<FVector> V,N;
@@ -25,7 +26,9 @@ void APPShip::Scatter(){
             for(FVector P:{A,D,B}){
                 I.Add(V.Add(P));N.Add(Normal);
                 UV.Add(FVector2D(P.X+P.Z*.44,P.Y+P.Z*.76)/186.);
-                C.Add(FColor(12,13,0,255));
+                // Only terrain owns the impact mask. Snow on boulders has
+                // a local projection, so it must not stamp another fissure.
+                C.Add(FColor(12,13,0,0));
             }
         };
         for(int Cluster=0;Cluster<418;Cluster++){
@@ -57,6 +60,35 @@ void APPShip::Scatter(){
         }
         Stones->CreateMeshSection(Layer,V,I,N,UV,C,{},true);
         Stones->SetMaterial(Layer,Layer?Snowfield.Get():RockMaterial.Get());
+        if(survey){
+            // Reuse the original silhouette verbatim. One ring vertex may
+            // carry several face normals on a walk, but from high overhead
+            // a single averaged normal is sufficient for that exact position.
+            // The snow and basalt rings never share a shading normal.
+            const int32 stride=Layer?24:96;
+            TArray<FVector> pts,avg;
+            TArray<FVector2D> tc;
+            TArray<int32> idx;
+            TArray<FColor> coat;
+            TMap<FVector,int32> index;
+            index.Reserve(25);idx.Reserve(I.Num());
+            for(int32 k=0;k<I.Num();++k){
+                if(k%stride==0)index.Reset();
+                const int32 src=I[k];
+                const FVector here=V[src];
+                int32& id=index.FindOrAdd(here,INDEX_NONE);
+                if(id==INDEX_NONE){
+                    id=pts.Add(here);avg.Add(N[src]);tc.Add(UV[src]);coat.Add(C[src]);
+                }else avg[id]+=N[src];
+                idx.Add(id);
+            }
+            for(FVector& n:avg)n=n.GetSafeNormal();
+            check(pts.Num()==V.Num()/stride*(Layer?9:24));
+            Stones->CreateMeshSection(Layer+2,pts,idx,avg,tc,coat,{},false);
+            Stones->SetMaterial(Layer+2,Layer?Snowfield.Get():RockMaterial.Get());
+            Stones->SetMeshSectionVisible(Layer+2,false);
+            UE_LOG(LogTemp,Display,TEXT("KEPLER_DRIFT layer=%d near=%d overhead=%d faces=%d"),Layer,V.Num(),pts.Num(),idx.Num()/3);
+        }
         Stream.Reset();
     }
     Stones->RegisterComponent();

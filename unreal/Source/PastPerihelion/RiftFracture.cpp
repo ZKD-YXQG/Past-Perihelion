@@ -1,4 +1,5 @@
 #include "RiftFracture.h"
+#include "KeplerWing.h"
 #include "PPShip.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -128,14 +129,15 @@ void FRiftBreak::Solar(APPShip& Ship,const FTransform& Frame){
         for(double X:{-817.,817.})for(double Y:{-654.,654.})for(double Z:{-76.,128.})Prism.Add(FVector(X+.4978*Y,Y,Z));
         M->AddCollisionConvexMesh(Prism);
         FCell& C=Cells.AddDefaulted_GetRef();
-        C.Mesh=M;C.Offset=FVector(1850*lane-675*j,-j*1355.9,0.);
+        C.Mesh=M;C.Offset=KeplerWing::FromRoot(lane,j);
+        C.RestRotation=KeplerWing::Roll(lane);
         C.Mass=1858.f+lane*107.f;C.Yield=.68f+j*.038f;
     }
     Move(Frame);
 }
 void FRiftBreak::Move(const FTransform& Frame){
     for(auto& C:Cells)if(!C.Released && C.Mesh.IsValid())
-        C.Mesh->SetWorldLocationAndRotation(Frame.TransformPosition(C.Offset),Frame.GetRotation(),false,nullptr,ETeleportType::TeleportPhysics);
+        C.Mesh->SetWorldLocationAndRotation(Frame.TransformPosition(C.Offset),Frame.GetRotation()*C.RestRotation,false,nullptr,ETeleportType::TeleportPhysics);
 }
 void FRiftBreak::Strike(FVector Contact,FVector Inherited,FVector Outgoing,double Radius,double Speed){
     if(Fired)return;

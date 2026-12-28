@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "PrismPawn.h"
 #include "PrismLexicon.h"
+#include "PrismGathering.h"
 #include "PPShip.h"
 #include "Engine/World.h"
 #include "ProceduralMeshComponent.h"
@@ -26,7 +27,7 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
     switch(op){
         case U::PickPage:case U::Close:case U::Speed:case U::SelectSite:case U::PickUnit:
         case U::InspectGate:case U::View:case U::ViewCrew:case U::Heat:case U::ToggleLocale:
-        case U::ToggleAuto:case U::TrialHeat:case U::SetAudio:case U::VideoMode:case U::LogAdvance:
+        case U::WorksLayer:case U::WorksMark:case U::WorksAdjust:case U::PickDeck:case U::ToggleCaptions:case U::ToggleAuto:case U::TrialHeat:case U::SetAudio:case U::VideoMode:case U::TextPreset:case U::LogAdvance:
         case U::SetFrames:case U::SetPreset:case U::Offer:case U::Chat:case U::AutoPolicy:
             if(Uptime-InputPulse>.092f)Sound(TEXT("P7_Click"),.318f);
             break;
@@ -36,6 +37,18 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
     switch(op){
         case U::ToggleLocale:PPText::Toggle();RefreshFiles();ToastTime=0;break;
         case U::PickPage:if(arg!=U::Router||(InPrism()&&AtGate()&&s.LinkReady(Gate)==P::Accepted))Open(arg);break;
+        case U::WorksLayer:
+            if(Page==U::Works&&arg>=0&&arg<7)ShowWorks(arg,-1);
+            break;
+        case U::WorksMark:
+            if(Page==U::Works)ShowWorks(WorkMode,arg);
+            break;
+        case U::WorksAdjust:
+            if(Page==U::Works)AdjustWorks(arg);
+            break;
+        case U::PickDeck:
+            if(Page==U::DeckRegister&&arg>=0&&arg<180)DeckIndex=arg;
+            break;
         case U::Close:Back();break;
         case U::Resume:Back();break;
         case U::Quit:Open(U::Exit);break;
@@ -61,15 +74,16 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
             Quality=FMath::Clamp(arg,0,3);
             if(auto* settings=UGameUserSettings::GetGameUserSettings()){
                 settings->SetOverallScalabilityLevel(Quality);
-                settings->ApplyNonResolutionSettings();settings->SaveSettings();
+                settings->ApplyNonResolutionSettings();
             }
-            if(Handheld){ApplyTabletScale();SaveSettings();}
+            if(Handheld)ApplyTabletScale();
+            SaveSettings(true);
             break;
         case U::SetFrames:
             FrameLimit=arg;
             if(auto* settings=UGameUserSettings::GetGameUserSettings()){
-                settings->SetFrameRateLimit(float(arg));settings->ApplyNonResolutionSettings();settings->SaveSettings();
-            }SaveSettings();break;
+                settings->SetFrameRateLimit(float(arg));settings->ApplyNonResolutionSettings();
+            }SaveSettings(true);break;
         case U::SetAudio:
             if(aux)MusicLevel=FMath::Clamp(MusicLevel+arg,0,10);
             else VolumeLevel=FMath::Clamp(VolumeLevel+arg,0,10);
@@ -77,6 +91,11 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
         case U::ToggleAuto:bPauseOnNotice=!bPauseOnNotice;SaveSettings();break;
         case U::FlightAid:TapAssist=!TapAssist;SaveSettings();break;
         case U::Briefing:HelpOnStart=!HelpOnStart;SaveSettings();break;
+        case U::ToggleCaptions:
+            PPText::SetMovieCaptions(!PPText::MovieCaptions());
+            CaptionToolsUntil=Uptime+2.8f;
+            break;
+        case U::TextPreset:InkSize=FMath::Clamp(arg,0,2);SaveSettings();break;
         case U::VideoMode:MoviePlan=FMath::Clamp(arg,0,2);SaveSettings();break;
         case U::ReadLog:if(InFilm()&&MediaBad)BeginTranscript();break;
         case U::LogAdvance:
@@ -97,14 +116,9 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
             if(J.Marks==7&&J.PhaseId==P::Checklist)Go(P::Pilotage);
             else Tell(PP_WORD("依次检查结构、推进、生命保障","Inspect hull, propulsion and life support."),true);
             break;
-        case U::PickShore:J.Shore=arg?1:0;ActiveAge=0;break;
         case U::Chart:if(J.PhaseId==P::Destination)Go(P::Handoff);break;
         case U::Standby:if(J.PhaseId==P::Handoff)Go(P::RingFilm);break;
-        case U::FocusSector:
-            if(J.Hit(arg)){Sound(TEXT("P7_Pulse"),.8f);Blink=.41f;
-                if(J.Disarmed==4)Go(P::FlareFilm);
-            }else Tell(PP_WORD("回波不在这一区。看轨道上的脉冲。","Wrong sector. Look for the pulsing track."),true,1.5f);
-            break;
+        case U::PilotCamera:if(J.IsFlight())PilotPlan=!PilotPlan;break;
         case U::RetryBurn:if(J.Emergency()){++J.Retries;J.Change(P::LastBurn);PhaseAge=0;}break;
         case U::SetLatch:
             if(J.PhaseId==P::Safing&&(arg==0||arg==1)){
@@ -113,13 +127,13 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
         case U::Shutdown:
             if(J.PhaseId==P::Safing&&J.Interlocks==3){Sound(TEXT("P7_Cut"),.73f);Go(P::DescentFilm);}
             break;
-        case U::Boot:if(J.PhaseId==P::SelfCheck&&PhaseAge>4.31f){J.S.Start(J.Shore,J.Rank);Go(P::Field);}break;
+        case U::Boot:if(J.PhaseId==P::SelfCheck&&PhaseAge>4.31f){J.S.Start(J.Impact().Shelf(),J.Rank);Go(P::Field);}break;
         case U::FastForward:if(J.PhaseId==P::SelfCheck)PhaseAge=7.19f;break;
         case U::Speed:
             if(Surface()&&!Page&&s.Started&&!s.Finish)plan(arg<0?(Pace?0:LastPace):arg);
             break;
         case U::SelectSite:if(Surface()&&P::ValidSite(arg))MoveTo(arg);break;
-        case U::DismissSite:Selected=-1;Follow=-1;StationFold=false;break;
+        case U::DismissSite:LockToSite=false;Selected=-1;Follow=-1;StationFold=false;break;
         case U::PickUnit:if(P::ValidUnit(arg)){Unit=arg;Choice=arg;FeedbackTime=.39f;}break;
         case U::ViewCrew:if(P::ValidHuman(arg)){Open(U::Crew);Choice=arg;}break;
         case U::JackIn:DriveRig(arg);break;
@@ -159,8 +173,9 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
                 if(first){
                     Pace=0;Selected=-1;Follow=-1;
                     if(Tutorial){Tutorial=false;Open(U::Help);}
-                }else if(s.AwakeCount()==3){
-                    Open(U::Editorial);Slide=2;
+                }else if(const int32 scene=P::AfterRevival(s)){
+                    // An early corridor repair can precede the second wake.
+                    Open(U::Editorial);Slide=scene;
                 }
             }break;}
         case U::Drone:
@@ -244,11 +259,21 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
                 if(Feedback(s.Complete(PendingEnding))){Pace=0;Theme(5);PageAge=0;QuietHUD=false;CastOff();}
             }break;
         case U::EndShot:if(Coda()){CodaAge=15.f;PageAge=0;Buttons.Reset();KeyButton={};Down={};Inhibit=.248f;}break;
-        case U::ReplayShot:if(Coda()&&Page==U::EndConfirm)CastOff();break;
+        case U::ReplayShot:
+            if(Coda()&&Page==U::EndConfirm)CastOff();
+            else if(Page==U::Crew&&J.PhaseId==P::Field&&!s.Finish&&!s.Command&&Remote<0){
+                // Play the latest unlocked staging without repeating a wake,
+                // charging resources or changing work in progress.
+                if(const int32 scene=P::AfterRevival(s)){
+                    dismiss();Open(U::Editorial);Slide=scene;
+                    Sound(TEXT("P7_Click"),.318f);
+                }
+            }
+            break;
         case U::FocusHome:
             if(Page)dismiss();TaskHint();break;
-        case U::Zoom:MapZoom=FMath::Clamp(MapZoom*(arg<0?.787f:1.261f),.089f,2.17f);break;
-        case U::ResetMap:Follow=-1;FlightCamera=false;Selected=-1;MapZoom=1;MapAngle=0;Center={0,-8200};break;
+        case U::Zoom:AdjustSurvey(MapZoom*(arg<0?.787f:1.261f),MapAngle);break;
+        case U::ResetMap:LockToSite=false;Follow=-1;FlightCamera=false;Selected=-1;MapZoom=1;MapAngle=0;Center={0,-8200};break;
         case U::Visibility:QuietHUD=!QuietHUD;break;
         case U::View:Tactical=(Tactical+1)%3;break;
         case U::PageLog:if(Page==U::Help)Slide=FMath::Clamp(Slide+arg,0,2);else Sheet=FMath::Max(0,Sheet+arg);break;

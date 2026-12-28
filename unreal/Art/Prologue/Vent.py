@@ -130,4 +130,4 @@ def spill_sails(parent,F,at):
             t=at+(7-j)*.108+(2-i)*.241
             a=leaf_origin(i,j);v=V((rng.uniform(-19,-3.),rng.uniform(-21,-8.),rng.uniform(2.8,11.5)))
             pos(c,a,1+fps*t);pos(c,a+v*(sec-t),N)
-            kv(c,'rotation_euler',(-.232,0,0),1+fps*t);kv(c,'rotation_euler',(rng.uniform(-2,2),rng.uniform(-1.8,1.8),rng.uniform(-3,3)),N)
+            kv(c,'rotation_euler',(-LEAF_PITCH[i],0,0),1+fps*t);kv(c,'rotation_euler',(rng.uniform(-2,2),rng.uniform(-1.8,1.8),rng.uniform(-3,3)),N)

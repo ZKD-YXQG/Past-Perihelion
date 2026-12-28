@@ -4,7 +4,9 @@
 #include "RiftMap.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Canvas.h"
-#include "CanvasItem.h"
+#include "PPGlyphRun.h"
+#include "PrismPen.h"
+#include "ColdCinema.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Misc/Paths.h"
@@ -18,31 +20,27 @@ struct FFlightLine {float Begin,End;const TCHAR* Track;const TCHAR* Zh;const TCH
 const FFlightLine FlightLines[]={
 #include "FlightLog.inc"
 };
-class FVisorText final : public FCanvasTextItem {
-public:
-    using FCanvasTextItem::FCanvasTextItem;
-    void Fit(float Available){
-        const double Pixels=GetTextSize(1.f).X;
-        if(Pixels>Available && Pixels>0.)Scale*=Available/Pixels;
-    }
-};
 }
 void APPHud::DrawHUD(){
     Super::DrawHUD();if(!Canvas||!GEngine||!PlayerOwner)return;
     auto* Pilot=Cast<APPPilot>(PlayerOwner->GetPawn());if(!Pilot || (Pilot->bClearView&&!Pilot->Selecting()&&!Pilot->HasMenu()))return;
     APPShip* Ship=Pilot->Ship();if(!Ship)return;
+#if defined(PLATFORM_OHOS) && PLATFORM_OHOS
+    PPFilm::GameFrame();
+#endif
     const float W=Canvas->ClipX,H=Canvas->ClipY;
-    const float K=FMath::Clamp(FMath::Min(W/1220.f,H/806.f),.38f,2.75f);
+    const float K=FMath::Max(.05f,FMath::Min(W/1220.f,H/806.f));
     const float Hair=FMath::Max(1.f,.96f*K);
     const float Pad=24*K;const FLinearColor Cyan(.27f,.89f,.96f),White(.88f,.93f,.96f),Amber(1.f,.61f,.20f);
     const FLinearColor Dark(.018f,.035f,.056f,.43f);
     auto Txt=[&](const FString& T,float X,float Y,FLinearColor C,float Scale=1.f,float Limit=0.f,bool Center=false){
         static const auto Font=MakeShared<FCompositeFont>(FName(TEXT("Regular")),FPaths::EngineContentDir()/TEXT("Slate/Fonts/DroidSansFallback.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
         static const auto Latin=MakeShared<FCompositeFont>(FName(TEXT("Regular")),FPaths::EngineContentDir()/TEXT("Slate/Fonts/Roboto-Regular.ttf"),EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
-        FVisorText Item(FVector2D(X,Y),FText::FromString(T),FSlateFontInfo(PPText::English()&&!T.Contains(TEXT("中文"))?Latin:Font,13.f*K*Scale),C);
-        Item.Font=GEngine->GetMediumFont();
-        Item.bCentreX=Center;
-        if(Limit>0.f)Item.Fit(Limit);
+        const float ideal=K*(52.f/3.f)*Scale;
+        const int32 pixels=FMath::Max(3,FMath::RoundToInt(FMath::Clamp(12.f,ideal,ideal*1.16f)*Canvas->GetDPIScale()));
+        FPPGlyphRun Item(*Canvas,PPText::English()&&!T.Contains(TEXT("中文"))?Latin:Font,T,pixels,C);
+        const float span=Item.Fit(Limit);
+        Item.Place(X,Y+.63f*(ideal-Item.HeightPx()/Canvas->GetDPIScale()),span,Center?1:0);
         Canvas->DrawItem(Item);
     };
 
@@ -51,17 +49,20 @@ void APPHud::DrawHUD(){
     const bool Female=Pilot->Wake==EWake::Female;
     const float X=W*.5f,Y=H*.5f;
     const int Action=Pilot->Action();
+    P7Draw::FChartPen RulingPen(Canvas);
+    auto Hairline=[&](float ax,float ay,float bx,float by,FLinearColor tint,float width){
+        RulingPen.Line(FVector2D(ax,ay),FVector2D(bx,by),tint,width);
+    };
     auto Ring=[&](float CX,float CY,float R,float Fraction,FLinearColor C){
-        for(int i=0;i<64;i++){
-            const float A=i*.09817477f,B=A+.09817477f;
-            DrawLine(CX+R*FMath::Sin(A),CY-R*FMath::Cos(A),CX+R*FMath::Sin(B),CY-R*FMath::Cos(B),
-                i<Fraction*64?C:FLinearColor(.8f,.93f,1,.39f),1.7f*K);
-        }
+        const float stop=360.f*FMath::Clamp(Fraction,0.f,1.f);
+        const FVector2D at(CX,CY);
+        RulingPen.Orbit(at,R,R,0,stop,360,FLinearColor(.8f,.93f,1,.39f),1.7f*K);
+        RulingPen.Orbit(at,R,R,0,0,stop,C,1.7f*K);
     };
     auto HoldButton=[&](float CX,float CY){
         const float Radius=FMath::Clamp(15.f*K,9.f,39.f);
         Ring(CX,CY,Radius,Pilot->Hold,Cyan);
-        for(float D:{-1.f,1.f})DrawLine(CX+D*(Radius+3*K),CY,CX+D*(Radius+7*K),CY,Cyan,Hair);
+        for(float D:{-1.f,1.f})Hairline(CX+D*(Radius+3*K),CY,CX+D*(Radius+7*K),CY,Cyan,Hair);
         Txt(TEXT("F"),CX-4*K,CY-10*K,White,.92f);
     };
     Pilot->Buttons.Reset();Pilot->Hardware.Reset();
@@ -97,30 +98,30 @@ void APPHud::DrawHUD(){
         }
         const float Top=Y-300*K;
         Ring(A+15*K,Top+15*K,12*K,.82f,Cyan);
-        DrawLine(A-3*K,Top+23*K,A+33*K,Top+7*K,Amber,2*K);
+        Hairline(A-3*K,Top+23*K,A+33*K,Top+7*K,Amber,2*K);
         Txt(TEXT("P A S T   P E R I H E L I O N     /     0 7"),A+48*K,Top+3*K,Cyan,.82f);
         const TCHAR* Heading=Title?PP_WORD("近日点之后","Past Perihelion"):Page==Panel::Pause?PP_WORD("暂停航行","Flight paused"):Page==Panel::Graphics?PP_WORD("画质设置","Graphics"):Page==Panel::Write?PP_WORD("保存进度","Save game"):Page==Panel::Read?PP_WORD("读取存档","Load game"):PP_WORD("确认操作","Confirm");
         Txt(Heading,A-3*K,Top+44*K,White,Title?2.64f:2.14f,Span);
         const TCHAR* Lead=Title?PP_WORD("冰封卫星   /   三个生命信号，一次唤醒机会","A frozen moon   /   Three survivors. Power to wake one."):Page==Panel::Pause?PP_WORD("任务已暂停   ·   ESC 返回","Paused   ·   ESC to resume"):Page==Panel::Graphics?PP_WORD("选择后立即生效","Changes apply immediately"):Page==Panel::Write?PP_WORD("手动记录独立保存，自动存档不受影响","Manual saves leave your autosave intact."):Page==Panel::Read?PP_WORD("读取后远程设备将自动收回","Remote tools will return on load."):
             Pilot->Pending==5?PP_WORD("退出游戏？未保存的进度会丢失。","Quit? Unsaved progress will be lost."):Pilot->Pending>=21&&Pilot->Pending<=23?PP_WORD("要覆盖此存档吗？原记录无法恢复。","Overwrite this save? This cannot be undone."):PP_WORD("将离开当前进度。确定继续吗？","Leave your current game?");
         Txt(Lead,A,Top+128*K,Confirm?Amber:Muted,.94f,Span+53*K);
-        float L=Top+192*K;
+        float L=Top+(Page==Panel::Graphics?164:192)*K;
         auto Row=[&](int Id,const FString& Label,const FString& Value=FString()){
             const bool Hover=Region(A,L,Span,44*K,Id);
             const bool Selected=Hover||Pilot->Focus==Pilot->Buttons.Num()-1;
             if(Selected){
                 DrawRect(FLinearColor(.085f,.31f,.38f,Hover?.83f:.51f),A,L,Span,44*K);
                 DrawRect(Cyan,A,L,2*K,44*K);
-                for(int J=0;J<4;J++)DrawLine(A+Span-(21-J*5)*K,L+44*K,A+Span-(16-J*5)*K,L+36*K,Cyan,Hair);
+                for(int J=0;J<4;J++)Hairline(A+Span-(21-J*5)*K,L+44*K,A+Span-(16-J*5)*K,L+36*K,Cyan,Hair);
             }
             DrawRect(Line,A,L+44*K,Span,K*.7f);
             Txt(Label,A+16*K,L+9*K,Selected?White:Muted,1.07f,(Value.IsEmpty()?364:133)*K);
             if(!Value.IsEmpty())Txt(Value,A+156*K,L+12*K,Selected?White:Cyan,.85f,247*K);
             else {
                 const float Tip=A+Span-19*K;
-                for(float Side:{-1.f,1.f})DrawLine(Tip-6*K,L+(22+6*Side)*K,Tip,L+22*K,Selected?Amber:Muted,1.55f*K);
+                for(float Side:{-1.f,1.f})Hairline(Tip-6*K,L+(22+6*Side)*K,Tip,L+22*K,Selected?Amber:Muted,1.55f*K);
             }
-            L+=51*K;
+            L+=(Page==Panel::Graphics?48:51)*K;
         };
         if(Title){
             if(Pilot->Slots[0]!=PP_WORD("空存档","Empty"))Row(30,PP_WORD("继续航行","Continue"),Pilot->Slots[0]);
@@ -135,6 +136,7 @@ void APPHud::DrawHUD(){
             const TCHAR* Labels[]={PP_WORD("低","Low"),PP_WORD("中","Medium"),PP_WORD("高","High"),PP_WORD("极高","Ultra")};
             for(int I=0;I<4;I++)Row(10+I,Labels[I],Pref->GetOverallScalabilityLevel()==I?PP_WORD("当前预设","Current"):PP_WORD("应用","Apply"));
             Row(14,PP_WORD("垂直同步","VSync"),Pref->IsVSyncEnabled()?PP_WORD("开","On"):PP_WORD("关","Off"));
+            Row(16,PP_WORD("影片字幕","Captions"),PPText::MovieCaptions()?PP_WORD("开","On"):PP_WORD("关","Off"));
             Row(15,PP_WORD("帧率上限","FPS limit"),Pref->GetFrameRateLimit()>0?FString::Printf(TEXT("%.0f FPS"),Pref->GetFrameRateLimit()):FString(PP_WORD("无限制","Unlimited")));
             Row(0,PP_WORD("返回","Back"));
         }else{
@@ -147,18 +149,47 @@ void APPHud::DrawHUD(){
         Txt(PP_WORD("赤道航线    /    0.0.6 DEV","Equator   /   0.0.6 DEV"),W-257*K,H-65*K,White,.96f,223*K);
         return;
     }
+    auto LoadPlate=[&](){
+        const FLinearColor Gold(.963f,.676f,.342f);
+        DrawRect(FLinearColor(.005f,.015f,.018f),0,0,W,H);
+        const FVector2D center(X,Y-26*K);
+        const float degrees=float(FMath::Fmod(Pilot->GetWorld()->GetRealTimeSeconds()*53.,360.));
+        for(float tilt:{-26.f,26.f})
+            RulingPen.Orbit(center,85*K,26*K,tilt,0,360,Line,Hair);
+        RulingPen.Orbit(center,60*K,60*K,0,0,360,Muted,Hair);
+        RulingPen.Orbit(center,48*K,48*K,0,degrees,degrees+103.f,Gold,1.89f*K);
+        for(float sign:{-1.f,1.f}){
+            Hairline(X+sign*100*K,center.Y,X+sign*210*K,center.Y,Line,Hair);
+            Hairline(X,center.Y-20*K,X+sign*11*K,center.Y,Gold,Hair);
+            Hairline(X,center.Y+20*K,X+sign*11*K,center.Y,Gold,Hair);
+        }
+        Txt(PP_WORD("07    /    正在读取航行记录","07   /   Reading flight log"),X,Y+76*K,White,1.03f,W*.77f,true);
+    };
     if(Pilot->bCut&&Pilot->NativeReel){
-        DrawRect(FLinearColor::Black,0,0,W,H);
-        if(!Pilot->bHadFrame)Txt(PP_WORD("07    /    正在读取航行记录","07   /   Reading flight log"),Pad,H-72*K,Muted,.93f);
+        if(!Pilot->bHadFrame)LoadPlate();
+        else DrawRect(FLinearColor::Black,0,0,W,H);
         return;
     }
+    auto CaptionControl=[&](){
+        const bool on=PPText::MovieCaptions();
+#if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
+        const float ax=W-322*K,ay=13*K;
+        Region(ax,ay,134*K,48*K,16);
+        DrawRect(Ink,ax,ay,134*K,48*K);
+        Txt(on?PP_WORD("字幕 · 开","CC On"):PP_WORD("字幕 · 关","CC Off"),ax+67*K,ay+15*K,on?Cyan:White,.94f,118*K,true);
+#else
+        if(!FParse::Param(FCommandLine::Get(),TEXT("RecordDescent")))
+            Txt(on?PP_WORD("C  字幕开","C  CC On"):PP_WORD("C  字幕关","C  CC Off"),W-307*K,23*K,on?Cyan:Muted,.85f,121*K);
+#endif
+    };
     if(Pilot->bCut&&Pilot->Picture){
-        DrawRect(FLinearColor::Black,0,0,W,H);
-        if(Pilot->bHadFrame){
+        if(!Pilot->bHadFrame)LoadPlate();
+        else{
+            DrawRect(FLinearColor::Black,0,0,W,H);
             const float Width=FMath::Min(W,H*1920.f/804.f),Height=Width*804.f/1920.f;
             DrawTexture(Pilot->Picture,(W-Width)*.5f,(H-Height)*.5f,Width,Height,0,0,1,1,FLinearColor::White,BLEND_Opaque);
             const float Media=Pilot->Elapsed;
-            for(const auto& Caption:FlightLines){
+            if(PPText::MovieCaptions())for(const auto& Caption:FlightLines){
                 if(Media<Caption.Begin || Media>=Caption.End)continue;
                 const bool Main=Caption.Begin<5.f;
                 const float Fade=FMath::SmoothStep(0.f,Main?1.36f:.27f,FMath::Min(Media-Caption.Begin,Caption.End-Media));
@@ -184,6 +215,7 @@ void APPHud::DrawHUD(){
                 break;
             }
         }
+        CaptionControl();
 #if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
         Txt(PP_WORD("跳过","Skip"),W-113*K,H-49*K,Muted,.9f);
 #else
@@ -212,14 +244,15 @@ void APPHud::DrawHUD(){
             for(int j=1;j<=3;j++)Ring(A,B,20*j*K,0,Cyan);
             for(int j=0;j<12;j++){
                 float Angle=j*.523599f;
-                DrawLine(A+K*60*FMath::Cos(Angle),B+K*60*FMath::Sin(Angle),A+K*66*FMath::Cos(Angle),B+K*66*FMath::Sin(Angle),Cyan,Hair);
+                Hairline(A+K*60*FMath::Cos(Angle),B+K*60*FMath::Sin(Angle),A+K*66*FMath::Cos(Angle),B+K*66*FMath::Sin(Angle),Cyan,Hair);
             }
             const float Sweep=T<3.6f?T*5:2.6f+.06f*FMath::Sin(T*29);
-            DrawLine(A,B,A+K*60*FMath::Cos(Sweep),B+K*60*FMath::Sin(Sweep),T<3.6f?Cyan:Risk,Hair);
+            Hairline(A,B,A+K*60*FMath::Cos(Sweep),B+K*60*FMath::Sin(Sweep),T<3.6f?Cyan:Risk,Hair);
             if(T>7.8)Ring(A+(10.4f-T)*19*K,B-(10.4f-T)*13*K,3*K,1,Risk);
         }
         const TCHAR* LineText=T<3.6?PP_WORD("曙光赤道进近   /   碎石环已锁定，偏转护盾启动","Eos equator approach   /   Ring detected. Deflector online."):T<7.9?PP_WORD("超新星辐射脉冲   /   主总线故障","Supernova pulse   /   Main bus failure"):T<10.4?PP_WORD("护盾离线   /   K12 左舷接近","Shield down   /   K12 closing on port"):T<14?PP_WORD("陨石撞击   /   推进舱失压","Impact   /   Drive bay venting"):T<17.8?PP_WORD("主推进器离线   /   姿态控制失效","Main drive lost   /   No attitude control"):T<21.8?PP_WORD("制动失败   /   沿原进近轨迹下坠","Braking failed   /   Ballistic descent on approach"):T<24.6?PP_WORD("错过赤道着陆窗   /   北纬 61° 迫近","Equatorial landing lost   /   Descending at 61° N"):T<29.68?PP_WORD("曙光北部冰原   /   对接筒断裂","Eos northern ice   /   Docking tube severed"):PP_WORD("主信号中断    /    休眠舱生命信号  03","Signal lost    /    03 cryopod life signs");
-        Txt(LineText,Pad,H-Bar*.5f-11*K,T<3.8?White:Amber,1.04f);
+        CaptionControl();
+        if(PPText::MovieCaptions())Txt(LineText,Pad,H-Bar*.5f-11*K,T<3.8?White:Amber,1.04f,W-198*K);
 #if PLATFORM_ANDROID || (defined(PLATFORM_OHOS) && PLATFORM_OHOS)
         Txt(PP_WORD("点此跳过","Tap to skip"),W-129*K,H-Bar*.5f-11*K,Cyan,.96f);
 #else
@@ -280,8 +313,8 @@ void APPHud::DrawHUD(){
         const float L=FMath::RoundToFloat(i*BoxW/48.f),R=FMath::RoundToFloat((i+1)*BoxW/48.f);
         DrawRect(FLinearColor(.003f,.012f,.027f,.67*(1-FMath::SmoothStep(.59f,1.f,i/48.f))),Pad+L,Pad,R-L,102*K);
     }
-    DrawLine(Pad,Pad,Pad+52*K,Pad,Cyan,Hair*2);
-    DrawLine(Pad,Pad,Pad,Pad+15*K,Cyan,Hair);
+    Hairline(Pad,Pad,Pad+52*K,Pad,Cyan,Hair*2);
+    Hairline(Pad,Pad,Pad,Pad+15*K,Cyan,Hair);
     Txt(M>=7?PP_WORD("02    /    余温","02   /   Residual heat"):M>=4?PP_WORD("02    /    重逢","02   /   Reunion"):M?PP_WORD("01    /    回声","01   /   Echoes"):PP_WORD("01    /    独醒","01   /   Alone"),Anchor,Pad+6*K,Cyan,.78f);
     if(M>=1&&M<=3)Txt(FString::Printf(TEXT("  0%d    /    04"),M==3&&Ship->Trail.Mast?4:M),Anchor+148*K,Pad+6*K,Amber,.76f);
     Txt(Task,Anchor,Pad+28*K,White,1.04f,BoxW-12*K);
@@ -290,7 +323,7 @@ void APPHud::DrawHUD(){
         Txt(FString::Printf(TEXT("%.1f m    %s  %.0f°"),Dir.Size2D()/100.,FMath::Abs(Angle)<12?PP_WORD("前方","Ahead"):Angle>0?PP_WORD("向右","Right"):PP_WORD("向左","Left"),FMath::Abs(Angle)),Anchor,Pad+77*K,Amber,.8f);
         for(int i=-6;i<=6;i++){
             float Ax=Anchor+(193+i*8)*K;
-            DrawLine(Ax,Pad+88*K,Ax,Pad+(i%3?85:81)*K,Muted,Hair);
+            Hairline(Ax,Pad+88*K,Ax,Pad+(i%3?85:81)*K,Muted,Hair);
         }
         float Pin=Anchor+(193+FMath::Clamp(Angle,-90.f,90.f)*.53f)*K;
         DrawRect(Amber,Pin-K,Pad+79*K,2*K,12*K);
@@ -311,7 +344,7 @@ void APPHud::DrawHUD(){
             const float DirAngle=FMath::DegreesToRadians(float(Where.Rotation().Yaw-Pilot->GetControlRotation().Yaw));
             const float TX=X+FMath::Sin(DirAngle)*118*K,TY=Y-FMath::Cos(DirAngle)*89*K;
             Ring(TX,TY,5*K,1,Cyan);
-            DrawLine(TX-3*K,TY,TX+3*K,TY,Cyan,Hair);
+            Hairline(TX-3*K,TY,TX+3*K,TY,Cyan,Hair);
         }
     }
     const bool Saved=GetWorld()->GetTimeSeconds()<Pilot->SaveFlash;
@@ -376,7 +409,7 @@ void APPHud::DrawHUD(){
         Txt(Verb,X-29*K,Y+34*K,White,.89f,106*K);
     }else{
         DrawRect(White,X-Hair,Y-Hair,Hair*2,Hair*2);
-        for(int Sign:{-1,1})DrawLine(X+Sign*5*K,Y,X+Sign*8*K,Y,White,Hair);
+        for(int Sign:{-1,1})Hairline(X+Sign*5*K,Y,X+Sign*8*K,Y,White,Hair);
     }
     if(Ship->MessageUntil>GetWorld()->GetTimeSeconds()){
         DrawRect(Ink,X-437*K,H-147*K,874*K,43*K);DrawRect(Amber,X-437*K,H-147*K,2*K,43*K);

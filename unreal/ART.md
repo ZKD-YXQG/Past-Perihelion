@@ -1,10 +1,14 @@
-# 棱镜 · Prism   /   0.0.7
+# 开普勒船坞 · Kepler Yard   /   0.0.8
 
 [制作源文件 / Blender files](Art/Prism/README.md) · [开场镜头 / Film](Art/Prologue/README.md) · [署名 / Credits](NOTICE.txt)
 
 ### 简体中文
 
+[工作室工程](Art/Prism/README.md)提供承力骨架、合成材料内衬、清洁车和隔离舱。[坠地重建](Art/Prism/Salvage.py)把影片里的动力舱与冰板导出给实机。[影片文档](Art/Prologue/README.md)记录造型参考和制作步骤。
+
 星舰追加了地球同步轨道船坞的桁架、焊接臂、推进器与点火羽流。休眠区的远景和近景共享同一排倾斜舱体。舰桥上的球形主控由发光节点、遮光薄片与六组数据弧构成。六道门熄灭后，玩家仍能在计算机内操控同一颗球，重接断开的系统。游戏场景拆分了门体、光桥、机具、工地、服装装备和接触器，交互状态决定哪些部件显示和运动。
+
+推进舱的[弯叶和锁块](Art/Prologue/Impeller.py)、[磁场导向叶片](Art/Prologue/FluxCollar.py)、[泄压歧管](Art/Prologue/Quench.py)和[陶瓷面板纹理](Art/Prologue/MillFinish.py)均由项目脚本生成。制作过程中参考了 [arjun988 的 Blender 工作流](https://github.com/arjun988/blender-skills)，用 [Siddharth Ahuja 的 MCP for Blender](https://github.com/ahujasid/mcp-for-blender) 在隔离工程中试制回流泵。重建过程可直接运行 Blender，无需安装这些工具或访问模型生成平台。
 
 以下贴图和基模用于图像、影片或模型的制作。改编由 ZKD-YXQG 与项目贡献者完成，保留 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名。重建时在制作目录的 `External` 下放置四份原始输入，见[文件名和校验值](Art/Prism/Plates.json)。
 
@@ -14,7 +18,11 @@
 
 ### English
 
+The [workshop](Art/Prism/README.md) includes the load-bearing frame, composite liner, cleaner and isolation bays. [Salvage](Art/Prism/Salvage.py) exports the pump and ice from the film into the game. See the [film guide](Art/Prologue/README.md) for design references and rebuild steps.
+
 The orbital yard adds trusses, welding arms, drive assemblies and exhaust. The wide and close views use the same row of inclined berths. Light nodes, optical baffles and six sets of data arcs form the spherical projection on the bridge. After the six gates go dark, players steer that same core inside the computer to restore the links. In gameplay, movable gate segments, light bridges, tool heads, district installations, expedition equipment and a sliding contactor respond to the simulation.
+
+Project scripts build the [return pump](Art/Prologue/Impeller.py), [field vanes](Art/Prologue/FluxCollar.py), [pressure manifold](Art/Prologue/Quench.py) and [panel maps](Art/Prologue/MillFinish.py). Development drew on [arjun988’s Blender workflows](https://github.com/arjun988/blender-skills) and used [MCP for Blender by Siddharth Ahuja](https://github.com/ahujasid/mcp-for-blender) to test the pump in an isolated session. Blender can rebuild the ship without these tools or an external generator.
 
 ZKD-YXQG and project contributors adapted the following source works. The images and base mesh retain their [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) attribution. For an art rebuild place the four original files in `External` under the production directory. [Input names and hashes](Art/Prism/Plates.json) identify the versions.
 

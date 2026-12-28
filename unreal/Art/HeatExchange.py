@@ -4,10 +4,14 @@ The negative-Y port leaf is also exported in hinge-local coordinates for Chaos.
 def exchanger(origin,side=-1,pitch=.232,twist=0.,damaged=False):
     # All three carriers sweep aft. A rigid cold spine distributes coolant to
     # replaceable graphite vanes. Recessed collectors sit under the root fairing.
+    # Make one jig-local part first. Otherwise the helper's shortest-axis
+    # convention rotates a cross section differently in each inclined bank.
     root=V(origin)
     mat=Euler((side*pitch,twist,0)).to_matrix()
+    points,polys,_=groups[stage,name]
+    first,head=len(points),len(polys)
     def p(x,y,z):
-        return root+mat@V((x-.4978*y,side*y,z))
+        return V((x-.4978*y,-y,z))
     def prism(shape,z,d,slot):
         join([p(x,y,z-d/2) for x,y in shape],[p(x,y,z+d/2) for x,y in shape],slot)
     def strip(a,b,w,h,slot):
@@ -45,3 +49,8 @@ def exchanger(origin,side=-1,pitch=.232,twist=0.,damaged=False):
         strip((-154,y,75),(154,y,75),43,19,8)
     prism([(-58,-380),(58,-340),(58,314),(0,411),(-58,336)],88,10,5)
     strip((0,-421,94),(0,-293,94),12,8,7 if not damaged else 4)
+    for i in range(first,len(points)):
+        x,y,z=points[i]
+        points[i]=root+mat@V((x,-side*y,z))
+    if side>0:
+        for i in range(head,len(polys)):polys[i]=polys[i][::-1]

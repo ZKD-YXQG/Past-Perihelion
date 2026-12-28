@@ -125,23 +125,7 @@ uv=node('TextureCoordinate')
 color=rgb('Color',(.32,.42,.48))
 tex0=tex('metal_plate_02_Diffuse',uv)
 arm=tex('metal_plate_02_arm',uv,'MASKS')
-prop(shader('''
-float wear=saturate((Lacquer.g-.042)*4.45);
-float3 finish=Tint.rgb*(.49+.67*wear)*lerp(.55,1.,saturate(AO));
-float3 meshWear=Climate*Damaged;
-float frost=meshWear.g,low=meshWear.r,hot=meshWear.b;
-float3 abrasion=lerp(float3(.082,.086,.083),float3(.475,.51,.53),smoothstep(.02,.36,Lacquer.r));
-float corrosion=saturate(6.23*(.19-Lacquer.r)+.26*Macro.r);
-float skid=smoothstep(.27,.64,.67*Macro.r+.33*Macro.g+low*.28);
-float bare=saturate(low*(1.-skid*.77)*corrosion*.93 + .27*step(.39,Lacquer.r));
-float3 coat=lerp(finish,abrasion,bare);
-coat*=lerp(1.,.41,saturate(low*skid*1.45));
-float soot=smoothstep(.07,.76,hot*.93+(Macro.r-.43)*.35);
-coat=lerp(coat,float3(.018,.018,.021)+.16*Lacquer,soot*.926);
-float3 snow=float3(.65,.77,.87)*(.44+.58*Macro.g+.15*wear);
-float cover=smoothstep(.13,.81,frost*(.54+Macro.r*.96))*(1.-hot)*(1.-skid*.20);
-return lerp(coat,snow,cover*.93);
-''',dict(Lacquer=tex0,Tint=color,AO=(arm,'R'),Climate=node('VertexColor'),Damaged=scalar('Exposure',0),Macro=tex('snow_03_Diffuse',node('TextureCoordinate',u_tiling=.21,v_tiling=.21)))),'BASE_COLOR')
+prop(shader(source('HullCoat'),dict(Lacquer=tex0,Tint=color,AO=(arm,'R'),Climate=node('VertexColor'),Damaged=scalar('Exposure',0),Macro=tex('snow_03_Diffuse',node('TextureCoordinate',u_tiling=.21,v_tiling=.21)))),'BASE_COLOR')
 prop(mul((arm,'B'),scalar("Metal",.41)),'METALLIC')
 prop(mul((arm,'G'),scalar("Rough",.81)),'ROUGHNESS')
 prop((tex('metal_plate_02_nor_dx',uv,'NORMAL'),'RGB'),'NORMAL')

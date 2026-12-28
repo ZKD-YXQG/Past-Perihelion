@@ -164,6 +164,10 @@ void Frame::coda(){
     rect(0,0,W,D,A(Black,FMath::Max(1.f-f,endFade)));
     label(TEXT("EOS    /    0")+Int(S.Day())+TEXT("     •     ")+N::At(S.Clock),49,edge*.5f-11,15,A(hue,f),386,Mono);
     button(W-185,FMath::Max(4.f,edge*.5f-21),145,42,PP_WORD("跳过","Skip"),U::EndShot,0,White,false,.409f,true);
+    const bool captions=PPText::MovieCaptions();
+    button(W-335,FMath::Max(4.f,edge*.5f-21),138,42,captions?PP_WORD("字幕 · 开","CC On"):PP_WORD("字幕 · 关","CC Off"),U::ToggleCaptions,0,hue,captions);
+    bar(0,D-2,W,2,elapsed/15.f,A(hue,.6f));
+    if(!captions)return;
     const int beat=elapsed<5.3f?0:elapsed<10.2f?1:2;
     const float time0=beat==0?0.f:beat==1?5.3f:10.2f;
     const float stop=beat==0?5.3f:beat==1?10.2f:14.76f;
@@ -190,6 +194,5 @@ void Frame::coda(){
         PP_WORD("我曾经是一艘船。今天，他们叫我家。","I used to be a ship. Today they call me home.");
     mid(who,X,D-edge*.64f-25,14,A(hue,a),299,Strong,true);
     mid(sentence,X,D-edge*.51f-1,19,A(White,a),W-173,Strong,true);
-    bar(0,D-2,W,2,elapsed/15.f,A(hue,.6f));
 }
 }

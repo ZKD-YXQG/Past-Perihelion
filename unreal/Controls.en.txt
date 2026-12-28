@@ -1,13 +1,18 @@
-PAST PERIHELION    0.0.7    PRISM
+PAST PERIHELION    0.0.8    KEPLER YARD
 Primary AI watch manual    /    English
 
 Getting started
-  On Windows, extract the whole archive and run PastPerihelion.exe at the top level. Add -PPCompact if the full-resolution film stutters.
-  Extract the optional 4K pack beside the launcher and merge the folders. The standalone MP4 is for viewing only.
+  On Windows, extract the full package and launch Start-HD.cmd. Its separate local profile starts with empty slots and leaves older progress untouched.
+  Select automatic, standard or large text in Settings. Captions start off. Press C or enable them in Settings. They follow the menu language.
+  Open Deck plans in the main or pause menu. Select a deck, then a port or starboard cell. D08 and D09 share a two-level repair dock at frame 13, port.
+  Select Mu Shen, Qiao Ye or Lan He to view live feeds 065, 069 or 073 before authorising revival.
+  Open Ship systems or choose Inspect in 3D in Deck plans. Drag to orbit, scroll to zoom, Q and E to switch systems, click a name to focus and R to reset.
+  Select a room. H shows access points, B traces power and T traces airflow. Choose a tag to follow a hatch or zoom in and out at a line endpoint.
+  This HD study uses a new timeline. Keep earlier 4K packs separate. The standalone MP4 is for viewing only.
   Drag the field with one finger, pinch to zoom or twist to rotate. Hold a double-ring button to fill its rim. Release early to cancel.
   Android uses ARM64 and ASTC. The native HarmonyOS HAP also needs ARM64. An unsigned HAP needs a matching developer signature first. Play in landscape.
-  New voyage combines six film sequences with playable intervals. The film alone lasts 3 min 47 s. Expect flashes and impact sounds. Space skips the current reel. On touch, hold Skip. HarmonyOS uses native player controls.
-  Settings → Flight log → Text only lets you read the same 40 entries at your own pace without movie flashes or impact sounds. All playable handoffs remain. F or Right advances and Left goes back within the reel. Saves remember the page. Windows also offers HD. The selection takes effect when a reel opens.
+  New voyage combines six film sequences with playable intervals. The film alone lasts 5 min 18 s. Expect flashes and impact sounds. Space skips the current reel. On touch, hold Skip. HarmonyOS uses native player controls.
+  Settings → Flight log → Text only lets you read the same 42 entries at your own pace without movie flashes or impact sounds. All playable handoffs remain. F or Right advances and Left goes back within the reel. Saves remember the page. Windows also offers HD. The selection takes effect when a reel opens.
   Credits and source acknowledgements are at the top right of the main menu.
   Cold start goes directly to the crash diagnostics. You are the primary AI. The people you revive take your orders.
   Helmet archive is the previous first-person crew campaign with its own saves. The old guide follows this one.
@@ -19,9 +24,10 @@ General controls
   Saving in the prism keeps completed links. Loading returns to a paused map. Unfinished links, couplings and switches cost nothing. Both endings take an automatic checkpoint immediately before the final order.
 
 From departure to impact
+  V switches between chase and plan views. D turns right by firing bow port and aft starboard. The opposite pair brakes on release. The small gold diamond predicts the stopping direction.
   Inspect all three systems. Press F for flight trials. Use WASD, arrows or drag to steer the bright ring over the reticle. Hold Space or the Burn control to apply thrust. Hold F or the assist control for automatic alignment and thrust.
-  Each manually completed trial saves 5 kWh. The northern ledge adds 5 alloy. The equatorial margin adds 8 kWh and 4 L of water, with air about 2°C warmer. Both sites support both endings.
-  After the crew enter stasis, commit a course and hand the cruise to basic flight control. When shield strikes wake you, press 1 to 3 or tap the glowing sector for each of four impacts. Make your final burn after the radiation wave. Retry if time runs out.
+  Each manually completed trial saves 5 kWh. Your course targets the mild, ice-free equator. Brake failure leads to a random northern crash site, retained on reload. The ridge adds 5 alloy. The shelf adds 8 kWh and 4 L of water, with air about 2°C warmer. Both regions support both endings.
+  After the crew enter stasis, commit a course and hand the cruise to basic flight control. The watch handles deflection. The ring crossing flows directly into the radiation front. Make your final burn after the radiation wave. Retry if time runs out.
   Set both the restart and revival-cell interlocks, then hold F to shut down. After diagnostics, choose one survivor and hold to revive them.
 
 Your first watch
@@ -33,6 +39,7 @@ Your first watch
 Field operations
   Space pauses or resumes the clock. Keys 1, 2, 3, 4 select 1x, 2x, 4x or 8x. At 1x, one local hour takes 24 seconds. Menus, prism travel and manual coupling pause dispatch time.
   WASD, arrows or drag to pan. Q / E rotate, wheel or + / − zoom, R recentres, V changes overlays. Touch players can use the map buttons. B shows all districts. H opens the guide. J opens the watch log.
+  Zoom and rotation frame the selected district beside its controls. Pan to release the camera. Select the site again to reframe it.
   Select a site, then a crew portrait or rig icon. Inspect costs, work time and available tasks. Follow takes you to the worksite. Once a rig arrives and begins work, follow and press E or use Take control.
   W / S drive forward or reverse. A / D steer by differential drive. Space brakes, R resets, E releases control. Approach within 1.5 m, face the socket, stop and hold F. A coupling costs 2 kWh for roughly 38% of a job, once per job.
   When Lan is idle, select drone survey on a worksite. A sortie consumes 6 kWh. Wait for the drone to return and recharge. The airborne camera is optional.
@@ -40,7 +47,8 @@ Field operations
 Power, compute and the crew
   I opens the reserve battery room. Q / E change banks. Space selects the output. Flip two switches with a tap or keys 1 to 4 so they add up to the required voltage. Hold F. Grid at 48 V delivers up to 18 kWh. Heat at 36 V adds up to 7°C and reduces stress. One bank is available at the start. The other two unlock with Power and Life. Each works once.
   N or the weather tile compares three heat settings. Dashed lines show the current setting. The forecast follows active jobs until it reaches its horizon, a crew decision or an interruption. Only Apply changes the real setting. Hull sensors cover 4 hours, the pilot 7, the weather mast 13 and Lina 21.
-  X opens Crew. C proposes a watch charter. A majority of awake crew must agree. An override costs 16 trust. Another vote becomes available after eight hours.
+  X opens Crew. After the first meeting in Chapter Two, select someone awake and choose Replay reunion. Playback pauses dispatch and costs no resources.
+  C proposes a watch charter. A majority of awake crew must agree. An override costs 16 trust. Another vote becomes available after eight hours.
   P enters prism space. Click a gate or press 1 to 6 to glide there. Repair its site first. Each tap turns the chosen prism and its neighbour on the right. Start at the left. Assist one step is optional. Hold F to connect.
   M opens the server vault. Lina starts dormant and both endings can be reached without her. To wake her, reconnect Power and Compute. Keep the Bus coupler and Server vault running. Recall Kite 03, free two threads, generate 2.6 kW in surplus and store at least 22 kWh.
   Starting Lina costs 8 kWh. She then occupies two threads and draws 2.6 kW continuously. Kite 03 cannot deploy. Lina extends warnings, speeds rigs up by 15% and slows icing. Automatic heat and de-icing require separate approval, which you can revoke. Once asleep, she will never restart on her own.

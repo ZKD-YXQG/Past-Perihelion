@@ -11,6 +11,7 @@ struct FRiftBreak {
     struct FCell {
         TWeakObjectPtr<UProceduralMeshComponent> Mesh;
         FVector Offset;
+        FQuat RestRotation=FQuat::Identity;
         float Mass=0.f;
         float Yield=0.f;
         float Delay=-1.f;

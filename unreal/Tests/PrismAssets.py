@@ -10,12 +10,13 @@ import json
 import math
 import re
 import struct
+import zlib
 import sys
 
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root / 'Art/Prologue'), str(root.parent / 'harmony')]
 from PackCabin import GAME, MOVIE, REELS, prism_files
-from PrismReel import flatten, times, segments, length, new
+from PrismReel import flatten, times, segments, length, new, held
 
 def check(condition, what):
     if not condition:
@@ -68,6 +69,32 @@ def audio():
         check(copy.is_file() and copy.read_bytes() == source.read_bytes(), 'Update '+str(copy))
     print('SOUND',len(takes),'lossless sessions,',len(allwaves),'game cues')
 
+def works(blob):
+    from ServicePlan import Yard
+    from CircuitBook import render
+    from Propulsion import header
+    source=root/'Source/PastPerihelion'
+    check((source/'PrismCircuits.inc').read_text('utf8')=='\n'.join(render())+'\n','Refresh inspection nodes')
+    check((source/'PrismPorts.h').read_text('utf8').strip()=='\n'.join(header()).strip(),'Refresh pressure outlets')
+    board=Yard().build()
+    counts=board.check()
+    signature,size,tracks=struct.unpack_from('<8sII',blob)
+    check(signature==b'PPSYS010' and size==23 and tracks==len(board.lines),'As-built ship missing')
+    cursor=16
+    faces=0
+    for i in range(size):
+        ordinal,raw,block=struct.unpack_from('<3I',blob,cursor)
+        cursor+=12
+        check(ordinal==i and 0<raw<=16000000 and raw%40==0 and cursor+block<=len(blob),'Invalid stream')
+        data=zlib.decompress(blob[cursor:cursor+block]);cursor+=block
+        check(len(data)==raw and len(data)>=40*100,i)
+        for record in struct.iter_unpack('<I9f',data):
+            check(record[0]<12 and all(-30000<v<30000 for v in record[1:]),i)
+            faces+=1
+    check(cursor==len(blob),'Unused tray bytes')
+    check(len(counts)==11 and len(board.doors)==289 and len(board.nodes)==1107,'Incorrect service graph')
+    print('SYSTEMS',size,'trays',faces,'facets',tracks,'branches',len(board.doors),'access points')
+
 def geometry():
     folder = root / 'Content/Geometry'
     for item in prism_files():
@@ -76,6 +103,7 @@ def geometry():
     body = (folder / 'Watch.rig').read_bytes()
     check(body[:4]==b'WTC4', 'Watch.rig header')
     kits = []
+    batches=[]
     for i in range(4):
         path = folder / ('Watch.rig' if i==0 else 'Kit%d.rig'%i)
         blob = path.read_bytes()
@@ -83,9 +111,17 @@ def geometry():
         joints = set(blob[184::47])
         check(joints and max(joints)<15,path)
         check(i or joints==set(range(15)), 'Missing base joints')
+        check(max(blob[185::47])<13,'Unmapped visor or cloth material')
+        if i:
+            raw=body[184:]+blob[184:]
+            batches.append(len(set(zip(raw[::47],raw[1::47]))))
         kits.append((len(blob)-184)//47)
+    check(batches==[109,109,110], 'Inspect new kit sections')
+    check((root/'Content/Prism/M_Expedition.uasset').stat().st_size>4000,'Rebuild MobileSurface.py')
+    print('EXPEDITION',sum(batches),'joint and material groups packed into 45 joint sections')
     print('SUITS', [kits[0]+n for n in kits[1:]],'triangles each, shared 15-joint bind pose')
     count = 0
+    works((folder/'SiteWorks.pmesh').read_bytes())
     for scene in folder.glob('Prism*.pmesh'):
         blob = scene.read_bytes()
         key, n = struct.unpack_from('<4sI',blob)
@@ -109,6 +145,63 @@ def geometry():
             check(all(map(math.isfinite,record[1:])),scene)
             count += 1
     print('RUNTIME GEOMETRY',count,'triangles in mesh library')
+    hull=(folder/'ArkGround.meshbin').read_bytes()
+    upper=(folder/'SiteHorizon.topo').read_bytes()
+    check(upper[:8]==b'PPAIR008' and len(upper)==12+len(hull)//40, 'Horizon mesh table')
+    stamp=2166136261
+    for c in hull:stamp=((stamp^c)*16777619)&0xffffffff
+    check(stamp==int.from_bytes(upper[8:12],'little'),'Aerial visibility list must match ArkGround')
+    check(set(upper[12:])=={0,1} and sum(upper[12:])>.45*(len(upper)-12),'Horizon coverage')
+    print('AERIAL HULL',sum(upper[12:]),'of',len(upper)-12)
+    near=sky=0
+    for i in range(1,17):
+        stem='SiteQuarter%02d'%i
+        block=(folder/(stem+'.meshbin')).read_bytes()
+        roof=(folder/(stem+'Roof.topo')).read_bytes()
+        check(roof[:8]==b'PPROOF08' and len(roof)==12+len(block)//40,stem+' dimensions')
+        stamp=2166136261
+        for c in block:stamp=((stamp^c)*16777619)&0xffffffff
+        check(stamp==int.from_bytes(roof[8:12],'little'),stem+' rebuild after geometry change')
+        check(set(roof[12:])=={0,1} and sum(roof[12:])>.45*(len(roof)-12),stem+' aerial coverage')
+        check(all(visible for visible,slot in zip(roof[12:],block[::40]) if slot in (4,5,7,10)),stem+' lamps')
+        sky+=sum(roof[12:]);near+=len(block)//40
+    print('AERIAL WORKSITES',sky,'of',near)
+    samples=0
+    for part in ('Cabin','Cradle','Cleaner','Recline','Bay065','Bay069','Bay073','TerminalWall','Switchboard','RailGate'):
+        base=folder/('Site'+part)
+        geometry=base.with_suffix('.meshbin').read_bytes()
+        light=(folder/(base.name+'Light.topo')).read_bytes()
+        check(len(light)==12+len(geometry)//40*9 and light[:8]==b'PPLIGHT1',part+' light layout')
+        stamp=2166136261
+        for c in geometry:stamp=((stamp^c)*16777619)&0xffffffff
+        check(stamp==int.from_bytes(light[8:12],'little'),part+' light data is for an older mesh')
+        check(min(light[12::3])<64 and max(light[12::3])>225,part+' light range')
+        samples+=(len(light)-12)//3
+    print('ROOM LIGHT',samples,'corners, ten mesh signatures')
+
+def startup_art():
+    """Keep the packaged smoke test in sync with the pawn's named art slots."""
+    src = root / 'Source/PastPerihelion'
+    pawn = (src / 'PrismPawn.cpp').read_text('utf-8-sig')
+    probe = (src / 'PrismVerify.cpp').read_text('utf-8-sig')
+    folder = root / 'Content/Prism'
+    groups = re.findall(
+        r'for\s*\(\s*const TCHAR\s*\*\s*name\s*:\s*\{([^}]+)\}\s*\)\s*\{\s*'
+        r'const FString path\s*=\s*FString::Printf\(TEXT\("/Game/Prism/(T_P7_|M_)%s\.',
+        pawn)
+    for label, prefix in [('textures', 'T_P7_'), ('materials', 'M_')]:
+        found = re.search(r'const TCHAR\s*\*\s*'+label+r'\[\]\s*=\s*\{([^}]+)\}', probe)
+        check(found, 'Missing startup verifier list for '+label)
+        pattern = r'TEXT\("(\w+)"\)'
+        names = re.findall(pattern, found[1])
+        loaded = [name for group, kind in groups if kind == prefix for name in re.findall(pattern, group)]
+        check(names and len(names) == len(set(names)) and sorted(names) == sorted(loaded),
+              (label, 'Check the startup loader and install test', sorted(set(names) ^ set(loaded))))
+        for name in names:
+            asset = folder / (prefix + name + '.uasset')
+            check(asset.is_file() and asset.stat().st_size > 0, asset.name)
+        print('STARTUP_ART', label, len(names))
+
 
 def scripts():
     release = load(root.parent / 'docs/project/releases.json')
@@ -122,7 +215,7 @@ def scripts():
         return json.dumps(text,ensure_ascii=False)
     def wide(text):
         return 'TEXT('+quoted(text)+')'
-    check(len(captions)==len(lines)==40, 'Line count')
+    check(len(captions)==len(lines)==42, 'Line count')
     for actual,(i,a,b,tag,zh,en) in zip(captions,lines):
         check(zh and en and zh!=en and a<b<=times[i],tag)
         check(actual=='{%d,%.3ff,%.3ff,%s,%s,%s},'%(i,a,b,wide(tag),wide(zh),wide(en)),tag)
@@ -133,14 +226,15 @@ def scripts():
     durations = re.search(r'ClipDuration\[6\]=\{([^}]+)\}', journey)
     check(durations and list(map(int,durations.group(1).split(',')))==times,'Handoff timings')
     shots = [s for _,cut in segments for s in cut]
-    check(len(set(shots))==len(shots)==23 and sum(times)==227,'Edit')
-    check(sum(length[s] for s in shots if s in new)==131,'New shots')
+    check(len(set(shots))==len(shots)==25 and sum(times)==318,'Edit')
+    check(set(shots)==new and held=={'sentience','disconnect'},'Reel sources')
+    check(sum(length[s] for s in new-held)==304,'Kepler exposures')
     start={};t=0
     for key in shots:
         start[key]=t
         t+=length[key]
-    check(all(start[k]==v for k,v in {'post':16,'vault':43,'stasis':57,'interrupt':105,
-                'sentience':120,'disconnect':148,'graze':154,'corehit':166,'bowshock':186,'strikeice':198}.items()), 'Pickup continuity')
+    check(all(start[k]==v for k,v in {'bootstrap':72,'genesis':78,'post':85,'crossing':99,'vault':115,'stasis':132,'interrupt':187,
+                'sentience':202,'disconnect':232,'graze':238,'corehit':253,'bowshock':277,'strikeice':289}.items()), 'Pickup continuity')
     check(tuple(Path(file).stem for file in REELS)==tuple(label+'_HD' for label,_ in segments),'HAP film index')
     for index,reel in enumerate(REELS):
         check(f"if (clip === {index+1}) {{ return $rawfile('uefiles/{reel}'); }}" in bridge,reel)
@@ -153,7 +247,7 @@ def movies():
         with path.open('rb') as inp:
             check(inp.read(8)[4:]==b'ftyp',path)
         if file!=MOVIE:
-            master = root/'Saved/PrismReels'/path.name
+            master = root/'Saved/KeplerReels'/path.name
             if master.is_file():
                 check(digest(master)==digest(path),'Stale movie '+path.name)
     print('MOVIES 6 HD + 1 archive')
@@ -168,6 +262,7 @@ def main():
             check(digest(args.plates/name)==sha,name)
         print('PLATES OK')
     scripts()
+    startup_art()
     audio()
     geometry()
     if not args.without_reels:

@@ -6,6 +6,15 @@
 
 Dates use China Standard Time (UTC+8). Public editions have Git tags. Local previews are marked separately.
 
+## [0.0.8 · 开普勒船坞 / Kepler Yard](unreal/RELEASE-008.md) · 2026-12-28
+
+- 68 秒总装镜头，9 段耐压舱、六层甲板、179 个舱室。系统剖视可以沿舱门切换舱室并追查供电与通风。附 Blender 工程和设备表。
+- 姿控由 12 个喷口成对工作。星舰需要提前反推制动。移除了碎石数字拦截，航控自动进入辐射前沿。
+- 曙光赤道温和无冰。动力丧失后随机坠入北部冰原，坐标随存档保留。新版高清片头长 5 分 18 秒，42 条双语字幕默认关闭。
+- The 68 s assembly introduces nine pressure sections and 179 rooms on six decks. Follow hatches, power and ventilation in Ship systems. Includes a Blender master and registers.
+- Twelve attitude jets fire in pairs. Plan ahead for braking. The watch handles debris and passes control directly into the radiation front.
+- Eos has a temperate, ice-free equator. The random northern impact coordinate persists in saves. The 318 s HD film has 42 optional bilingual captions, off by default.
+
 ## [0.0.7 · 棱镜 / Prism](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.7) · 2026-12-26
 
 - **新的主角**　以星舰主控的视角，接手总装、试航、休眠和危机中的航向修正。旧版第一人称流程保留在「头盔记录」，两种玩法分开存档。

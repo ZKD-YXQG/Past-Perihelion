@@ -12,10 +12,13 @@ def destination(where,r,turn=-.23):
         return n('TexNoise',{'Vector':p,'Scale':scale,'Detail':6.,'Distortion':dist,'Roughness':rough}).outputs[0]
     relief=density(p,6.1,.617,1.12)
     highlands=density(p,48,.67,.43)
-    frost=fraction(op('ADD',lat,op('MULTIPLY',.44,op('SUBTRACT',highlands,.5))),.06,.137)
+    # Generated Z spans [0,1]. At |latitude| <= 12 degrees land and sea
+    # must be ice-free even at the highest terrain-noise sample.
+    relief_line=op('ADD',lat,op('MULTIPLY',.092,op('SUBTRACT',highlands,.5)))
+    frost=op('MULTIPLY',fraction(lat,.104,.142),fraction(relief_line,.131,.217))
     coast=fraction(relief,.472,.516)
     ocean=mix(fraction(relief,.349,.49),(.003,.029,.063,1.),(.023,.153,.177,1.))
-    land=mix(fraction(highlands,.38,.617),(.061,.091,.065,1.),(.39,.252,.161,1.))
+    land=mix(fraction(highlands,.38,.617),(.044,.114,.068,1.),(.233,.229,.105,1.))
     cap=mix(fraction(op('ADD',relief,op('MULTIPLY',.51,highlands)),.55,.92),(.122,.245,.356,1.),(.866,.916,.967,1.))
     ice=mix(frost,mix(coast,ocean,land),cap)
     stream=n('VectorMath',{0:p,1:(.94,.88,2.24)},operation='MULTIPLY').outputs[0]

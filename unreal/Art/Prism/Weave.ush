@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MIT
+// The flight suit weave fades at the pixel footprint. Keep the same
+// pigment and weave frequency as the helmet archive.
+float2 v=UV*613.;
+float fade=saturate(1.24-length(fwidth(v))*.61);
+float weave=sin(v.x)*sin(v.y)*fade;
+float fabric=saturate(1.-abs(TrimPair.y+1.));
+return float3(TintRG,TrimPair.x)*(.837+.223*Dust.g+.11*weave*fabric);

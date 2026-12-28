@@ -9,11 +9,11 @@ void Frame::orbit(){
         float scale=10.6f;
         float dx=FMath::Clamp((J.AimYaw()-J.Yaw)*scale,-334.f,334.f);
         float dy=FMath::Clamp((J.Pitch-J.AimPitch())*scale,-205.f,205.f);
-        float aimY=Y-53;
+        float aimY=Y-89;
         float gx=X+dx,gy=aimY+dy;
-        C lock=J.Inside()?Green:hue;
+        C lock=J.Settled()?Green:hue;
         fade(0,D-182,W,182,A(Black,.91f),false,true);
-        mid(burn?PP_WORD("发动机受损   /   写入最后航向","Drive failure   /   Burn to Eos"):
+        mid(burn?PP_WORD("主母线离线   /   写入最后航向","Bus offline   /   Burn to Eos"):
             PP_FORMAT("离坞试航     %02d   /   03","Departure trials     %02d   /   03",J.Track+1),
             X,39,25,Ivory,671,Title,true);
         if(burn){
@@ -46,15 +46,69 @@ void Frame::orbit(){
         }
         for(int k=0;k<4;++k)arc(gx,gy,scale*J.Radius(),k*90+11,k*90+79,lock,2.67f,11);
         arc(X,aimY,55,0,360*J.Lock,Green,4.f,54);
-        if(J.Inside())mid(Q.Handheld?PP_WORD("已对准，长按「点火」","Aligned. Hold Burn."):PP_WORD("已对准，按住空格或点火键","Aligned. Hold Space or Burn."),X,aimY+92,18,Green,410,Strong,true);
+        // The secondary reticle is the predicted pointing direction if
+        // the captain releases the controls now. It is not another target.
+        const float restX=X+(J.StopYaw()-J.Yaw)*scale;
+        const float restY=aimY-(J.StopPitch()-J.Pitch)*scale;
+        if(FMath::Square(restX-X)+FMath::Square(restY-aimY)>118.f){
+            line(X,aimY,restX,restY,A(Gold,.64f),1.18f);
+            diamond(restX,restY,5.61f,Gold,1.58f);
+        }
+        if(J.Inside()&&!J.Settled())mid(PP_WORD("反推制动中","Braking to settle"),X,aimY+92,18,Gold,343,Strong,true);
+        else if(J.Settled())mid(Q.Handheld?PP_WORD("已对准，长按「点火」","Aligned. Hold Burn."):PP_WORD("已对准，按住空格或点火键","Aligned. Hold Space or Burn."),X,aimY+92,18,Green,410,Strong,true);
         else mid(PP_FORMAT("偏差  %.1f°","Error  %.1f°",J.Error()),gx,gy+43,16,hue,217,Strong,true);
-        float x=50,y=D-296;
-        panel(x,y,267,167,hue,.711f);
-        label(burn?TEXT("NAV  /  INERTIAL"):TEXT("GEO  /  TRIM"),x+18,y+18,14,hue,231,Mono);
-        label(PP_WORD("偏航角","Yaw"),x+18,y+51,16,White);end(Flow(J.Yaw)+TEXT("°"),x+248,y+51,16,hue,109,Mono);
-        label(PP_WORD("俯仰角","Pitch"),x+18,y+81,16,White);end(Flow(J.Pitch)+TEXT("°"),x+248,y+81,16,hue,109,Mono);
-        bar(x+18,y+126,232,6,J.Throttle,hue,true);
-        label(PP_WORD("推力","Thrust"),x+18,y+138,14,Mute);end(Int(int(J.Throttle*100))+TEXT("%"),x+247,y+138,13,White,112,Mono);
+        const float x=48,y=D-447;
+        const float yawImpulse=J.Rigid.Valve[0]-J.Rigid.Valve[1];
+        const float pitchImpulse=.5f*(J.Rigid.Valve[4]+J.Rigid.Valve[5]-J.Rigid.Valve[2]-J.Rigid.Valve[3]);
+        const bool acceleration=FMath::Max(FMath::Abs(yawImpulse),FMath::Abs(pitchImpulse))>.036f;
+        const bool braking=yawImpulse*J.YawSpeed+pitchImpulse*J.PitchSpeed<-.048f;
+        const bool coasting=FMath::Abs(J.YawSpeed)+FMath::Abs(J.PitchSpeed)>.12f;
+        const C plume=braking?Gold:Jade;
+        panel(x,y,289,307,plume,.769f);
+        label(TEXT("RCS   /   12"),x+17,y+13,14,plume,119,Mono);
+        end(braking?PP_WORD("反推制动","BRAKING"):acceleration?PP_WORD("姿态调节","FIRING"):coasting?
+            PP_WORD("惯性转动","COAST"):PP_WORD("姿态保持","HOLD"),x+271,y+10,16,Ivory,137,Strong);
+        line(x+16,y+42,x+271,y+42,A(Ivory,.27f));
+        // Two small projections, both bow-up. Each wedge is the actual
+        // exhaust direction. Each azimuth socket has its own valve.
+        for(int view=0;view<2;++view){
+            const float cx=x+76+view*136,cy=y+112;
+            const float top=cy-49,tail=cy+46;
+            for(int side:{-1,1}){
+                const C c=A(Ivory,.73f);
+                line(cx,top,cx+side*10,top+7,c);
+                line(cx+side*10,top+7,cx+side*10,tail-13,c);
+                line(cx+side*10,tail-13,cx+side*15,tail,c);
+                line(cx+side*15,tail,cx,tail,c);
+                line(cx+side*10,cy+15,cx+side*23,cy+26,A(Gold,.69f));
+                line(cx+side*23,cy+26,cx+side*10,cy+20,A(Gold,.69f));
+            }
+            const float rate=view?J.PitchSpeed:J.YawSpeed;
+            diamond(cx,cy,3.2f,plume);
+            for(int pitchSide=0;pitchSide<2;++pitchSide){
+                const int base=pitchSide?6:0;
+                const float v=cy+(pitchSide?31.f:-36.f);
+                for(int side:{-1,1}){
+                    const int first=base+(view?(side==1?2:4):(side==1?1:0));
+                    const float duty=view?(J.Rigid.Valve[first]+J.Rigid.Valve[first+1])*.5f:J.Rigid.Valve[first];
+                    const C dye=duty>.02f?plume:A(White,.52f);
+                    line(cx+side*10,v,cx+side*15,v,dye,2.98f);
+                    if(duty>.01f){
+                        const float ex=cx+side*(16+32*FMath::Sqrt(duty));
+                        for(int sign:{-1,1})line(cx+side*16,v+4*sign,ex,v,A(dye,.93f),1.28f);
+                        line(cx+side*16,v,ex,v,A(dye,.52f),2.7f);
+                    }
+                }
+            }
+            mid(view?PP_WORD("俯仰","Pitch"):PP_WORD("偏航","Yaw"),cx,y+167,15,Mute,105,Book);
+            mid(FString::Printf(TEXT("%+.1f°/s"),rate),cx,y+191,17,Ivory,120,Strong);
+            mid(Flow(view?J.Pitch:J.Yaw)+TEXT("°"),cx,y+217,14,plume,115,Book);
+        }
+        bar(x+17,y+250,254,5,J.Throttle,hue,true);
+        label(PP_WORD("主机推力","Main thrust"),x+18,y+267,15,Mute,154);
+        end(Int(int(J.Throttle*100))+TEXT("%"),x+269,y+264,17,hue,90,Strong);
+        button(x,y-59,189,43,Q.PilotPlan?PP_WORD("V    舰艉视角","V    Chase view"):
+            PP_WORD("V    俯视舰体","V    Plan view"),U::PilotCamera,0,Gold);
         float xx=W-302;
         button(xx-143,D-197,131,50,PP_WORD("点火","Burn"),U::ManualBurn,0,J.Inside()?Green:hue,J.Inside());
         button(xx+73,D-256,65,50,Q.Handheld?TEXT("↑"):TEXT("W"),U::NavPad,0,hue,false,0,false,1);
@@ -62,8 +116,8 @@ void Frame::orbit(){
         button(xx+73,D-197,65,50,Q.Handheld?TEXT("↓"):TEXT("S"),U::NavPad,0,hue,false,0,false,-1);
         button(xx+146,D-197,65,50,Q.Handheld?TEXT("→"):TEXT("D"),U::NavPad,1,hue);
         button(W-339,D-106,278,54,Q.TapAssist?PP_WORD("接管中","Automatic trim"):PP_WORD("按住辅助对准","Hold for assist"),U::Engage,0,hue,true,0,true);
-        mid(Q.Handheld?PP_WORD("拖动让亮圈对准准星，再长按「点火」。","Drag to centre the ring, then hold Burn."):PP_WORD("用 WASD 或拖动对准亮圈，按住空格或点火键。","WASD or drag to centre the ring. Hold Space or Burn."),X,D-107,19,Ivory,813,Strong,true);
-        mid(Q.Handheld?PP_WORD("也可以长按右下方的辅助键，自动对准并点火。","Or hold the assist button to align and burn."):PP_WORD("按住 F 可辅助对准并点火","Hold F to trim and burn automatically"),X,D-62,15,Jade,702,Book,true);
+        mid(Q.Handheld?PP_WORD("拖动让亮圈对准准星，再长按「点火」。","Drag to centre the ring, then hold Burn."):PP_WORD("WASD 或拖动转向，金色菱形预示松手后的朝向。","Steer with WASD or drag. Gold marks where you will stop."),X,D-107,19,Ivory,813,Strong,true);
+        mid(Q.Handheld?PP_WORD("也可以长按右下方的辅助键，自动对准并点火。","Or hold the assist button to align and burn."):PP_WORD("对准后按住空格点火   /   按住 F 辅助驾驶","Hold Space to burn when aligned, or hold F for assist"),X,D-62,15,Jade,702,Book,true);
         if(J.Attempt){
             panel(X-324,Y-139,648,278,Amber,.97f);
             mid(PP_WORD("惯性平台未锁定","No inertial lock"),X,Y-94,27,Ivory,551,Title);
@@ -79,7 +133,7 @@ void Frame::orbit(){
     panel(x,y,w,559,tone,.843f);
     x+=28;w-=56;
     label(check?TEXT("01   /   COMMISSIONING"):route?TEXT("02   /   DESTINATION"):safe?TEXT("04   /   LAST CELL"):TEXT("03   /   LOW POWER"),x,y+28,14,tone,w,Mono);
-    label(check?PP_WORD("离坞前检查","Flight readiness"):route?PP_WORD("选择曙光落点","Landing site on Eos"):
+    label(check?PP_WORD("离坞前检查","Flight readiness"):route?PP_WORD("曙光航线","Course to Eos"):
         safe?PP_WORD("只够一次重启","One restart left"):PP_WORD("基础航控交接","Hand over to guidance"),x,y+58,31,Ivory,w,Title);
     line(x,y+114,x+w,y+114,Border);
     if(check){
@@ -103,18 +157,11 @@ void Frame::orbit(){
         end(TEXT("A S T E R I A    /    0 7"),W-69,D-119,24,Ivory,471,Title,true);
         end(TEXT("GEO      35 786 KM      /      503 M"),W-69,D-61,16,Mute,471,Mono,true);
     }else if(route){
-        wrap(PP_WORD("赤道狭带适合定居。北侧山脊更冷，轨道残骸的可回收量也更高。","The equatorial strip is habitable. The colder northern ridge offers more salvage."),x,y+139,w,18,White);
-        for(int i=0;i<2;i++){
-            float off=y+237+i*93;
-            bool hot=hit(x,off,w,81,U::PickShore,i);
-            C tint=i?Jade:Amber;
-            rect(x,off,w,81,A(tint,J.Shore==i?.21f:hot?.129f:.041f));
-            if(J.Shore==i)rect(x,off,3,81,tint);
-            label(i?PP_WORD("赤道冰缘","Equatorial margin"):PP_WORD("北部断崖","Northern ledge"),x+18,off+12,19,tint,w-146,Strong);
-            label(i?PP_WORD("＋8 kWh   ＋4 L   环境 ＋2°C","+8 kWh   +4 L   air +2°C"):PP_WORD("＋5 合金   便于前期抢修","+5 alloy for early repairs"),x+18,off+47,15,White,w-46);
-            end(i?TEXT("00°18′ N"):TEXT("18°06′ N"),x+w-21,off+13,15,Mute,128,Mono);
-        }
-        button(x,y+466,w,59,PP_WORD("写入航向","Commit course"),U::Chart,0,Jade,true,.67f,true);
+        wrap(PP_WORD("目的地是埃吉尔的卫星曙光。赤道附近四季温和，河流终年不冻。","Our destination is Eos, a moon of Aegir. Its equatorial rivers stay ice-free throughout the year."),x,y+139,w,18,White);
+        info(x,y+241,w,55,PP_WORD("任务目标","Mission"),PP_WORD("赤道温带","Temperate belt"),Jade);
+        info(x,y+305,w,55,PP_WORD("预定轨道","Target orbit"),PP_WORD("赤道环绕","Equatorial"),Jade);
+        info(x,y+369,w,55,PP_WORD("入轨条件","Insertion"),PP_WORD("主引擎反推制动","Braking burn"),Ivory);
+        button(x,y+466,w,59,PP_WORD("上传预定航线","Upload flight plan"),U::Chart,0,Jade,true,.67f,true);
     }else if(safe){
         wrap(PP_WORD("推进舱已失压。最后一块电池能支持触地重启，前提是我现在停止运算。","The drive bay is vented. One cell can restart me at touchdown if I stop computing now."),x,y+138,w,18,White);
         for(int i=0;i<2;++i){
@@ -124,9 +171,9 @@ void Frame::orbit(){
         label(J.Interlocks==3?PP_WORD("触地后自动执行。最后的指令留给我自己。","The last instruction is for myself."):PP_WORD("先闭合两条联锁。","Close both interlocks."),x,y+408,16,Mute,w);
         button(x,y+466,w,59,PP_WORD("按住关停主计算机","Hold to shut down"),J.Interlocks==3?U::Shutdown:0,0,Amber,true,1.29f,true);
     }else{
-        wrap(PP_WORD("最后一只休眠舱已锁。基础系统会循着我留下的航向值守，直到曙光进入传感器。","The last berth has locked. Basic systems will keep my course until Eos enters sensor range."),x,y+138,w,18,White);
-        info(x,y+247,w,57,PP_WORD("惯性航控","Guidance"),PP_WORD("已接管","Ready"),Jade,1.f);
-        info(x,y+312,w,57,PP_WORD("唤醒条件","Wake trigger"),PP_WORD("护盾连续受击","Repeated hits"),Amber);
+        wrap(PP_WORD("休眠舱已锁。值守程序能自行偏转碎石。如果护盾来不及回充，避让又超出权限，就叫醒我。","Berths sealed. Guidance can deflect debris. Wake me if the shield cannot recharge in time and a safe turn exceeds its authority."),x,y+138,w,18,White);
+        info(x,y+247,w,57,PP_WORD("自主偏航上限","Auto turn limit"),PP_WORD("左右各 0.6°","±0.6°"),Jade,1.f);
+        info(x,y+312,w,57,PP_WORD("唤醒条件","Wake trigger"),PP_WORD("双重风险持续 0.7 秒","Both risks for 0.7 s"),Amber);
         info(x,y+377,w,57,PP_WORD("主机功耗","Core load"),TEXT("0.8%"),Jade,.008f);
         button(x,y+466,w,59,PP_WORD("按住进入节能休眠","Hold to hibernate"),U::Standby,0,Jade,true,1.07f,true);
     }
@@ -136,7 +183,13 @@ void Frame::descent(){
     corner();
     float x=93,y=Y-233;
     label(TEXT("WATCHDOG   /   GROUND CONTACT"),x,y,16,Jade,586,Mono,0,true);
-    label(PP_WORD("我还在。","Still here."),x-4,y+42,56,Ivory,624,Title,0,true);
+    label(PP_WORD("触地自检","Impact diagnostics"),x-4,y+38,46,Ivory,787,Title,0,true);
+    const auto point=J.Impact();
+    const int lon=FMath::Abs(point.east);
+    const FString position=FString::Printf(TEXT("%02d°%02d′ N   %03d°%02d′ %s"),point.north/60,point.north%60,lon/60,lon%60,point.east<0?TEXT("W"):TEXT("E"));
+    label(point.Shelf()?PP_WORD("北境冰架","Northern shelf"):PP_WORD("高纬冰脊","Polar ridge"),x,y+116,17,Jade,174,Strong,0,true);
+    end(position,x+486,y+116,16,Ivory,301,Mono,true);
+    label(PP_WORD("制动失败，偏离赤道航线。","Braking failed. Equatorial orbit missed."),x,y+393,16,Amber,544,Book,0,true);
     const TCHAR* key[]={PP_WORD("主计算机","Primary computer"),PP_WORD("星舰推进","Engines"),PP_WORD("独立服务器","Server vault"),PP_WORD("生命信号","Biosignatures")};
     const TCHAR* value[]={PP_WORD("降级运行","Degraded"),PP_WORD("失去响应","Offline"),PP_WORD("未连接","Disconnected"),PP_WORD("仅 3 名幸存者","3 survivors")};
     for(int i=0;i<4;++i){
@@ -153,47 +206,8 @@ void Frame::descent(){
 
 
 void Frame::space(){
-    const bool alarm=J.PhaseId==P::AwakeCore;
     if(Q.Page==U::Router)return;
     corner(true);
-    if(alarm){
-        float x=55,y=Y-277;
-        panel(x,y,411,588,Amber,.88f);
-        label(TEXT("INTERRUPT    /    K12"),x+25,y+24,14,Amber,362,Mono);
-        label(PP_WORD("碎石环入侵","Ring crossing"),x+25,y+56,29,Ivory,375,Title);
-        int sector=P::RadarOrder[FMath::Clamp(J.Disarmed,0,3)];
-        float cx=x+208,cy=y+274,r=137;
-        for(int k=0;k<4;++k)circle(cx,cy,39+33*k,A(Jade,.22f),1,52);
-        const float scan=FMath::Fmod(Time*57.f,360.f);
-        arc(cx,cy,r,scan,scan+43,A(Amber,.617f),2.31f,28);
-        for(int i=0;i<3;++i){
-            float a=FMath::DegreesToRadians(i*120.f-60.f);
-            line(cx,cy,cx+r*FMath::Sin(a),cy-r*FMath::Cos(a),A(White,.397f));
-            arc(cx,cy,145,120*i-58,120*i+58,i==sector?Amber:A(Jade,.589f),i==sector?2.87f:1.31f,32);
-            float f=FMath::DegreesToRadians(i*120.f);
-            mid(Digits(i+1),cx+116*FMath::Sin(f),cy-116*FMath::Cos(f)-10,15,i==sector?Amber:White,40,Mono);
-            if(i==sector){
-                float d=90.f-38*FMath::Frac(Time*.541f);
-                float dx=cx+FMath::Sin(f)*d,dy=cy-FMath::Cos(f)*d;
-                for(int j=0;j<4;++j){
-                    float px=dx+13*FMath::Cos(j*7.4f),py=dy+11*FMath::Sin(j*7.4f);
-                    diamond(px,py,3.f+j*.63f,Red,1.76f);
-                }
-                circle(dx,dy,18.f+7.f*FMath::Sin(6.f*Time),Amber,1.4f,24);
-            }
-        }
-        icon(11,cx,cy,13,White);
-        mid(PP_FORMAT("将线圈切至亮起的扇区     %d / 4","Energise the pulsing sector     %d / 4",J.Disarmed),cx,y+448,16,White,366,Strong);
-        for(int i=0;i<3;++i){
-            auto text=PP_FORMAT("%d  区","Sector %d",i+1);
-            button(x+24+124*i,y+502,114,56,text,U::FocusSector,i,i==sector?Amber:Jade,i==sector);
-        }
-        panel(W-348,D-177,292,126,Jade,.81f);
-        label(PP_WORD("主控唤醒","Core awake"),W-327,D-159,22,White,228,Strong);
-        label(PP_WORD("六个子系统正常","Six live links"),W-327,D-121,16,Jade,229);
-        bar(W-326,D-87,245,5,(4-J.Disarmed)*.25f,Amber,true);
-        return;
-    }
     fade(0,D-224,W,224,A(Black,.86f),false,true);
     panel(41,108,305,132,Lilac);
     label(PP_WORD("棱镜空间","Prism space"),61,121,27,Ivory,276,Title);

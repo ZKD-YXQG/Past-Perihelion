@@ -24,18 +24,40 @@ class EditionTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.files = {k: self.root / v for k, v in e.FILES.items()}
+        # Retain coverage for the older split UHD delivery too.
+        self.split = dict(e.FILES, upgrade="Upgrade-"+e.VERSION+".zip")
+        self.extra = self.root/self.split["upgrade"]
         self.full = self.root / f"PastPerihelion-{e.VERSION}-Win64.zip"
-        self.base = {"PastPerihelion.exe": b"app", "NOTICE.txt": b"credits"}
+        self.base = {"PastPerihelion.exe": b"app", "NOTICE.txt": b"credits",
+                     "Start-HD.cmd": b"launcher","SHIPYARD.txt": b"guide",
+                     e.MOVIES+"Vigil.mp4": b"Vigil.mp4"}
         self.upgrade = {}
         for reel in e.DATA["reels_seconds"]:
-            self.base[e.MOVIES + reel + "_HD.mp4"] = reel.encode()
+            self.base[e.MOVIES + reel + "_HD.mp4"] = (reel+"_HD.mp4").encode()
             self.upgrade[e.MOVIES + reel + "_4K.mp4"] = b"4K" + reel.encode()
         zipped(self.files["windows"], self.base.items())
-        zipped(self.files["upgrade"], self.upgrade.items())
+        zipped(self.extra, self.upgrade.items())
         zipped(self.full, (self.base | self.upgrade).items())
+        if "shipyard" in self.files:
+            kit={k:b"file" for k in ("Asteria-Assembly.blend","Decks.json","Services.json","Propulsion.json","NOTICE.txt","Shipyard.md")}
+            zipped(self.files["shipyard"],kit.items())
+            self.files["viewer"].write_text(e.FILES["hd"],"utf8")
         for f in self.files.values():
             if not f.exists():
                 f.write_bytes(b"example")
+        # Use tiny film fixtures, preserving real digest checks for the package and manifest.
+        real=e.digest
+        def read_digest(path):
+            if path.parent==e.GAME/"Content"/"Movies":
+                return __import__("hashlib").sha256(path.name.encode()).hexdigest()
+            return real(path)
+        self.enterContext(patch.object(e,"digest",read_digest))
+
+    def test_current_hd_assets(self):
+        if "upgrade" in e.FILES:self.skipTest("A split master is active")
+        for item in (e.MOVIES+"Yard_HD.mp4",e.MOVIES+"Yard_4K.mp4",e.MOVIES+"Vigil.mp4"):
+            zipped(self.files["windows"],{**self.base,item:b"old"}.items())
+            with self.assertRaises(ValueError):e.verify_pair(self.root)
 
     def test_same_tree_and_seal(self):
         with redirect_stdout(io.StringIO()):
@@ -44,7 +66,7 @@ class EditionTests(unittest.TestCase):
             sums = self.root / e.DATA["checksum"]
             initial = sums.read_bytes()
             self.assertNotIn(self.full.name.encode(), initial)
-            self.assertEqual(len(initial.splitlines()), len(self.files))
+            self.assertEqual(len(initial.splitlines()), len(e.FILES))
             self.files["en"].write_bytes(b"edited")
             for seal in (True, False):
                 with self.assertRaises(ValueError):
@@ -53,14 +75,14 @@ class EditionTests(unittest.TestCase):
 
     def test_wrong_reel_bytes(self):
         self.upgrade[next(iter(self.upgrade))] = b"wrong print"
-        zipped(self.files["upgrade"], self.upgrade.items())
-        with self.assertRaises(ValueError):
+        zipped(self.extra, self.upgrade.items())
+        with patch.object(e,"FILES",self.split), self.assertRaises(ValueError):
             e.verify_pair(self.root)
 
     def test_patch_cannot_overwrite_launcher(self):
         self.upgrade["PastPerihelion.exe"] = b"unexpected replacement"
-        zipped(self.files["upgrade"], self.upgrade.items())
-        with self.assertRaises(ValueError):
+        zipped(self.extra, self.upgrade.items())
+        with patch.object(e,"FILES",self.split), self.assertRaises(ValueError):
             e.verify_pair(self.root)
 
     def test_unsafe_members(self):

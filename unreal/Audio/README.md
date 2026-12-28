@@ -1,24 +1,28 @@
-# 棱镜 · 0.0.7 Prism
+# 开普勒船坞 · 0.0.8 Kepler Yard
 
-[录音清单 / Recordings](PrismStage/recordings.json) · [游戏音效 / Effects](StageFoley.py) · [配乐剪辑 / Music edit](StageScore.py) · [影片混音 / Dub](StageFlight.py) · [测试 / Tests](../Tests/PrismSound.py)
+[录音清单 / Recordings](PrismStage/recordings.json) · [游戏音效 / Effects](StageFoley.py) · [配乐剪辑 / Music edit](StageScore.py) · [影片混音 / Dub](KeplerMix.md) · [测试 / Tests](../Tests/PrismSound.py)
 
 ## 简体中文
+
+本版保留上版的原始录音和独立组曲，展开为 240 秒的[交互影片混音](KeplerMix.md)。清洁车的轮毂电机、气压确认、插销与门轨分别对齐机位时间。值守程序接管时的电气声跟随双重风险的时间戳。最后一卷在 24.32 秒触地。
 
 新版使用 OpenAI Sound 生成的 6 段器乐和 7 组音效。共 16 分 42 秒，48 kHz、16 位、双声道。所有无损音频保存在 [PrismStage](PrismStage/)。文件校验值和解码后 PCM 的校验值分别记录，便于检查剪辑输入。项目文件中只放音频，不含账号数据、签名链接或续作状态。
 
 游戏里的 89 个音频资产全部更新。11 段配乐中有 7 个主控循环与 4 个头盔记录片段。其余 78 个用于交互、脚步、环境和设备。音效随动作触发。悬停保持安静，按键、转动开关、接通电源有不同反馈。三台检修机、无人机、风机、断路站、地热井、船壳和应急回路共有九个定位声源，受距离与遮挡影响。积雪脚步有六段独立录音。寒潮来临时，日常配乐先降到风声以下，再逐渐带入紧张的乐段。
 
-六卷影片分别混音，按照玩家进度播放。第一卷的继电器跟随控制台亮起。驾驶舱的震动来自舰体传导。撞击推进核心时，音乐留出空隙，让破裂、泄压和发动机停转听得清楚。对白使用中英文文字。开场音量归总音量控制，配乐滑块调节实机音乐。头盔记录根据玩家跨出舱门的时刻启动新版《蓝色晨昏线》。退回舱内停满 12 秒后才能再次触发。
+六卷影片分别混音，按照玩家进度播放。第一卷从船坞传声过渡到控制台自检和六条棱镜数据通道，第一次看见地球时才展开乐句。驾驶舱的震动来自舰体传导。撞击推进核心时，音乐留出空隙，让破裂、泄压和发动机停转听得清楚。对白使用中英文文字。开场音量归总音量控制，配乐滑块调节实机音乐。头盔记录根据玩家跨出舱门的时刻启动新版《蓝色晨昏线》。退回舱内停满 12 秒后才能再次触发。
 
 独立的五分钟《棱镜》组曲由四段完整演奏剪辑而成。游戏保留撞击时的停顿，纯音乐版缩短了其中一处。下方旧版《纬度》与《蓝色晨昏线》制作资料和 [Kenney 素材库](PrismSources/sources.json) 仅供查阅早期方案。当前游戏和影片只使用本页上方列出的新版音频。
 
 ## English
 
+This edition retains the original recordings and standalone suite. The expanded 240-second [interactive film mix](KeplerMix.md) times wheel motors, pressure confirmation, latches and the door track to K-04. The handover sound follows the combined hazard trigger. Ground contact occurs at 24.32 seconds in the last reel.
+
 The current version uses six instrumental recordings and seven effects sessions generated with OpenAI Sound. [PrismStage](PrismStage/) contains 16 minutes 42 seconds of lossless 48 kHz, 16-bit stereo audio. The manifest includes separate hashes for each file and the decoded PCM. It contains no account details, signed download links or continuation state.
 
 All 89 game audio assets have been replaced. The eleven music cues comprise seven primary AI loops and four helmet archive cues. The other 78 cover controls, movement, ambience and machinery. Hover is silent. Key presses, switch rotation and power restoration have different tactile cues. Nine mono emitters track three rigs, the drone, wind rotor, switchyard, borehole, hull and reserve circuit. Distance and obstruction shape their sound. Snow footsteps draw from six independent transients. As a cold front approaches, the calm performance recedes into wind before the storm performance takes over.
 
-Each of the six reels has its own mix and waits for the player's progress. A relay closes as the first display lights up. Bridge shocks are heard through the structure. The score makes room for a breach, escaping pressure and engine rundown. Dialogue stays on screen in Chinese or English. Master volume controls the film mix. The music slider affects playable sections. In the helmet archive the new Blue Terminator performance starts when the player crosses the hatch. It can trigger again after twelve seconds back inside.
+Each of the six reels has its own mix and waits for the player's progress. The first reel moves from shipyard conduction through console relays and the six Prism data returns. The first score phrase starts as the primary sees Earth. Bridge shocks are heard through the structure. The score makes room for a breach, escaping pressure and engine rundown. Dialogue stays on screen in Chinese or English. Master volume controls the film mix. The music slider affects playable sections. In the helmet archive the new Blue Terminator performance starts when the player crosses the hatch. It can trigger again after twelve seconds back inside.
 
 The standalone five-minute Prism Suite edits together four performances. The film retains the break for the drive impact. The listening edition shortens that rest. The earlier Latitude and Blue Terminator sessions below and the [Kenney library](PrismSources/sources.json) document earlier work. Current gameplay and film audio come entirely from the new recordings above.
 
@@ -30,18 +34,20 @@ Run from `unreal` with FFmpeg, NumPy, SciPy, PyAV and pyloudnorm. Packaged build
 
 ```powershell
 $mix = 'D:/Prism/SoundDesk/Mix'
+$film = 'D:/Prism/SoundDesk/RevisionB'
 $ue = 'D:/Unreal/UE_5.8'
 python Audio/PrismStage.py $mix
+python Audio/KeplerMix.py $film
 python Audio/ArchiveSound.py $mix --install
 ./Audio/ImportStage.ps1 -Mix $mix -Engine $ue
-python Tests/PrismSound.py $mix
+python Tests/PrismSound.py $mix --film $film
 ./Tests/PrismPlay.ps1 -Engine $ue -Mode PrismStereo -Gallery Spatial
 python Audio/CheckPrismStereo.py
 ```
 
-[影片装配](../Art/Prologue/README.md)完成后运行 `python Tests/PrismSound.py $mix --installed`，核对影片内的声音。声场测试只记录游戏自己的混音，依次核对右、左、正前方 2.61 米和 13.18 米，文件保存在 `Saved/PrismStereoQA.wav`。
+[影片装配](../Art/Prologue/README.md)完成后运行 `python Tests/PrismSound.py $mix --film $film --installed`，核对影片内的声音。声场测试只记录游戏自己的混音，依次核对右、左、正前方 2.61 米和 13.18 米，文件保存在 `Saved/PrismStereoQA.wav`。
 
-After [assembling the film](../Art/Prologue/README.md), run `python Tests/PrismSound.py $mix --installed` to check the embedded tracks. The positioning test records only the game submix to `Saved/PrismStereoQA.wav` and checks right, left and two positions straight ahead at 2.61 m and 13.18 m.
+After [assembling the film](../Art/Prologue/README.md), run `python Tests/PrismSound.py $mix --film $film --installed` to check the embedded tracks. The positioning test records only the game submix to `Saved/PrismStereoQA.wav` and checks right, left and two positions straight ahead at 2.61 m and 13.18 m.
 
 ---
 

@@ -97,7 +97,6 @@ class Desk:
         self.fxout=path/'UE'
         self.ff=ffmpeg
         self.prints={}
-        self.fxout.mkdir(parents=True,exist_ok=True)
     @functools.lru_cache(maxsize=13)
     def source(self,stem):
         raw=SRC/(stem+'.flac')
@@ -124,6 +123,7 @@ class Desk:
             slope=np.max(abs(x[0]-x[-1]))
             if slope>max(.002,1.03*np.max(np.abs(np.diff(x,axis=0)))):raise ValueError('Loop boundary '+name)
         if name in self.prints:raise ValueError('Duplicate sound '+name)
+        self.fxout.mkdir(parents=True,exist_ok=True)
         fn=self.fxout/(name+'.wav')
         write(fn,x)
         self.prints[name]=dict(loop=bool(repeat),channels=x.shape[1],samples=len(x),peak=round(value(peak(x)),2),sha256=sha(fn))

@@ -20,6 +20,7 @@ DATA = json.loads(REGISTRY.read_text(encoding="utf-8-sig"))
 VERSION = DATA["current"]
 FILES = DATA["assets"]
 MOVIES = "PastPerihelion/Content/Movies/"
+MASTERS = "Saved/KeplerReels"
 LIMIT = 2 * 1024**3
 
 
@@ -49,9 +50,12 @@ def check():
     require(len(versions) == len(set(versions)) and versions[-1] == VERSION, "Edition history")
     require(all(r["tag"] == (None if r["stage"] == "local" else "v"+r["version"])
                 and r["stage"] in ("local", "published", "prerelease") for r in editions), "Tag history")
-    require(DATA["schema"] == 1 and editions[-1]["stage"] == "published", "Registry version")
-    require(set(FILES) == {"windows", "upgrade", "android", "harmony", "hd", "master",
-                           "zh", "en", "suite", "portable", "source"}, "Unexpected delivery set")
+    require(DATA["schema"] == 1 and editions[-1]["stage"] in ("published", "local", "prerelease"), "Registry version")
+    require(any(r["stage"] == "published" for r in editions), "Missing published baseline")
+    require(editions[-1]["stage"] != "local" or editions[-1]["tag"] is None, "Local builds have no public tag")
+    required={"windows","android","harmony","hd","zh","en","suite","portable","source"}
+    extras=set(FILES)-required
+    require(required.issubset(FILES) and extras in ({"shipyard","viewer"},{"upgrade","master"}), "Unexpected delivery set")
     public = [*FILES.values(), DATA["checksum"]]
     require(len({n.casefold() for n in public}) == len(public), "Duplicate asset name")
     require(FILES["harmony"].endswith("-unsigned.hap"), "Only unsigned HAPs are public")
@@ -75,11 +79,15 @@ def check():
     for path, checks in {
         ROOT / "harmony/ConfigureExport.cjs": [f"versionName: '{VERSION}'", f"versionCode: {code},",
                                                f"bundleName = '{DATA['bundle']}'"],
-        GAME / ("RELEASE-"+VERSION.replace(".", "")+".md"): [FILES["windows"], FILES["upgrade"]],
+        GAME / ("RELEASE-"+VERSION.replace(".", "")+".md"): [FILES["windows"], FILES.get("shipyard",FILES.get("upgrade"))],
         GAME / "NOTICE.txt": [VERSION],
         GAME / "Source/PastPerihelion/PrismMenu.cpp": [VERSION],
         GAME / "Bundle.ps1": [FILES["windows"]],
-        ROOT / "README.md": [FILES[k] for k in ("windows","upgrade","android","harmony","master","hd")]
+        GAME / "Package.ps1": [MASTERS],
+        GAME / "Art/Prologue/PrismPrint.py": [MASTERS],
+        GAME / "Art/Prologue/PrismCompact.py": [MASTERS],
+        GAME / "README.md": ["ReleaseBuild/"+VERSION],
+        ROOT / "README.md": list(FILES.values())
     }.items():
         text = path.read_text("utf-8-sig")
         for needle in checks:
@@ -94,8 +102,9 @@ def check():
 def film_pack(output):
     check()
     output.mkdir(parents=True, exist_ok=True)
+    require("upgrade" in FILES, "This release is HD only. Earlier film packs have different timings.")
     dest = output / FILES["upgrade"]
-    films = {MOVIES+s+"_4K.mp4": GAME / "Saved/PrismReels" / (s+"_4K.mp4")
+    films = {MOVIES+s+"_4K.mp4": GAME / MASTERS / (s+"_4K.mp4")
              for s in DATA["reels_seconds"]}
     require(all(p.is_file() and p.stat().st_size > 100000 for p in films.values()), "Missing 4K print")
     require(sum(p.stat().st_size for p in films.values())+8192 < LIMIT, "Split into smaller release assets")
@@ -139,8 +148,20 @@ def inventory(path):
 
 def verify_pair(output):
     base = inventory(output / FILES["windows"])
-    patch = inventory(output / FILES["upgrade"])
     require("PastPerihelion.exe" in base and "NOTICE.txt" in base, "Missing Windows launcher or notices")
+    if "upgrade" not in FILES:
+        leaves=["Vigil.mp4"]+[stem+"_HD.mp4" for stem in DATA["reels_seconds"]]
+        require({n for n in base if n.endswith(".mp4")}=={MOVIES+n for n in leaves},"Unexpected video set")
+        for leaf in leaves:
+            require(base.get(MOVIES+leaf)==digest(GAME/"Content"/"Movies"/leaf), f"Wrong game film {leaf}")
+        require(not any(n.endswith("_4K.mp4") for n in base), "Earlier film pack in this release")
+        require("Start-HD.cmd" in base and "SHIPYARD.txt" in base, "Missing isolated profile launcher")
+        kit=inventory(output/FILES["shipyard"])
+        require({"Asteria-Assembly.blend","Decks.json","Services.json","Propulsion.json","NOTICE.txt","Shipyard.md"}<=set(kit),"Incomplete yard archive")
+        require(FILES["hd"] in (output/FILES["viewer"]).read_text("utf8"), "Viewer must refer to the published film")
+        print("HD game, film, review index and yard assets verified")
+        return
+    patch = inventory(output / FILES["upgrade"])
     expected = {MOVIES+n+"_4K.mp4" for n in DATA["reels_seconds"]}
     require(set(patch) == expected and not base.keys() & patch.keys(), "Upgrade must only add 4K movies")
     require(all(MOVIES+n+"_HD.mp4" in base for n in DATA["reels_seconds"]), "Missing HD backup")

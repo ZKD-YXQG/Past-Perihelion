@@ -1,14 +1,15 @@
-param([switch]$HD)
+param([switch]$HD,[switch]$Study)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$dir='ReleaseBuild/0.0.7/Win64'
-$name=if($HD){'PastPerihelion-0.0.7-Win64-HD.zip'}else{'PastPerihelion-0.0.7-Win64.zip'}
+$dir=if($Study){'ReleaseBuild/0.0.8-Systems/Win64'}else{'ReleaseBuild/0.0.8/Win64'}
+$name=if($Study){'Asteria-Systems-Win64.zip'}elseif($HD){'PastPerihelion-0.0.8-Win64-HD.zip'}else{'PastPerihelion-0.0.8-Win64.zip'}
+if($Study -or $HD){
+    $HD=$true
+    if(!(Test-Path "$dir/PastPerihelion.exe")){throw 'First run Package.ps1 -Platform Win64 with the matching HD settings'}
+    Copy-Item -LiteralPath 'Art/Prologue/Start-HD.cmd','Art/Prologue/SHIPYARD.txt' -Destination $dir -Force
+}
 if(!(Test-Path "$dir/PastPerihelion.exe")){throw "Package Win64 first"}
-Copy-Item '试玩说明.txt','Controls.en.txt',ART.md,Orbit.md,NOTICE.txt,'RELEASE-007.md' $dir -Force
-Copy-Item -LiteralPath "STORY.md" -Destination $dir -Force
-New-Item -ItemType Directory -Force "$dir/LICENSES" | Out-Null
-Copy-Item ../LICENSES/* "$dir/LICENSES" -Force
-Copy-Item -LiteralPath 'Content/Typography/OFL.txt' -Destination "$dir/LICENSES/OFL.txt" -Force
+& "$PSScriptRoot/PortableNotes.ps1" -Destination $dir
 Get-ChildItem -LiteralPath 'Audio/PrismSources' -Recurse -Filter 'License.txt' -File|ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination "$dir/LICENSES/kenney-$($_.Directory.Name).txt" -Force
 }
@@ -28,6 +29,7 @@ $zip=[IO.Compression.ZipFile]::Open($temp,'Create')
 try{
     Get-ChildItem $base -Recurse -File|ForEach-Object {
         $rel=[IO.Path]::GetRelativePath($base,$_.FullName).Replace('\','/')
+        if(!$HD -and $rel -in 'Start-HD.cmd','SHIPYARD.txt'){return}
         if($_.Extension -eq '.mp4' -and $_.Name -notin $required){return}
         if($rel -match '(?i)(\.keystore|\.pfx|\.p12|\.p7b|\.key|\.cer|\.pem|\.jks|\.dmp|\.bak|\.sav|\.env|local\.properties)$'){
             throw "Unexpected file $rel"
@@ -41,6 +43,7 @@ try{
 $read=[IO.Compression.ZipFile]::OpenRead($temp)
 try{
     $list=$read.Entries.FullName
+    if($HD -and ('Start-HD.cmd' -notin $list -or 'SHIPYARD.txt' -notin $list)){throw 'Missing preview launcher'}
     foreach($movie in $required){
         if("PastPerihelion/Content/Movies/$movie" -notin $list){throw "Movie not archived $movie"}
     }

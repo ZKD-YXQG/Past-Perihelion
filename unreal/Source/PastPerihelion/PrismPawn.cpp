@@ -12,6 +12,7 @@
 #include "Engine/World.h"
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"
+#include "Misc/App.h"
 #endif
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
@@ -54,11 +55,13 @@ void APrismPawn::BeginPlay(){
         const FString path=FString::Printf(TEXT("/Game/Prism/T_P7_%s.T_P7_%s"),name,name);
         if(auto* asset=LoadObject<UTexture2D>(nullptr,*path))Art.Add(FName(name),asset);
     }
-    for(const TCHAR* name:{TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),TEXT("SurveyFar")}){
+    // Keep the field suit parent resident with the other shared materials.
+    // Otherwise the first crew member loads its package on the cut from Land.
+    for(const TCHAR* name:{TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")}){
         const FString path=FString::Printf(TEXT("/Game/Prism/M_%s.M_%s"),name,name);
         if(auto* shader=LoadObject<UMaterialInterface>(nullptr,*path))Materials.Add(FName(name),shader);
     }
-    for(const TCHAR* name:{TEXT("daymap"),TEXT("nightmap"),TEXT("clouds"),TEXT("Stars")}){
+    for(const TCHAR* name:{TEXT("daymap"),TEXT("nightmap"),TEXT("clouds"),TEXT("Stars"),TEXT("Shear"),TEXT("Rifts")}){
         const FString path=FString::Printf(TEXT("/Game/Prism/T_P7_%s.T_P7_%s"),name,name);
         if(auto* texture=LoadObject<UTexture2D>(nullptr,*path)){
             texture->SetForceMipLevelsToBeResident(3600.f);
@@ -66,6 +69,14 @@ void APrismPawn::BeginPlay(){
         }
     }
 #if WITH_EDITOR
+    // Complete the uncommon surface and cabin permutations before the first
+    // dynamic instance. A cold editor can otherwise show the default shader.
+    if(FApp::CanEverRender())for(const TCHAR* plate:{TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("LandingIce"),TEXT("Expedition")}){
+        if(auto* ready=Materials.Find(plate);ready&&*ready){
+            (*ready)->EnsureIsComplete();
+            UE_LOG(LogTemp,Display,TEXT("KEPLER_LAMINATE complete=%d %s"),int32((*ready)->IsComplete()),plate);
+        }
+    }
     FAssetCompilingManager::Get().FinishAllCompilation();
 #endif
     if(Ship->KeyLight){SavedSunDirection=Ship->KeyLight->GetForwardVector();BaseKey=Ship->KeyLight->Intensity;}
@@ -75,15 +86,17 @@ void APrismPawn::BeginPlay(){
     QA=FParse::Param(FCommandLine::Get(),TEXT("PrismCheck"));
     FastQA=FParse::Param(FCommandLine::Get(),TEXT("PrismRoute"));
     Capture=FParse::Param(FCommandLine::Get(),TEXT("PrismPhoto"))||FParse::Param(FCommandLine::Get(),TEXT("PrismMedia"));
+    if(Capture && FParse::Param(FCommandLine::Get(),TEXT("PrismLarge")))InkSize=2;
     TouchTest=Capture&&FParse::Param(FCommandLine::Get(),TEXT("PrismTouch"));
     if(Capture)TickCount=-41;
 #endif
-    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.0.7 textures=%d"),Art.Num());
+    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.0.8 textures=%d"),Art.Num());
 }
 void APrismPawn::EndPlay(const EEndPlayReason::Type Reason){
     CloseReel();CinemaMode(false);
     for(UAudioComponent* SoundLayer:Music)if(IsValid(SoundLayer))SoundLayer->Stop();
     for(UAudioComponent* loop:Ambience)if(IsValid(loop))loop->Stop();
+    for(UAudioComponent* voice:NozzlePickups)if(IsValid(voice))voice->Stop();
     for(AActor* Object:StageObjects)if(IsValid(Object))Object->Destroy();
     Super::EndPlay(Reason);
 }
@@ -97,6 +110,7 @@ bool APrismPawn::Feedback(PP7::Result value){
 }
 void APrismPawn::StartRun(bool direct){
     CloseReel();J=PP7::Journey{};
+    J.BeginVoyage(FGuid::NewGuid().A);
     PageStack.Reset();Page=0;Previous=0;Choice=0;Unit=0;Pace=0;LastPace=1;Follow=-1;MapZoom=CamZoom=1;
     Selected=-1;CameraCenter=Center=FVector2D(0,-8200);MapAngle=CamAngle=0;StationFold=false;
     Body=FVector2D::ZeroVector;RunningLoop=false;SimRemainder=0;LastClock=-1;LastAlert=0;Tutorial=HelpOnStart;
@@ -104,9 +118,11 @@ void APrismPawn::StartRun(bool direct){
     Go(direct?PP7::SelfCheck:PP7::YardFilm);
 }
 void APrismPawn::Go(int32 phase,bool fromSave){
+    phase=PP7::ResumePhase(phase);
     CloseReel();
     if(Remote>=0)LeaveRig(false);
     FlightCamera=false;
+    PilotPlan=false;PilotElevation=0;
     CodaAge=0;
     if(FinaleRoot)FinaleRoot->SetActorHiddenInGame(true);
     Page=0;PageStack.Reset();Buttons.Reset();KeyButton={};Hover={};Down={};
@@ -118,16 +134,16 @@ void APrismPawn::Go(int32 phase,bool fromSave){
         Body=FVector2D(0,-216);AvatarYaw=92;ReachGate=false;PathPhase=0;
         MoveToGate=false;ViewYaw=-1.57f;Gate=FMath::Clamp(Gate,0,5);
     }
+    if(phase==PP7::Field&&!fromSave&&J.S.Clock==0)MoveTo(PP7::Berths,true);
+    const bool clip=InFilm();
+    const int32 stage=clip||phase==PP7::Atrium?0:
+        phase==PP7::Lattice?2:
+        phase==PP7::Field||phase==PP7::SelfCheck?3:1;
+    PrepareScene(stage);
     if(phase==PP7::Field){
-        if(!fromSave&&J.S.Clock==0)MoveTo(PP7::Berths,true);
         if(!J.S.Started)Open(PrismUI::Crew);
         if(J.S.Command)Open(PrismUI::Crisis);
     }
-    const bool clip=InFilm();
-    const int32 stage=clip||phase==PP7::Atrium?0:
-        phase==PP7::AwakeCore||phase==PP7::Lattice?2:
-        phase==PP7::Field||phase==PP7::SelfCheck?3:1;
-    PrepareScene(stage);
     if(clip){
         ResumeAt=fromSave?FMath::Clamp(J.Seconds,0.f,PP7::ClipDuration[PP7::ReelOf(phase)]-.3f):0.f;
         BeginReel();
@@ -136,14 +152,37 @@ void APrismPawn::Go(int32 phase,bool fromSave){
     if(!fromSave&&phase!=PP7::Atrium&&phase!=PP7::Lattice&&phase!=PP7::Field)Stamp();
     UE_LOG(LogTemp,Display,TEXT("PRISM_PHASE %d scene=%d resume=%d"),phase,stage,int32(fromSave));
 }
+void APrismPawn::SyncCrewCamera(){
+    if(Page==PrismUI::Works){
+        if(Scene!=6){
+            PreviousScene=Scene;
+            CinemaBehind=WorldOff;
+            CinemaMode(false);
+            PrepareScene(6);
+        }
+        return;
+    }
+    if(Scene==6){
+        PrepareScene(PreviousScene);
+        CinemaMode(CinemaBehind);
+    }
+    if(!Surface())return;
+    // Preserve the camera behind the pause and settings sheets, including
+    // nested back navigation. Closing the stack restores the map.
+    auto pageScene=[](int32 page){
+        return page==PrismUI::Crew?5:page==PrismUI::SwitchRoom?4:0;
+    };
+    int32 target=pageScene(Page);
+    for(int32 i=PageStack.Num()-1;!target&&i>=0;--i)target=pageScene(PageStack[i]);
+    PrepareScene(target?target:3);
+}
 void APrismPawn::Open(int32 p){
     if(p==Page)return;
-    if(Page==PrismUI::SwitchRoom&&p==PrismUI::Closed){PrepareScene(3);}
     if(p==PrismUI::SwitchRoom){
         if(J.PhaseId!=PP7::Field||!J.S.Started||J.S.Finish||J.S.Command||Remote>=0)return;
         int bank=0;
         for(int i=0;i<3;++i)if(J.S.Access(i)==PP7::Accepted){bank=i;break;}
-        SetCell(bank);PrepareScene(4);
+        SetCell(bank);
     }
     if(p==PrismUI::Closed){PageStack.Reset();Page=0;}
     else{
@@ -160,6 +199,7 @@ void APrismPawn::Open(int32 p){
             for(int i=0;i<PP7::Rook;++i)if(!J.S.A[i].Awake){Choice=i;break;}
         }
     }
+    SyncCrewCamera();
     if(Page==PrismUI::Machine)Slide=0;
     if(Page==PrismUI::Crisis)Choice=0;
     if(Page==PrismUI::Editorial)Slide=0;
@@ -179,10 +219,10 @@ void APrismPawn::Back(){
     }
     if(Page){
         if(Page==U::Crisis||(Page==U::Crew&&!J.S.Started)){Open(U::Pause);return;}
-        if(Page==U::SwitchRoom)PrepareScene(3);
         if(Page==U::Router){MoveToGate=false;ReachGate=false;PathPhase=0;}
         const bool wasPause=Page==U::Pause;
         Page=PageStack.Num()?PageStack.Pop():0;
+        SyncCrewCamera();
         if(wasPause&&InFilm())HoldReel(false);
         if(Page==U::Load||Page==U::Save)RefreshFiles();
         PageAge=0;Inhibit=.134f;HoldTime=0;WasHeld=true;Down={};KeyButton={};Buttons.Reset();

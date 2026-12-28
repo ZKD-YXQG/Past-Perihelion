@@ -2,7 +2,7 @@
 damaged=shot=='failure'
 s.view_settings.exposure=-.35
 load('Transfer')
-if shot=='post':
+if shot in ('post','bootstrap'):
     load('Terra')
     earth((1.,.227,.106),(-.352,-.791,.57),-.242,.198)
 else:
@@ -121,10 +121,11 @@ for j in range(8):
     D.box((1.17,.413-j*.116,1.148),(.049,.102,.039),black)
     Q.box((1.144,.413-j*.116,1.146),(.004,.061,.002),thin if j%3 else dim)
 for j in range(3):
-    relay=material('Switch '+str(j),(.025,.016,.014) if shot in ('post','interrupt') else (1.,.192,.02),.21,.3,.01)
-    if shot in ('post','interrupt'):
+    relay=material('Switch '+str(j),(.025,.016,.014) if shot in ('bootstrap','post','interrupt') else (1.,.192,.02),.21,.3,.01)
+    if shot in ('bootstrap','post','interrupt'):
         relay.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value=(1.,.181,.011,1.)
-        for tm,v7 in ([(0,0),(.18,2.8),(.49+.14*j,1.7),(.58+.14*j,0)] if shot=='post' else [(0,0),(.31+j*.12,0),(.45+j*.12,2.1),(7+j,1.88),(7.15+j,.04)]):
+        watch_time=(CONTACTS[0],FIRST_LOW,FIRST_LIMIT)[j]
+        for tm,v7 in ([(0,0)] if shot=='post' else [(0,0),(.18,2.8),(.49+.14*j,1.7),(.58+.14*j,0)] if shot=='bootstrap' else [(0,0),(watch_time,0),(watch_time+.076,2.1),(7+j,1.88),(7.15+j,.04)]):
             kv(emiss(relay),'default_value',v7,1+tm*fps)
     Q.box((1.177,-.201-.091*j,1.71),(.012,.069,.019),relay)
     if damaged:fade(emiss(relay),lambda v:3.5*smooth((v*sec-[1.27,3.71,6.27][j])/.22)+.01,'default_value',128)
@@ -132,8 +133,8 @@ for j in range(3):
 # act on the actual display before compositing. Local playback starts at frame 1.
 instrument=material('Nav glass',(.002,.009,.014),.29,.151,2.34,.23)
 nodes,link=graph(instrument)
-source_file=cache/f'altimeter{fps}'/shot/'0001.jpg'
-if not source_file.exists():raise FileNotFoundError('Run Art/Prologue/Telemetry.py first')
+source_file=cache/(f'kepler{fps}' if cabin8 else f'altimeter{fps}')/shot/'0001.jpg'
+if not source_file.exists():raise FileNotFoundError('Run Art/Prologue/Telemetry.py and Bootstrap.py first')
 movie=loadtex(source_file)
 movie.source='SEQUENCE'
 plate=nodes('TexImage',{0:nodes('TexCoord').outputs['UV']},image=movie,extension='EXTEND')
@@ -144,7 +145,7 @@ link(plate.outputs['Color'],instrument.node_tree.nodes.get('Principled BSDF').in
 glass=mesh('Forward avionics and telemeter',[(1.188,.529,1.612),(1.188,.529,1.188),(1.188,-.529,1.188),(1.188,-.529,1.612)],[(0,1,2,3)],[instrument])
 uv=glass.data.uv_layers.new(name='Display')
 for idx,pair in enumerate([(0,1),(0,0),(1,0),(1,1)]):uv.data[idx].uv=pair
-if shot not in ('post','interrupt'):load('Projection')
+if shot not in ('bootstrap','post','interrupt'):load('Projection')
 for j in range(3):light('Upper wash',(-2.89+3.6*j,0,3.771),(0,0,0),ice,72.,3.,'AREA',1.67)
 fault=light('Caution gang',(1.071,0,1.793),(-1.5,0,.81),heat,.013,1.51,'AREA',.391)
 if damaged:
@@ -152,7 +153,8 @@ if damaged:
     for t,g in [(0,4.6),(.63,4.5),(1.7,.7),(5.62,.67),(6.27,.19),(6.31,5.),(6.592,.1)]:
         kv(emiss(cold),'default_value',g,1+fps*t)
 G.put('Station',None,.019);D.put('Trim',None,.00094);Q.put('Indicators',None,.00033)
-if shot in ('post','interrupt'):pass
+if cabin8:load('HelmInsert')
+if shot in ('bootstrap','post','interrupt'):pass
 elif damaged:
     camera(lambda t:((-.199+.245*t,.363-.627*t,1.524-.136*t),(1.188,.108-.176*t,1.399),36.3-2.3*t,2.27-3.92*t),30,5.)
     s.view_settings.exposure=-.17

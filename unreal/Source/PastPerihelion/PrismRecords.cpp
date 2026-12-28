@@ -18,7 +18,8 @@ bool Temporary(){
     if(PrismVerify::Active())return true;
 #if WITH_EDITOR
     return FParse::Param(FCommandLine::Get(),TEXT("PrismCheck"))||FParse::Param(FCommandLine::Get(),TEXT("PrismPhoto"))||
-        FParse::Param(FCommandLine::Get(),TEXT("PrismMedia"))||FParse::Param(FCommandLine::Get(),TEXT("PrismRoute"));
+        FParse::Param(FCommandLine::Get(),TEXT("PrismBook"))||FParse::Param(FCommandLine::Get(),TEXT("PrismTransport"))||
+        FParse::Param(FCommandLine::Get(),TEXT("PrismServiceProof"))||FParse::Param(FCommandLine::Get(),TEXT("PrismMedia"))||FParse::Param(FCommandLine::Get(),TEXT("PrismRoute"));
 #else
     return false;
 #endif
@@ -27,17 +28,52 @@ FString Key(int32 n){
     return FString::Printf(TEXT("%s_%d"),Temporary()?TEXT("PrismVerificationOnly"):TEXT("PerihelionPrism007"),n);
 }
 bool Decode(const UPrismRecord* r,PP7::Journey& j){
-    if(!r||r->Schema!=701||r->Bytes.Num()<64||r->Bytes.Num()>16384||r->Stamp.Len()>40||
+    if(!r||(r->Schema!=701&&r->Schema!=702)||r->Bytes.Num()<64||r->Bytes.Num()>16384||r->Stamp.Len()>40||
         int32(FCrc::MemCrc32(r->Bytes.GetData(),r->Bytes.Num()))!=r->Checksum)return false;
     FMemoryReader stream(r->Bytes,true);
     auto f=[&](auto&... values){((stream<<values),...);};
-    j.Fields(f);
-    return !stream.IsError()&&stream.Tell()==stream.TotalSize()&&j.Valid()&&j.PhaseId!=PP7::Atrium&&r->Phase==j.PhaseId;
+    j.Fields(f,r->Schema==702);
+    if(stream.IsError()||stream.Tell()!=stream.TotalSize()||!j.Valid()||j.PhaseId==PP7::Atrium||r->Phase!=j.PhaseId)return false;
+    if(r->Schema==701&&j.PhaseId==PP7::YardFilm){
+        // 701 originally used two fixed site codes and a 12 s yard scene.
+        // The later HD study stored a coordinate and 40 s of assembly.
+        const float original=j.Shore<2?12.f:40.f;
+        const float now=PP7::ClipDuration[0]-22.f;
+        j.Seconds=j.Seconds<original?j.Seconds*now/original:
+            FMath::Min(j.Seconds-original+now,PP7::ClipDuration[0]);
+    }
+    if(r->Schema==701&&j.IsFlight()){
+        // The old camera bank was cosmetic. Do not import it as roll energy.
+        j.YawSpeed=j.PitchSpeed=j.Bank=j.Throttle=j.Distance=0;
+        j.Rigid={};
+    }
+    if(j.PhaseId==PP7::LegacyIntercept){
+        j.Change(PP7::FlareFilm);
+        j.SpareA=j.SpareB=0;
+    }
+    return true;
 }
 UPrismRecord* Fetch(int32 n){
     if(n<0||n>4||!UGameplayStatics::DoesSaveGameExist(Key(n),0))return nullptr;
     return Cast<UPrismRecord>(UGameplayStatics::LoadGameFromSlot(Key(n),0));
 }
+// Both the main voyage and the helmet archive consult the same preference.
+bool& Captions(){
+    static bool enabled=[](){
+        bool value=false; // A fresh profile or one without the new key starts clean.
+        if(GConfig&&!Temporary())GConfig->GetBool(Prefs,TEXT("FilmCaptions"),value,GGameUserSettingsIni);
+        return value;
+    }();
+    return enabled;
+}
+}
+bool PPText::MovieCaptions(){return PrismFiles::Captions();}
+void PPText::SetMovieCaptions(bool enabled){
+    if(PrismFiles::Captions()==enabled)return;
+    PrismFiles::Captions()=enabled;
+    if(!GConfig||PrismFiles::Temporary())return;
+    GConfig->SetBool(PrismFiles::Prefs,TEXT("FilmCaptions"),enabled,GGameUserSettingsIni);
+    GConfig->Flush(false,GGameUserSettingsIni);
 }
 void APrismPawn::RefreshFiles(){
     if(PrismVerify::Active())return;
@@ -58,6 +94,7 @@ bool APrismPawn::StoreSlot(int32 n,bool quiet){
     if(InFilm())snapshot.Seconds=FrameLive?MediaTime:ResumeAt;
     if(InPrism())snapshot.PhaseId=PP7::Field; // no pending prism action is paid twice
     auto* r=NewObject<UPrismRecord>();
+    r->Schema=702; // 701 stays the UObject default for unversioned prior slots.
     r->Phase=snapshot.PhaseId;r->Clock=snapshot.S.Clock;r->Count=snapshot.S.AwakeCount();
     r->Stamp=FDateTime::Now().ToString(TEXT("%Y-%m-%d  %H:%M"));
     FMemoryWriter stream(r->Bytes,true);
@@ -116,6 +153,8 @@ void APrismPawn::ReadSettings(){
         GConfig->GetBool(PrismFiles::Prefs,TEXT("Briefing"),HelpOnStart,GGameUserSettingsIni);
         GConfig->GetInt(PrismFiles::Prefs,TEXT("Film"),MoviePlan,GGameUserSettingsIni);
         MoviePlan=FMath::Clamp(MoviePlan,0,2);
+        GConfig->GetInt(PrismFiles::Prefs,TEXT("InterfaceTypeSize"),InkSize,GGameUserSettingsIni);
+        InkSize=FMath::Clamp(InkSize,0,2);
         GConfig->GetInt(PrismFiles::Prefs,TEXT("Limit"),FrameLimit,GGameUserSettingsIni);
         VolumeLevel=FMath::Clamp(VolumeLevel,0,10);MusicLevel=FMath::Clamp(MusicLevel,0,10);
         if(FrameLimit!=0&&FrameLimit!=30&&FrameLimit!=60&&FrameLimit!=120)FrameLimit=60;
@@ -127,12 +166,16 @@ void APrismPawn::ReadSettings(){
     }
     ApplyTabletScale();
 }
-void APrismPawn::SaveSettings(){
+void APrismPawn::SaveSettings(bool saveEngine){
     if(!GConfig||PrismFiles::Temporary())return;
+    if(saveEngine){
+        if(auto* settings=UGameUserSettings::GetGameUserSettings())settings->SaveSettings();
+    }
     if(Handheld)GConfig->SetInt(PrismFiles::Prefs,TEXT("TabletQuality"),Quality,GGameUserSettingsIni);
     GConfig->SetInt(PrismFiles::Prefs,TEXT("Volume"),VolumeLevel,GGameUserSettingsIni);
     GConfig->SetInt(PrismFiles::Prefs,TEXT("Music"),MusicLevel,GGameUserSettingsIni);
     GConfig->SetInt(PrismFiles::Prefs,TEXT("Film"),MoviePlan,GGameUserSettingsIni);
+    GConfig->SetInt(PrismFiles::Prefs,TEXT("InterfaceTypeSize"),InkSize,GGameUserSettingsIni);
     GConfig->SetInt(PrismFiles::Prefs,TEXT("Limit"),FrameLimit,GGameUserSettingsIni);
     GConfig->SetBool(PrismFiles::Prefs,TEXT("Interruptions"),bPauseOnNotice,GGameUserSettingsIni);
     GConfig->SetBool(PrismFiles::Prefs,TEXT("FlightAssist"),TapAssist,GGameUserSettingsIni);

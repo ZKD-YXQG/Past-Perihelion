@@ -9,6 +9,14 @@ ochre=material('Isolator paint',(.69,.242,.059),.39,.38)
 paper=material('Screen print',(.75,.82,.81),.19,.44,.07)
 stripe=material('Standby • lifeline',(.047,.34,.286),.42,.376,.12)
 entry_x=-5.83
+if cabin8:
+    slab=bone
+    paint=duck
+    rubber=seal
+    ochre=mango
+    paper=opal
+    stripe=spruce
+    entry_x=ENTRY_X
 def track(o,what,fn,s0,s1):
     steps=max(1,int((s1-s0)*fps))
     for j in range(steps+1):
@@ -31,7 +39,7 @@ def hatch(x,number,moving=False):
     for sign in [-1,1]:
         for dx in [-.226,.226]:
             wall.box((x+dx,sign*4.72,1.757),(.133,7.72,3.74),graphite)
-            wall.box((x+dx,0,3.095),(.133,1.724,1.14),graphite)
+            if sign>0:wall.box((x+dx,0,3.095),(.133,1.724,1.14),graphite)
         wall.box((x,sign*5.18,1.705),(.374,6.412,3.63),graphite)
         wall.box((x-.31,sign*1.395,1.494),(.061,.829,3.043),paint)
         wall.box((x-.363,sign*1.454,1.7),(.062,.622,2.41),slab)
@@ -93,12 +101,12 @@ def hatch(x,number,moving=False):
                     led.box((-.155,-.429,1.731-i*.039),(.002,.214,.011),mint)
                     bar=led.put('Pressure • step',leaf)
                     # The lit bars fill from bottom to top during pressure compensation.
-                    track(bar,'location',lambda f:(.026*(1-f),0,0),7.79-i*.238,7.84-i*.238)
+                    track(bar,'location',lambda f:(.026*(1-f),0,0),VERIFY-i*.191-.084,VERIFY-i*.191)
             label((-.153,-.429,1.831),'101.3  kPa',.05,mint,leaf)
             label((-.136,-.423,1.314),'LIFE   SUPPORT',.052,dim,leaf)
             label((-.135,-.427,1.22),'A U X    /    0 1',.035,paper,leaf)
         a.put('Pressure door • skin',leaf,.007,3);b.put('Service marks',leaf,.0014)
-        if moving:track(leaf,'location',lambda u:(x+.048*smooth(min(1,u*6)),sign*.88*u,0),8.57,10.72)
+        if moving:track(leaf,'location',lambda u:(x+.048*smooth(min(1,u*6)),sign*DOOR_HALF*u,0),START,CLEAR)
         # The clamps move separately and release before either door motor starts.
         for z in (.585,1.883):
             socket=Parts()
@@ -111,17 +119,18 @@ def hatch(x,number,moving=False):
             piston.box((-.057,sign*.677,z),(.016,.037,.061),bright)
             latch=piston.put('Lock • dog',None,.006)
             latch.location=(x-.37,0,0)
-            if moving:track(latch,'location',lambda u:(x-.37,sign*.194*u,0),8.05+(z<1)*.132,8.396+(z<1)*.132)
+            if moving:track(latch,'location',lambda u:(x-.37,sign*.194*u,0),UNLOCK+(z<1)*.132,UNLOCK+.346+(z<1)*.132)
     wall.box((x,0,.004),(.801,3.427,.012),chassis)
     for j in [-1,1]:detail.box((x+j*.142,0,.011),(.018,1.84,.006),black)
     frame.box((x-.342,0,2.94),(.122,2.224,.349),graphite)
     frame.box((x-.41,0,2.928),(.033,1.93,.264),black)
     label((x-.432,.018,2.922),'0 7     /     C R Y O G E N I C S' if number=='07' else '0 8     /     T R A N S I T',.086,dim)
     indicator=material(number+' • equalise',(1.,.245,.037),0,.37,2.61)
+    indicator.cycles.emission_sampling='NONE'
     if moving:
         sh=indicator.node_tree.nodes.get('Principled BSDF')
         for name in ('Emission Color','Base Color'):
-            for t,c in [(0,(1,.245,.037,1)),(7.82,(1,.245,.037,1)),(7.99,(.082,.994,.657,1))]:
+            for t,c in [(0,(1,.245,.037,1)),(VERIFY,(1,.245,.037,1)),(SAFE,(.082,.994,.657,1))]:
                 kv(sh.inputs[name],'default_value',c,1+t*fps)
     detail.box((x-.442,0,2.735),(.024,1.102,.024),indicator)
     for j in [-1,1]:
@@ -140,8 +149,8 @@ def concourse():
     # A single fire break separates an instrument corridor from the cold racks.
     G=Parts();D=Parts();C=Parts()
     half=1.706
-    matte=alloy('Anti-slip mineral composite',(.076,.094,.104),.26,.476,2.32,.00035,.46,.13)
-    tread=alloy('Ribbed graphite kick plate',(.092,.109,.116),.46,.38,2.17,.00037,.41,.14)
+    matte=alloy('Anti-slip mineral composite',(.146,.185,.18),.041,.648,2.32,.00021,.128,.032)
+    tread=alloy('Ribbed graphite kick plate',(.101,.125,.139),.087,.572,2.17,.00027,.28,.053)
     e=entry_x-.38
     for i in range(10):
         x=e-.901-1.802*i
@@ -241,14 +250,18 @@ def concourse():
                     for sign in [-1,1]:
                         a=x+.445+j*.083
                         C.rod((a,side*1.654,1.629),(a-.055,side*1.654,1.629+sign*.079),.014,ochre,thick=.014)
-        light('Suspended baffle',(x,.62*(-1)**i,2.91),(x+.11,0,.32),ice if i%4 else (.92,.8,.68),61.,1.861,'AREA',1.32)
+        light('Suspended baffle',(x,.62*(-1)**i,2.91),(x+.11,0,.32),(.812,.916,1.) if i%3 else (1.,.849,.717),56.,1.884,'AREA',1.78)
         if i in (5,2):light('Board wash',(x+.122,.782,2.34),(x,1.6,1.33),heat,6.7,.61)
     G.put('Gallery • pressure skins',None,.01)
     D.put('Gallery • inspection layer',None,.0014)
     C.put('Gallery • thermal ducts',None,.003)
     hatch(entry_x,'07',True)
-    light('Interlock',(e-1.236,.618,2.719),(e,0,1.45),(.83,.893,1),72.,1.261)
+    light('Interlock',(e-1.216,.552,2.653),(e,0,1.39),(.963,.927,.862),45.,1.424)
     light('Step • amber',(e-.867,-1.228,.43),(e,.07,.46),heat,11.9,.43)
+    if cabin8:
+        load('Clinic')
+        camera(lambda t:passage(t*(N-1)/fps),aperture=7.6)
+        return
     # End on the same axis, elevation, lens, roll and rack as frame 1 of 'vault'.
     def travel(t):
         u=smooth((t-.754)/.246)

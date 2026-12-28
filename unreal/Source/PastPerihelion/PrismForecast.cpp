@@ -27,14 +27,17 @@ void Frame::outlook(){
     const float lo=FMath::Min(-11.f,FMath::Min(prediction.MinTemp,base.MinTemp)-1.f);
     auto ty=[&](float temp){return top+h*(1.f-Sat((temp-lo)/(hi-lo)));};
     auto cy=[&](float stored){return top+h*(1.f-Sat(stored/cap));};
-    auto key=[&](float px,FString word,C color){
-        line(px,y+189,px+21,y+189,color,3.2f);
+    auto key=[&](float px,FString word,C color,bool broken=false){
+        if(broken){
+            line(px,y+189,px+8,y+189,color,2.3f);
+            line(px+13,y+189,px+21,y+189,color,2.3f);
+        }else line(px,y+189,px+21,y+189,color,3.2f);
         label(word,px+32,y+178,15,color,201,Strong);
     };
     key(l,PP_WORD("储电   kWh","Charge  kWh"),Jade);
     key(l+204,PP_WORD("舱温   °C","Cabin   °C"),Amber);
     key(l+414,PP_WORD("寒潮强度","Storm intensity"),Blue);
-    if(selected!=S.Heater)key(l+672,PP_WORD("虚线为当前档位","Dashes show active heat"),Mute);
+    if(selected!=S.Heater)key(l+672,PP_WORD("当前档位","Active setting"),Mute,true);
     float play=Ease(Q.PageAge/.467f);
     for(int i=1;i<=n;++i){
         float a=l+(i-1)*dx;

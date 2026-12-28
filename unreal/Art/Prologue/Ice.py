@@ -12,7 +12,7 @@ if not highshot:fieldstones()
 hull=axis('Asteria • approach')
 Q=M.Rotation(rad(7.5),3,'Y')@M.Rotation(rad(10.5),3,'X')
 stop=V((12.21,-5.,3.2))-Q@V((12.21,-3.7,0))-Q@V((0,-45.4,1.9))
-_,F=ark(hull,shot=='hush')
+shell8,F=ark(hull,shot=='hush')
 def offset(seconds):
     slide=min(1.,seconds/4.74)
     down=max(0.,-seconds)
@@ -20,13 +20,19 @@ def offset(seconds):
     z=57.4*max(0.,1.-slide)**2 if seconds>=0 else 57.4+24.2*down+.547*down**2.
     # Match position and first derivative with the next shot at the cut.
     high=max(0.,(down-2.32)/12.)**2.19
-    if pickup:
-        return stop+V((dx-17641.*high-22984.*high**2,-down*.87,z+7021.*high+6312.*high**2))
     return stop+V((dx-12320.*high,-down*.87,z+5550.*high))
 def angle(seconds):
     shake=0. if seconds<0 else sin(seconds*5.89)*exp(-seconds*1.59)
     down=max(0.,-seconds)
     return (rad(10.5+down*.89)+.028*shake,rad(7.5+down*.442)+shake*.025,rad(-.049*down))
+if pickup or shot=='hush':
+    import json
+    load('Descent')
+    survey=json.loads((cache/'KeplerContact.json').read_text('utf8'))
+    assert np.linalg.norm(np.array(stop)-AT_REST)<.0001
+    def offset(seconds):return V(origin8(seconds,survey['height']))
+    angle=attitude
+    assert audit_motion()==survey['camera_mps']
 if shot!='hush':
     refit(hull,F,False,False)
     if pickup:
@@ -46,7 +52,7 @@ if shot!='hush':
             bloom('Shear',(-111.,-42.,4.7),(61.1,21.,17.3),fire,-2.9+i*2.57,4.18,(-182.,-9.,41.),hull)
     travelSamples=N-1 if pickup else 62
     for i in range(travelSamples+1):
-        t=i/travelSamples;s0=sec*t-(14.32 if highshot else 2.32)
+        t=i/travelSamples;s0=(clock8(t,sec,fps) if pickup else sec*t)-(14.32 if highshot else 2.32)
         pos(hull,offset(s0),1+t*(N-1));kv(hull,'rotation_euler',angle(s0),1+t*(N-1))
 if shot=='fall':
     load("CloudDeck")
@@ -59,7 +65,7 @@ elif shot in ('plough','strikeice'):
     frost=material('Fractured rime',(.57,.753,.836),.048,.331)
     slate=material('Glacial till',(.096,.124,.138),.11,.585)
     shards=[stone('Spindrift',frost if k%4 else slate,k,2 if k<12 else 3) for k in range(17)]
-    if pickup:load('ShelfStrike')
+    if pickup:load('IceBreak')
     else:
         for j in range(287):
             q=shards[j] if j<len(shards) else clone(shards[j%17],(0,0,0))
@@ -78,17 +84,46 @@ elif shot in ('plough','strikeice'):
                 kv(q,'rotation_euler',(t*speed,-t*speed*.644,t*speed*.712),f)
                 kv(q,'scale',V((1.3,.855,.641))*span*(.001 if k==0 else 1.),f)
     vapor=field('Raised snow',(.86,.932,1.),.054,0.,5.667,4.7)
-    for i in range(4):
+    for i in range(0 if pickup else 4):
         bloom('Cloud',(55+28*i,17.,9.),(141.+i*13,94.+i*4,99.+i*6),vapor,2.12+i*.67,10.-i*.51,(92.,-57.,54.+i*9))
     def camera_from_ice(t):
+        if pickup:
+            time=clock8(t,sec,fps)
+            shake=time-GROUND_CUT
+            hit=sin(39.1*shake)*exp(-3.21*shake) if shake>0 else 0.
+            eye,aim,mm,tilt=ground_eye(time)
+            return eye,V(aim)+V((0.,0.,1.267*hit)),mm,tilt+.725*hit
         h=t*sec-2.32
         shock=sin(h*42)*exp(-h*1.236) if h>0 else 0.
         return ((148-196*t,-207+35*t,22.1+shock*1.21),(-54+147*t,57,46.-24*t+shock*2.2),22.2+3.21*t,5.86*t-3.+shock*1.171)
     camera(camera_from_ice,183)
 elif shot=='hush':
-    for j in [0,7,10]:
-        if j==0:continue
-        emiss(F[j]).default_value=.579
+    # Invert the terrain-space export once, so the damaged film hardware
+    # and the hull material keep their exact ship-space registrations.
+    inv8=Q.inverted().to_4x4()@M.Translation(-stop)
+    shell8.data.transform(inv8)
+    shell8.name='Asteria • sheltered'
+    hull.location=stop;hull.rotation_euler=Q.to_euler()
+    # The cut lands on the same hardware as the last exposure of impact.
+    # No live exhaust. The terrain hides the ventral mounts.
+    load('Maneuver')
+    attitudes10(hull,F)
+    refit(hull,F,False,False)
+    load('Inertia');load('Breakup')
+    # Use pre-impact surfaces for the seven fixed scars. Folded cabin
+    # cladding must not move a contact after the original impact.
+    load('DockPlan')
+    src8,ids8=datum8(root/'Content/Geometry/ArkFlight.meshbin')
+    clean=mesh('Pre-impact contact reference',src8.reshape(-1,3),np.arange(src8.size//3).reshape(-1,3),F,ids8,hull)
+    clean.hide_render=True
+    port7(hull,F,source=clean)
+    bpy.data.objects.remove(clean,do_unlink=True)
+    driveBay7(hull,F,'strikeice')
+    # Reuse the damage state, including all settled shelf fragments.
+    frost=material('Fractured rime',(.57,.753,.836),.048,.331)
+    slate=material('Glacial till',(.096,.124,.138),.11,.585)
+    shards=[stone('Spindrift',frost if k%4 else slate,k,2 if k<12 else 3) for k in range(17)]
+    load('IceBreak')
     s.view_settings.exposure=-.234
     for j in range(42):
         a=rng.uniform(-354,91);b=rng.uniform(-126,-13)
@@ -101,7 +136,9 @@ elif shot=='hush':
     for i in range(6):
         bloom('Column',(-106,-3.,31.),(97.,71.,103.),smoke,-14+i*5.,18.,(-162.,88.,161.))
     camera(lambda t:((288.-179*t,-446.+128*t,114.7-46.3*t),(-4.,43.,16.47),29-3*t,2.-2.97*t),41)
-if shot!='bowshock':load('EntryWeather')
+if shot not in ('bowshock','strikeice'):load('EntryWeather')
+if pickup or shot=='hush':load('ThermalWear')
+if shot in ('strikeice','hush'):load('IceScar')
 if pickup:
     load('Thermosphere')
     inertial7()

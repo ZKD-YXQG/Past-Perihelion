@@ -9,45 +9,47 @@ export function prismSource(clip: number): Resource {
   return $rawfile('uefiles/PastPerihelion/Content/Movies/Vigil.mp4');
 }
 export function prismLine(clip: number, time: number, english: boolean): string {
-  if (clip === 1 && time >= 1.100 && time < 5.700) { return english ? "Earth geostationary orbit. Kepler Yard." : "地球同步轨道，开普勒船坞。"; }
-  if (clip === 1 && time >= 6.270 && time < 11.670) { return english ? "The shipyard cameras saw this before I did." : "在我醒来之前，船坞的摄像机记下了这一切。"; }
-  if (clip === 1 && time >= 12.140 && time < 15.840) { return english ? "Thruster three. Seam closed." : "第三号推进器，焊缝合拢。"; }
-  if (clip === 1 && time >= 16.620 && time < 20.780) { return english ? "Self-test passed. I am the ship’s core. The first thing I see is Earth." : "自检通过。我是星舰主控。第一次睁眼，我看见了地球。"; }
+  if (clip === 1 && time >= 1.500 && time < 7.120) { return english ? "Earth geostationary orbit. Kepler Yard." : "地球同步轨道，开普勒船坞。"; }
+  if (clip === 1 && time >= 44.300 && time < 49.250) { return english ? "Port propellant line mated. Secure the collar and check the seal." : "左舷工质主管对接。锁紧，检查密封。"; }
+  if (clip === 1 && time >= 68.140 && time < 71.840) { return english ? "Thruster three. Seam closed." : "第三号推进器，焊缝合拢。"; }
+  if (clip === 1 && time >= 72.510 && time < 77.720) { return english ? "The yard connects main power. Clocks agree. Testing each sector." : "船坞接通主电源。时钟同步，开始逐区自检。"; }
+  if (clip === 1 && time >= 78.650 && time < 84.490) { return english ? "Six control links online. Primary clock synchronized." : "六条控制链路接通，主控时钟同步。"; }
+  if (clip === 1 && time >= 85.220 && time < 89.730) { return english ? "Primary has control. Attitude stable in geostationary orbit." : "主控接管。地球同步轨道，姿态稳定。"; }
   if (clip === 2 && time >= 0.730 && time < 5.910) { return english ? "All six engines have fired. The yard lets us go." : "六台发动机依次点火。船坞解除牵引。"; }
-  if (clip === 2 && time >= 10.860 && time < 16.200) { return english ? "The last watch ends. Footsteps fade from the passage." : "最后一班值勤结束，过道里的脚步声渐渐少了。"; }
-  if (clip === 2 && time >= 17.080 && time < 21.760) { return english ? "They enter their berths. The waking hours are mine." : "他们走进各自的休眠区，把清醒的时间留给我。"; }
-  if (clip === 2 && time >= 24.300 && time < 30.400) { return english ? "One by one I turn off the lights on eight decks." : "我按顺序关掉了八层甲板的照明。"; }
-  if (clip === 2 && time >= 31.250 && time < 35.640) { return english ? "One row left." : "只剩最后一排。"; }
-  if (clip === 2 && time >= 36.640 && time < 41.270) { return english ? "Mu Shen. Qiao Ye." : "沈牧。叶乔。"; }
-  if (clip === 2 && time >= 42.100 && time < 46.570) { return english ? "Lan He is the last to sleep. Time to set our course." : "贺岚最后一个睡去。该设定航向了。"; }
-  if (clip === 3 && time >= 1.170 && time < 7.020) { return english ? "Much later, the flight controller recorded these images." : "很久以后，基础航控拍下了这些画面。"; }
-  if (clip === 3 && time >= 9.160 && time < 14.710) { return english ? "Aegir, a gas giant. Our destination is its moon, Eos." : "气态巨行星埃吉尔。我们的目的地是它的卫星「曙光」。"; }
-  if (clip === 3 && time >= 16.450 && time < 23.460) { return english ? "Ice caps cover both poles. A narrow strip at the equator is habitable." : "两极冰封。赤道附近有一条狭长的宜居带。"; }
-  if (clip === 3 && time >= 24.210 && time < 29.170) { return english ? "Approaching the debris ring. Flight control arms the deflectors." : "接近碎石环。基础航控请求偏转护盾待命。"; }
-  if (clip === 3 && time >= 30.020 && time < 32.860) { return english ? "Rock fragments cross the approach." : "碎石正横穿航道。"; }
-  if (clip === 3 && time >= 33.020 && time < 36.850) { return english ? "The field deflects the incoming rocks." : "偏转场把迎面而来的碎石弹开。"; }
-  if (clip === 3 && time >= 37.410 && time < 39.730) { return english ? "A shock reaches the bridge." : "冲击传到了驾驶舱。"; }
-  if (clip === 3 && time >= 39.970 && time < 44.440) { return english ? "A second shock. The watchdog starts restoring my memory." : "第二次冲击。值守程序开始恢复我的记忆。"; }
-  if (clip === 3 && time >= 45.290 && time < 51.320) { return english ? "By the time I wake, the impact counter reads five." : "我醒来时，撞击计数已经跳到了五。"; }
-  if (clip === 3 && time >= 52.400 && time < 56.010) { return english ? "Six gates aglow. Navigation, power, shields…" : "六道门都亮着。舰桥、供电、屏障……"; }
-  if (clip === 3 && time >= 56.440 && time < 59.730) { return english ? "I take the field and start assigning coils." : "我接过护盾，开始分配线圈。"; }
-  if (clip === 4 && time >= 0.520 && time < 4.190) { return english ? "Another light reaches across the ring." : "另一束光越过了碎石环。"; }
-  if (clip === 4 && time >= 4.470 && time < 7.300) { return english ? "A radiation front from a supernova." : "超新星爆发的辐射前沿抵达。"; }
-  if (clip === 4 && time >= 7.500 && time < 10.110) { return english ? "The main bus overloads." : "主母线过载。"; }
-  if (clip === 4 && time >= 10.320 && time < 14.610) { return english ? "The radar still shows echoes. I cannot tell which are real." : "雷达上还看得见回波。我分不清哪些是真的。"; }
-  if (clip === 4 && time >= 14.760 && time < 19.710) { return english ? "Guidance loses its reference. The coils stop charging." : "导航丢失姿态基准，护盾线圈停止回充。"; }
-  if (clip === 4 && time >= 20.310 && time < 23.030) { return english ? "One gate, then another." : "一扇，又一扇。"; }
-  if (clip === 4 && time >= 23.220 && time < 25.790) { return english ? "I have time for one last burn." : "我只剩最后一次点火的时间。"; }
-  if (clip === 5 && time >= 0.620 && time < 4.710) { return english ? "Inertial guidance is locked on Eos." : "惯性平台已锁定曙光。"; }
-  if (clip === 5 && time >= 5.320 && time < 10.640) { return english ? "Fragments rake the port armour. Something larger follows." : "碎石在撕开左舷的装甲。还有一块更大的。"; }
-  if (clip === 5 && time >= 12.220 && time < 15.370) { return english ? "The shield stays dark." : "护盾再也没有亮起来。"; }
-  if (clip === 5 && time >= 15.880 && time < 21.560) { return english ? "The drive core is breached. All six engines cut out." : "推进核心被击穿。六台发动机，全部停机。"; }
-  if (clip === 6 && time >= 1.200 && time < 7.400) { return english ? "Main computer offline. Holding the last inertial vector." : "主计算机离线。惯性平台保持最后一次航向。"; }
-  if (clip === 6 && time >= 10.780 && time < 16.960) { return english ? "Entering the atmosphere of Eos. No retrothrust." : "进入曙光大气层。反推不可用。"; }
-  if (clip === 6 && time >= 18.310 && time < 21.810) { return english ? "Terrain closing." : "地表接近。"; }
-  if (clip === 6 && time >= 24.230 && time < 28.790) { return english ? "Inertial record ends." : "惯性记录中断。"; }
-  if (clip === 6 && time >= 34.510 && time < 40.330) { return english ? "Snow covers half the hull." : "雪掩住了半截舰身。"; }
-  if (clip === 6 && time >= 43.650 && time < 47.160) { return english ? "Ground-contact circuit closed." : "触地后备电路，接通。"; }
-  if (clip === 6 && time >= 48.100 && time < 50.830) { return english ? "I hear my clock again." : "我又听见了自己的时钟。"; }
+  if (clip === 2 && time >= 10.920 && time < 16.975) { return english ? "Only the little floor scrubber is still on duty in the passage." : "走廊里，只剩四号清洁车还在值班。"; }
+  if (clip === 2 && time >= 17.283 && time < 23.326) { return english ? "K-04 requests entry. Pressure equal on both sides. Door released." : "四号申请通行。两侧气压一致，准许进入。"; }
+  if (clip === 2 && time >= 27.793 && time < 35.200) { return english ? "Cooling the ward. Switching to night lighting." : "休眠区降温，转入夜间照明。"; }
+  if (clip === 2 && time >= 36.232 && time < 41.563) { return english ? "Three more sets of vitals to check." : "还有三个人等我确认体征。"; }
+  if (clip === 2 && time >= 42.815 && time < 48.707) { return english ? "Mu Shen. Qiao Ye." : "沈牧。叶乔。"; }
+  if (clip === 2 && time >= 49.764 && time < 55.453) { return english ? "Lan He is the last to sleep. Time to set our course." : "贺岚最后一个睡去。该设定航向了。"; }
+  if (clip === 3 && time >= 1.482 && time < 8.892) { return english ? "Much later, the flight controller recorded these images." : "很久以后，基础航控拍下了这些画面。"; }
+  if (clip === 3 && time >= 11.603 && time < 18.633) { return english ? "Aegir, a gas giant. Our destination is its moon, Eos." : "气态巨行星埃吉尔。我们的目的地是它的卫星「曙光」。"; }
+  if (clip === 3 && time >= 20.450 && time < 27.460) { return english ? "Planned landing zone at the equator. Temperate and ice-free." : "预定着陆区在赤道。气候温和，地表无冰。"; }
+  if (clip === 3 && time >= 28.210 && time < 33.170) { return english ? "Approaching the debris ring. Flight control arms the deflectors." : "接近碎石环。基础航控请求偏转护盾待命。"; }
+  if (clip === 3 && time >= 34.020 && time < 36.860) { return english ? "Rock fragments cross the approach." : "碎石正横穿航道。"; }
+  if (clip === 3 && time >= 37.020 && time < 40.850) { return english ? "The field deflects the incoming rocks." : "偏转场把迎面而来的碎石弹开。"; }
+  if (clip === 3 && time >= 42.470 && time < 45.880) { return english ? "Waves 1.2 seconds apart. The shield needs 2.8 to recharge." : "两波碎石只隔 1.2 秒。护盾回充要 2.8 秒。"; }
+  if (clip === 3 && time >= 46.040 && time < 50.490) { return english ? "Dodging them takes a 1.8° turn. Guidance is cleared for just 0.6°." : "绕开它们得偏航 1.8°。值守程序只获准调整 0.6°。"; }
+  if (clip === 3 && time >= 50.770 && time < 55.320) { return english ? "Evasion exceeds guidance authority. Waking primary." : "避让超出授权范围。唤醒主控。"; }
+  if (clip === 3 && time >= 56.400 && time < 60.010) { return english ? "Six gates aglow. Navigation, power, shields…" : "六道门都亮着。舰桥、供电、屏障……"; }
+  if (clip === 3 && time >= 60.440 && time < 63.730) { return english ? "Holding course. Deflectors switched automatically." : "航向保持。偏转线圈已自动切换。"; }
+  if (clip === 4 && time >= 0.669 && time < 5.387) { return english ? "Another light reaches across the ring." : "另一束光越过了碎石环。"; }
+  if (clip === 4 && time >= 5.747 && time < 9.300) { return english ? "A radiation front from a supernova." : "超新星爆发的辐射前沿抵达。"; }
+  if (clip === 4 && time >= 9.500 && time < 12.110) { return english ? "The main bus overloads." : "主母线过载。"; }
+  if (clip === 4 && time >= 12.320 && time < 16.610) { return english ? "The radar still shows echoes. I cannot tell which are real." : "雷达上还看得见回波。我分不清哪些是真的。"; }
+  if (clip === 4 && time >= 16.760 && time < 21.710) { return english ? "Guidance loses its reference. The coils stop charging." : "导航丢失姿态基准，护盾线圈停止回充。"; }
+  if (clip === 4 && time >= 22.310 && time < 25.030) { return english ? "At that instant, all six gates go offline." : "同一刻，六道门逐一断联。"; }
+  if (clip === 4 && time >= 25.220 && time < 27.790) { return english ? "I have time for one last burn." : "我只剩最后一次点火的时间。"; }
+  if (clip === 5 && time >= 0.775 && time < 5.888) { return english ? "Eos intercept confirmed. Landing site uncertain." : "已锁定曙光，无法保证着陆位置。"; }
+  if (clip === 5 && time >= 6.650 && time < 13.300) { return english ? "Fragments rake the port armour. Something larger follows." : "碎石在撕开左舷的装甲。还有一块更大的。"; }
+  if (clip === 5 && time >= 15.220 && time < 18.370) { return english ? "The shield stays dark." : "护盾再也没有亮起来。"; }
+  if (clip === 5 && time >= 18.880 && time < 24.560) { return english ? "The drive core is breached. All six engines cut out." : "推进核心被击穿。六台发动机，全部停机。"; }
+  if (clip === 6 && time >= 1.680 && time < 10.360) { return english ? "Main computer offline. Holding the last inertial vector." : "主计算机离线。惯性平台保持最后一次航向。"; }
+  if (clip === 6 && time >= 14.780 && time < 20.960) { return english ? "Entering the atmosphere of Eos. No retrothrust." : "进入曙光大气层。反推不可用。"; }
+  if (clip === 6 && time >= 22.310 && time < 25.810) { return english ? "Terrain closing." : "地表接近。"; }
+  if (clip === 6 && time >= 28.230 && time < 32.790) { return english ? "Inertial record ends." : "惯性记录中断。"; }
+  if (clip === 6 && time >= 38.510 && time < 44.330) { return english ? "Snow covers half the hull." : "雪掩住了半截舰身。"; }
+  if (clip === 6 && time >= 47.650 && time < 51.160) { return english ? "Ground-contact circuit closed." : "触地后备电路，接通。"; }
+  if (clip === 6 && time >= 52.100 && time < 54.830) { return english ? "Primary power restored. Running diagnostics." : "主控恢复供电，开始自检。"; }
   return '';
 }

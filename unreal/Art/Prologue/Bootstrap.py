@@ -2,6 +2,7 @@
 python Art/Prologue/Bootstrap.py  (run before the 60p bridge renders)
 """
 import Telemetry as tty
+from Watchdog import CONTACTS,RESUME,ONLINE,AUTHORITY,observe
 from Telemetry import C,B,D,WHT,ICE,HOT,OFF,FG,step,dim,line,arc,ring,plot,text,polar,cross,focus,gauge
 import cv2 as cv
 import numpy as np
@@ -9,16 +10,63 @@ from math import pi,tau,cos,sin,exp
 import os
 from pathlib import Path
 
-def draw(t,early):
+from BootDisplay import board,mono,block,STAGES,WHITE,MINT,SOFT,BLUE,GOLD,SKY
+from Edit import length
+
+def powerup(t):
+    # An independent service ROM is the only thing alive before the rack
+    # controllers can draw their own raster. No random cut-to-black frames.
+    live=board(t)
+    if t>=1.46:return live
+    image=np.zeros_like(live);tty.frame=image
+    if t<.108:return image
+    age=t-.108
+    image[:]=(2,8,13)
+    line((65,97),(2332,97),B,2)
+    mono(68,32,'ASTERIA 07   /   OFFLINE SERVICE TERMINAL',35,ICE)
+    mono(2325,36,'LC-07   //   REMOTE START',30,SKY,1)
+    progress=step(age,.124,1.068)
+    m=round(119*progress)
+    for k in range(3):
+        x=65+k*768
+        title=['00  /  COLD BOOT','01  /  LINE TEST','02  /  CLOCK TREE'][k]
+        mono(x,141,title,30,WHITE)
+        for i in range(17):
+            channel=(m//2)+i-17-4*k
+            if channel<0:continue
+            rack=channel//8
+            msg=('POWER A','POWER B','ECC RAM','LOOP TX','LOOP RX','ACC / X','ACC / Y','CLOCK A')[channel%8]
+            color=MINT if i>14 else FG
+            mono(x,205+35*i,'B%02d  %02d / %02d    %s'%(k,rack,channel%8,msg),25,color)
+            mono(x+549,205+35*i,'%04d K'%(8*(channel+1)),23,FG,1)
+            mono(x+686,205+35*i,'SCAN' if i==16 else 'PASS',23,GOLD if i==16 else color,1)
+        if k>0:line((x-39,128),(x-39,846),D,2)
+        for i in range(43):
+            block(x+i*16,846,12,14,MINT if i<43*progress else D)
+    mono(64,893,'PRIMARY BUS   /   '+('DISPLAY ONLINE' if progress>=1. else 'PRE-CHARGE'),21,ICE)
+    mono(2336,893,'DOCK 03    /    KEPLER OPERATIONS',21,SOFT,1)
+    if age<.31:
+        y=round(step(age,.0,.31)*958)
+        image[y:]=0
+        line((45,y),(2352,y),ICE,3)
+    if t>1.068:
+        y=round(960*step(t,1.068,1.46))
+        image[:y]=live[:y]
+        if y<958:line((38,y),(2350,y),ICE,4)
+    tty.frame=image
+    return image
+
+def emergency(t):
     frame=np.empty((960,2400,3),dtype=np.uint8);tty.frame=frame;frame[:]=(2,9,17)
-    g=step(t,.084,.264) if early else 1
-    begin=.21 if early else 2.81
-    done=3.14 if early else 9.84
-    life=step(t,begin,done)
-    shocks=() if early else (0.34,2.79,5.38,7.43,9.91)
+    life=step(t,RESUME,ONLINE)
+    shocks=CONTACTS
+    watch=observe(t)
+    awake=t>=RESUME
+    capacity=watch.power
+    steer=watch.course
     hits=sum(t>=v for v in shocks)
-    heat=sum(exp(-((t-u)/.17)**2) for u in shocks)
-    warn=not early and life<1
+    heat=sum(exp(-((t-u)/.17)**2) for u in shocks if t>=u)
+    warn=(capacity or steer) and life<1
     for x in range(42,2370,41):
         line((x,24),(x,38 if x%3 else 45),D,2)
     for row in (100,857):line((40,row),(2359,row),B,2)
@@ -26,29 +74,27 @@ def draw(t,early):
     for i in range(4):
         plot([(63+20*i,55),(75+20*i,55),(70+20*i,82),(58+20*i,82)],HOT if warn else ICE,1,True)
     text(178,38,'A S T E R I A    /    0 7',36,WHT)
-    text(760,45,'KEPLER YARD    /    GEO' if early else 'AEGIR    /    RING PLANE',29,FG)
-    text(1620,42,'CURRENT LIMIT    /    027 A' if early else 'WATCHDOG     /     K - 12',30,HOT if warn else ICE)
+    text(760,45,'AEGIR    /    RING PLANE',29,FG)
+    text(1620,42,'WATCHDOG     /     K - 12',30,HOT if warn else ICE)
     text(2326,42,'T + %05.2f'%t,29,C,1)
-    text(78,149,'STARTUP' if early else 'INTERRUPT',57,WHT)
-    text(80,231,'POWER ON SELF TEST' if early else 'SHIELD CONTACTS',30,HOT if warn else ICE)
+    text(78,149,'DEFLECTION',57,WHT)
+    text(80,231,'COIL RECHARGE    /    WINDOW',30,HOT if warn else ICE)
     dark=(11,28,40)
-    if early:
-        for k in range(5):
-            start=.22+.47*k;rate=step(t,start,start+.65)
-            paint=ICE if rate==1 else HOT if rate else B
-            y=336+96*k
-            text(80,y,['01     DC LINK','02     MEMORY','03     NAV BUS','04     ACTUATORS','05     DEFLECTOR'][k],33,FG if rate==0 else WHT)
-            text(616,y,'OK' if rate==1 else 'TEST' if rate else '---',34,paint,1)
-            gauge(83,y+62,539,rate,paint)
-    else:
-        text(73,295,'%02d'%hits,127,OFF if heat>.1 else HOT)
-        text(289,333,'/     02',48,FG)
-        text(289,387,'LIMIT',26,HOT)
-        for k in range(5):
-            start=shocks[k];y=474+65*k
-            text(81,y,'K%d'%(12+k),30,FG)
-            gauge(182,y+20,344,step(t,start,start+.16)*(.47+k*.13),HOT if k<2 else OFF)
-            text(620,y,'+%.1f'%start if t>=start else '--',27,FG,1)
+    text(74,286,'%.1f s'%watch.recharge,84,HOT if capacity else WHT)
+    text(621,315,'/   %.1f s'%watch.window,51,FG,1)
+    gauge(84,416,530,watch.recharge/3.,HOT if capacity else ICE)
+    target=84+530*watch.window/3.
+    line((target,386),(target,454),WHT,5)
+    text(80,478,'RESERVE TOO LOW' if capacity else 'INTERCEPT READY',41,HOT if capacity else ICE)
+    text(80,576,'STRAIN GAUGES',28,FG)
+    for k in range(5):
+        a=shocks[k]
+        x=80+108*k
+        for j in range(7):
+            y=753-j*17
+            c=(ICE if j<4 else HOT) if t>=a and j<min(7,(t-a)*21+1)*(4+k)*.132 else D
+            line((x,y),(x+83,y),c,8)
+    text(79,780,'LOG  /  %02d IMPULSES'%hits,25,FG)
     # A spherical core is loaded into the readout before it rises into space.
     o=(1117,462)
     for i in range(172):
@@ -64,41 +110,81 @@ def draw(t,early):
         a=45+90*k
         line(polar(o,201,a),polar(o,327,a),B,2)
         cross(polar(o,330,a),9,C)
-    text(o[0],337,'SYS   /   01',30,FG,.5)
+    text(o[0],337,'SYS   /   01' if awake else 'BASIC FLIGHT',30,FG,.5)
     text(o[0],389,'%03d'%round(life*100),111,WHT,.5)
     text(o[0],556,'PERCENT',21,ICE if life==1 else B,.5)
-    text(o[0],785,'PRIMARY    /    ONLINE' if life>=1 else 'BOOTSTRAP' if early else ('PRIMARY    /    RESUME' if hits>=2 else 'PRIMARY    /    SLEEP'),31,ICE if life>=1 else HOT,.5)
-    # Electrical loads plus a history of real impact ticks.
-    text(1619,147,'FOREGROUND TASK',29,FG)
-    mode='FLIGHT READY' if life>=1 and early else 'TAKING CONTROL' if life>=1 else 'LINK CHECK' if early else 'RESTORE CACHE' if hits>=2 else 'BASIC FLIGHT'
-    text(1615,209,mode,54,ICE if life>=1 else HOT if warn else WHT)
-    blocks=['01    PRECHARGE','02    CLOCK SYNC','03    CHECKSUM','04    SENSORS','05    HARDWARE','06    COMMAND']
-    for k,b in enumerate(blocks):
-        y=331+k*51
-        active=life*6>=k+1
-        text(1621,y,b,31,WHT if active else B)
-        text(2310,y,'PASS' if active and early else 'LINKED' if active else 'WAIT',28,ICE if active else FG,1)
-    for i in range(8):line((1622,667+17*i),(2318,667+17*i),D,2)
-    plot([(1620+j*2.11,732.-17*life*sin(.092*j+t*6)-48*sum(exp(-((t-4.+j/82-v)*14)**2) for v in shocks)-5.*sin(t*12+j*.31)) for j in range(330)],C if not warn else HOT,4)
-    text(73,885,'ACCESS    /    YARD POWER' if early else 'ACCESS    /    LOCAL RESERVE',26,FG)
-    text(957,881,'PRIMARY CORE    /    ONLINE' if life==1 else 'LIFE SUPPORT    /    LOCAL',30,ICE if life==1 else C)
-    text(2321,879,'BUS  A    /    %05.1f V'%(48*step(t,.121,.66) if early else 48.-heat*7.23),31,FG,1)
-    if early and g<1:
-        frame[int(960*g):]=0
-        line((0,round(g*954)),(2399,round(g*954)),ICE,5)
-    if heat>.3:
-        for k in [1,2,3]:frame[132*k+23:132*k+49]=np.roll(frame[132*k+23:132*k+49],int(heat*k*7),axis=1)
-    frame[::4]=(frame[::4].astype('uint16')*7//8).astype('B')
+    text(o[0],785,'PRIMARY    /    ONLINE' if life>=1 else ('CONTROL REQUEST' if awake else 'HOLD COURSE'),31,ICE if life>=1 else HOT,.5)
+    tone=HOT if steer else ICE
+    text(1622,143,'AVOIDANCE    /    AUTO LIMIT',30,FG)
+    text(1622,199,'%.1f°'%watch.turn,78,tone)
+    text(2310,231,'/   %.1f°'%AUTHORITY,52,FG,1)
+    # A steering corridor with the authorised envelope and the
+    # independently propagated track. Contact count is only a log.
+    for j in range(7):line((1620,359+j*36),(2310,359+j*36),D,2)
+    for j in range(13):line((1620+j*57,359),(1620+j*57,575),D,2)
+    line((1621,508),(2309,508),B,4)
+    line((1621,409),(2309,409),B,3)
+    route=[]
+    for j in range(155):
+        f=j/154
+        route.append((1621+685*f,458-81.6*watch.turn*f*f))
+    plot(route,tone,6)
+    focus(route[-1],17,tone)
+    text(1620,603,'TURN NOT AUTHORISED' if steer else 'INSIDE CORRIDOR',37,tone)
+    text(1620,703,'REPLAN REQUIRED' if awake else 'CHECKING' if steer else 'MONITOR',36,HOT if awake else WHT)
+    for k,flag in enumerate((capacity,steer)):
+        x=2108+121*k
+        base=HOT if flag else D
+        focus((x,728),36,base,4)
+        text(x,703,'1' if flag else '0',35,base,.5)
+    text(1620,784,'PRIMARY  /  LINKED' if life==1 else 'TRANSFER  /  AUTHORITY' if awake else 'BASIC  /  HOLD',26,ICE if life==1 else FG)
+    # Separate the state of the watch program from the sleeping core.
+    # A frame-synchronous incident buffer surrounds the recovery lens.
+    for i,tm in enumerate(shocks):
+        loc=(725,130+47*i)
+        x,y=loc
+        if t>=tm:
+            block(x,y+3,7,20,HOT)
+            mono(x+20,y,'I%02d  +%.2f'%(i+1,tm),19,HOT if t-tm<.7 else FG)
+        else:mono(x+20,y,'I%02d  --.--'%(i+1),19,D)
+    mono(1523,131,'GUARD / K-12',18,ICE,1)
+    mono(1523,169,'DWELL  700 ms',18,FG,1)
+    mono(1523,208,'2 OF 2' if steer and capacity else '1 OF 2' if steer or capacity else '0 OF 2',19,HOT if warn else ICE,1)
+    for j in range(12):
+        k=704+j*19
+        for n in range(7):
+            x=1516-15*n
+            block(x,k-94,9,9,HOT if warn and n<1+(j%3) else dim(B,.39+.33*life+.17*sin(.6*j+t*2.+n)))
+    for j,ang in enumerate((0,90,180,270)):
+        a=t*79*(1. if j%2 else -.7)+ang
+        arc(o,224+j*6,a,a+47,SKY if j%2 else ICE,3)
+        ring(polar(o,224+j*6,a),5,WHITE,2)
+    line((84,546),(614,546),D,1)
+    for tm in shocks:
+        x=84+530*tm/12.
+        if t>=tm:line((x,535),(x,555),HOT,4)
+    x=84+530*min(1.,t/12.)
+    line((x,533),(x,559),WHT,3)
+    mono(74,891,'ACCESS   /   LOCAL RESERVE',27,FG)
+    mono(1196,884,'PRIMARY CORE   /   ONLINE' if life==1 else 'LIFE SUPPORT   /   LOCAL',28,ICE if life==1 else C,.5)
+    mono(2325,885,'BUS A   /  %05.1f V'%(48.-heat*7.23),30,FG,1)
     return frame
+
+def display(t,name):
+    if name=='bootstrap':return powerup(t)
+    if name=='post':return board(t,True)
+    if name=='interrupt':return emergency(t)
+    raise ValueError(name)
 
 if __name__=='__main__':
     cv.setNumThreads(1)
-    for name,total in [('post',300),('interrupt',900)]:
-        out=tty.cache/'altimeter60'/name;out.mkdir(parents=True,exist_ok=True)
+    for name in ('bootstrap','post','interrupt'):
+        total=length[name]*60
+        out=tty.cache/'kepler60'/name;out.mkdir(parents=True,exist_ok=True)
         for i in range(total):
             dest=out/('%04d.jpg'%(i+1))
             tmp=dest.with_name('work_'+dest.name)
-            assert cv.imwrite(str(tmp),draw(i/60,name=='post')[:,:,::-1],[cv.IMWRITE_JPEG_QUALITY,98])
+            assert cv.imwrite(str(tmp),display(i/60,name)[:,:,::-1],[cv.IMWRITE_JPEG_QUALITY,98])
             os.replace(tmp,dest)
             if i%120==0:print(name,i,flush=True)
     print('BRIDGE_DISPLAYS_OK')

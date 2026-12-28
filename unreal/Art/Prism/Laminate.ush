@@ -1,0 +1,13 @@
+// Cabin materials. Filter a pair of small-scale threads against the
+// pixel footprint. Don't let the fabric weave sparkle at a distance.
+float2 threads = UV * float2(95.5, 124.);
+float2 aa = 1. - smoothstep(float2(.16,.16), float2(.48,.48), fwidth(threads));
+float2 curve = cos(threads * 6.283185) * aa;
+float speck = dot(curve,float2(.017,.013)) + .007*curve.x*curve.y;
+float pore = cos(UV.x*29.+.12*cos(UV.y*6.))*cos(UV.y*34.);
+float wear = 1. + speck + .005*pore;
+// R carries a distance-weighted hemisphere, G and B two area sources.
+// Leave levers, moving bus bars and other unsurveyed objects untouched.
+float open = saturate(.83*Irr.g + .71*Irr.b);
+float shade = (.36+.64*Irr.r) * (.53+.47*open);
+return float4(Pigment*wear*lerp(1.,shade,Fill),clamp(Grain + 1.6*speck + .007*pore,.12,.91));

@@ -2,16 +2,18 @@
 param(
     [Parameter(Mandatory)][string]$Root,
     [string]$Blender='F:/blender/blender.exe',
-    [string]$List='foundry,weld,join,post,burn,stasis,shield,interrupt,sentience,disconnect,graze,corehit,coast,bowshock,strikeice',
-    [int]$Quality=0,[int]$Block=180
+    [string]$List='foundry,weld,join,bootstrap,genesis,post,burn,crossing,vault,stasis,limb,wake,shield,interrupt,sentience,nova,flash,failure,disconnect,graze,corehit,coast,bowshock,strikeice,hush,pulse',
+    [ValidateRange(0,4096)][int]$Quality=0,[ValidateRange(1,1200)][int]$Block=180,
+    [switch]$UsedWeldOnly
 )
 $ErrorActionPreference='Stop'
 $env:PP_PLATES=Join-Path $Root 'External'
 $env:PP_FRAME_ROOT=Join-Path $Root 'Production'
 $env:PP_RATE='60'
 $film=Join-Path $env:PP_FRAME_ROOT '3840_60'
-$frames=@{foundry=720;weld=540;burn=540;cryo=660;cathedral=480;rupture=360
-          post=300;stasis=660;shield=420;interrupt=900;sentience=480;disconnect=360;graze=720;corehit=600;coast=600;bowshock=720;strikeice=600;join=240}
+$frames=@{crossing=780;vault=840;limb=900;wake=900;nova=420;flash=180;failure=600;hush=660;pulse=480
+          foundry=720;weld=540;burn=540;cryo=660;cathedral=480;rupture=360
+          bootstrap=360;genesis=420;post=300;stasis=660;shield=420;interrupt=900;sentience=480;disconnect=360;graze=720;corehit=600;coast=600;bowshock=720;strikeice=600;join=240}
 function Get-FrameState([string]$name){
     if(!(Test-Path -LiteralPath $name -PathType Leaf)){return $false}
     $stream=[System.IO.File]::OpenRead($name)
@@ -37,9 +39,16 @@ foreach($take in $List.Split(',')){
         Write-Output "$(Get-Date -Format o) / join / CHECKED"
         continue
     }
-    $samples=if($Quality -eq 0){@{foundry=12;weld=15;burn=22;cryo=16;cathedral=18;rupture=16;post=15;stasis=17;shield=12;interrupt=14;sentience=16;disconnect=16;graze=10;corehit=15;coast=11;bowshock=15;strikeice=13}[$take]}else{$Quality}
-    for($start=1;$start -le $frames[$take];$start+=$Block){
-        $end=[Math]::Min($start+$Block-1,$frames[$take])
+    $samples=if($Quality -eq 0){@{
+        foundry=16;weld=18;burn=22;cryo=16;cathedral=18;rupture=16;bootstrap=15;genesis=16;post=16;stasis=20;shield=15;interrupt=16
+        sentience=16;disconnect=16;graze=13;corehit=16;coast=14;bowshock=17;strikeice=15
+        crossing=20;vault=19;limb=12;wake=13;nova=13;flash=16;failure=16;hush=13;pulse=18
+    }[$take]}else{$Quality}
+    if(!$samples){throw "No sample count for $take"}
+    $first=1;$last=$frames[$take]
+    if($UsedWeldOnly -and $take -eq 'weld'){$first=181;$last=420}
+    for($start=$first;$start -le $last;$start+=$Block){
+        $end=[Math]::Min($start+$Block-1,$last)
         $missing=$false
         foreach($i in $start..$end){
             $image=Join-Path $negative ('{0:D4}.jpg' -f $i)

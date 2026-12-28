@@ -15,12 +15,15 @@ def at7(o,p,v,when,radius,rng,expires=False,spin=.59):
         kv(o,'scale',(radius,)*3,event7(when))
         kv(o,'scale',(.0001,)*3,event7(when+.03))
     else:o.scale=(radius,)*3
-def field7(label,count,near,seed):
+def field7(label,count,near,seed,dolly=None):
     # A body crossing y=0 is either a scripted contact or clears the full
     # envelope of the ship, including the two asymmetric heat exchangers.
     rr=random.Random(seed)
     mat=regolith()
-    shapes=[stone(label,mat,seed+i,3 if i<7 else 4) for i in range(9)]
+    # Nine instanced originals. The wide encounter can resolve a foreground
+    # body hundreds of pixels across. Give its surface the full crater mesh.
+    shapes=[stone(label,mat,seed+i,5 if dolly else (3 if i<7 else 4)) for i in range(9)]
+    close=[]
     for i in range(count):
         when=rr.uniform(-8.,sec+10.)
         x=rr.uniform(-350,520)
@@ -34,9 +37,21 @@ def field7(label,count,near,seed):
         # Prevent a chance intersection between visible geometry and camera.
         if not near and 0<z<316 and abs(x)<610:z+=292.
         p.z=z
+        featured=False
+        if dolly:
+            point,r,featured=passing_stone(p,v,when,r,dolly,sec)
+            p=V(point)
         obj=shapes[i] if i<len(shapes) else clone(shapes[i%len(shapes)],p)
         obj.animation_data_clear()
         at7(obj,p,v,when,r,rr,False,.25 if r>3 else .81)
+        if featured:close.append((obj,i,r))
+    for body,index,radius in close:
+        # Make only the near-pass stone unique, after the instancing pass.
+        body.data=body.data.copy()
+        faces=body.data.polygons
+        faces.foreach_set('use_smooth',np.ones(len(faces),dtype=np.bool_))
+        body.data.update()
+        print('PARALLAX',index,'radius',round(radius,3),'faces',len(faces),flush=True)
     return mat
 
 def transparent7(label):

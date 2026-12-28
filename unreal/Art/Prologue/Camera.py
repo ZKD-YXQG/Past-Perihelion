@@ -86,7 +86,7 @@ def axis(label,p=(0,0,0),parent=None):
     o=ob(label,None,parent);o.location=p;return o
 def camera(fn,steps=18,aperture=0.):
     prev=None
-    if shot in ('puncture','plough','fall','flash','nova','crossing','interrupt','post','corehit','graze','bowshock','strikeice','shield'):
+    if shot in ('puncture','plough','fall','flash','nova','crossing','vault','coast','stasis','interrupt','bootstrap','genesis','foundry','post','corehit','graze','bowshock','strikeice','shield'):
         clock=lambda t:t
     else:
         clock,spread=pacing(fn)

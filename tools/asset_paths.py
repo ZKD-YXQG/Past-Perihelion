@@ -50,7 +50,7 @@ def home_reference(path):
 
 def main():
     count = flagged = 0
-    for folder in ("docs/prism", "unreal/Art", "unreal/Audio", "unreal/Content"):
+    for folder in ("docs/prism", "docs/kepler", "unreal/Art", "unreal/Audio", "unreal/Content"):
         for path in sorted((ROOT / folder).rglob("*")):
             if path.suffix.lower() not in SUFFIXES or not path.is_file():
                 continue

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "PrismPawn.h"
 #include "PrismSurvey.h"
+#include "PrismGathering.h"
 #include "RiftParticles.h"
 #include "CollisionQueryParams.h"
 #include "PrismClearance.h"
@@ -16,6 +17,36 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 
+namespace {
+// The insulated line, support collars and the tops of the lamps are rigid
+// once surveyed. Give each route one mesh with three paint sections. Hiding
+// a route or following a rig still uses the original actor and path order.
+struct FServiceRun8 {
+    TArray<FVector> Points,Normals;
+    TArray<FVector2D> UV;
+    TArray<int32> Indices;
+    void Box(FVector center,FVector size,FRotator align=FRotator::ZeroRotator){
+        const auto axes=FRotationMatrix(align);
+        const FVector dir[3]={axes.GetUnitAxis(EAxis::X),axes.GetUnitAxis(EAxis::Y),axes.GetUnitAxis(EAxis::Z)};
+        const FVector radius[3]={dir[0]*(size.X*.5),dir[1]*(size.Y*.5),dir[2]*(size.Z*.5)};
+        for(int axis=0;axis<3;axis++)for(double side:{-1.,1.}){
+            const FVector p=center+radius[axis]*side;
+            const FVector u=radius[(axis+1)%3],v=radius[(axis+2)%3]*side;
+            const int start=Points.Num();
+            Points.Append({p-u-v,p+u-v,p+u+v,p-u+v});
+            for(int k=0;k<4;++k)Normals.Add(dir[axis]*side);
+            UV.Append({FVector2D(0,0),FVector2D(1,0),FVector2D(1,1),FVector2D(0,1)});
+            // Winding matches the original UE cube even on the return face.
+            Indices.Append({start,start+2,start+1,start,start+3,start+2});
+        }
+    }
+    void Put(UProceduralMeshComponent* mesh,int section,UMaterialInterface* surface)const{
+        check(Points.Num()==UV.Num()&&Points.Num()==Normals.Num());
+        mesh->CreateMeshSection(section,Points,Indices,Normals,UV,{}, {},false);
+        mesh->SetMaterial(section,surface);
+    }
+};
+}
 void APrismPawn::BuildTown(){
     namespace P=PP7;
     SiteArt=Group({});
@@ -24,20 +55,28 @@ void APrismPawn::BuildTown(){
     if(Handheld){
         if(Materials.Contains(TEXT("SurveyIce")))SurveyIce=Mat7(TEXT("SurveyIce"));
         if(SurveyIce&&Ship->GroundCover){
-            Ship->GroundCover->SetMaterial(0,SurveyIce);
-            Ship->GroundCover->SetCastShadow(false);
+            for(const auto& tile:Ship->SurveyTiles){
+                tile->SetMaterial(0,SurveyIce);tile->SetCastShadow(false);
+            }
             if(Materials.Contains(TEXT("SurveyFar")))BuildSurveyLOD();
             if(Ship->DriftRocks){
                 Ship->DriftRocks->SetMaterial(1,SurveyIce);
+                if(Ship->DriftRocks->GetNumSections()>=4)Ship->DriftRocks->SetMaterial(3,SurveyIce);
                 Ship->DriftRocks->SetCastShadow(false);
             }
         }
         if(Ship->KeyLight)Ship->KeyLight->SetCastShadows(false);
+    }else if(auto* landing=Materials.Find(TEXT("LandingIce"));landing&&*landing){
+        // The low sun is partly hidden by the wreck. Carry the same three
+        // moving contact patches into the desktop snow under the work lights.
+        SurveyIce=Mat7(TEXT("LandingIce"));
+        for(const auto& tile:Ship->SurveyTiles)tile->SetMaterial(0,SurveyIce);
     }
     Routes7();
     Metal=Mat7(TEXT("Facet"),{.178f,.204f,.236f});Metal->SetScalarParameterValue(TEXT("Shift"),.01f);
     Pore=Mat7(TEXT("Facet"),{.743f,.232f,.062f});Pore->SetScalarParameterValue(TEXT("Shift"),.0f);
     IceBlue=Mat7(TEXT("Facet"),{.34f,.819f,1.f});IceBlue->SetScalarParameterValue(TEXT("Radiance"),1.75f);
+    int32 posts=0;
     for(int32 i=0;i<P::Sites;++i){
         const auto base=PanelPosition(i);
         AActor* block=Group(base,SiteArt);Buildings.Add(block);
@@ -72,15 +111,24 @@ void APrismPawn::BuildTown(){
             }
             Filament(strand,pts,{},67.f,false);
             auto* pipes=Group({},SiteArt);Paths.Add(pipes);
+            FServiceRun8 tube,collar,cap;
             const int step=FMath::Max(1,steps/12);
             for(int32 k=0;k<steps;k+=step){
                 auto a=pts[k],b=pts[FMath::Min(k+step,steps)];
-                auto d=b-a;Solid(pipes,(a+b)*.5-FVector(0,0,33),FVector(d.Size()+12.,38.,36.),Metal,false,d.Rotation());
-                Solid(pipes,a-FVector(0,0,49),FVector(64.,81.,96.),Pore,false,d.Rotation());
-                Solid(pipes,a+FVector(0,0,3),FVector(22.,61.,6.),IceBlue,false,d.Rotation());
+                const auto d=b-a;
+                tube.Box((a+b)*.5-FVector(0,0,33),FVector(d.Size()+12.,38.,36.),d.Rotation());
+                collar.Box(a-FVector(0,0,49),FVector(64.,81.,96.),d.Rotation());
+                cap.Box(a+FVector(0,0,3),FVector(22.,61.,6.),d.Rotation());
+                ++posts;
             }
+            auto* mesh=Triangles(pipes,Metal);
+            mesh->SetCastShadow(!Handheld);
+            tube.Put(mesh,0,Metal);
+            collar.Put(mesh,1,Pore);
+            cap.Put(mesh,2,IceBlue);
         }
     }
+    UE_LOG(LogTemp,Display,TEXT("KEPLER_UTILITY links=%d segments=%d sections=%d"),Paths.Num(),posts,3*Paths.Num());
     for(int32 i=0;i<P::Units;++i){
         if(i<P::Rook){
             FActorSpawnParameters params;params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -141,6 +189,12 @@ void APrismPawn::TownTick(float dt){
     auto& state=J.S;
     if(Connector)Connector->SetActorHiddenInGame(Remote<0);
     const bool meeting=Page==PrismUI::Editorial&&Slide>0;
+    P::Gathering gathering;
+    FVector sill=FVector::ZeroVector;
+    if(meeting){
+        gathering=P::Gathering(state,PageAge);
+        sill=PanelPosition(P::Berths);
+    }
     if(FinaleRoot)FinaleRoot->SetActorHiddenInGame(!Coda());
     const int32 clock=state.Clock;
     const auto flow=state.Flow();
@@ -202,8 +256,13 @@ void APrismPawn::TownTick(float dt){
         if(hide)continue;
         auto p=Remote==i?RigPoint:AgentPosition(i);
         if(meeting&&i<3){
-            const double left=1.-FMath::SmoothStep(.09,2.44,double(PageAge));
-            p=PanelPosition(P::Berths)+FVector((i-1)*(153.+left*286.),i==1?-331.:-458.+left*119.,0.);
+            const auto& mark=gathering.Mark[i];
+            p=sill+FVector(mark.X,mark.Y,0.);
+            p.Z=APPShip::Height(p.X,p.Y)+Ship->GetActorLocation().Z;
+        }else if(meeting&&FVector::DistSquared2D(sill,p)<780.*780.){
+            // Idle repair rigs normally wait at the airlock. Leave the aisle
+            // clear for the arriving crew without changing the order queue.
+            p=sill+FVector(-931.-117.*(i-P::Rook),-161.,0.);
             p.Z=APPShip::Height(p.X,p.Y)+Ship->GetActorLocation().Z;
         }
         const double x=p.X,y=p.Y;
@@ -215,7 +274,7 @@ void APrismPawn::TownTick(float dt){
         const bool going=(unit.Out>0||unit.Duty==P::Return)&&!meeting;
         FVector dir=going&&moved>.01?delta:unit.Duty&&P::ValidSite(unit.Target)?PanelPosition(unit.Target)-p:
             FVector((1-i%3)*.91,meeting?-.42:-1.,0.);
-        if(meeting&&i<3)dir=i==1?FVector(-.41,-1.,0.):FVector(1.-i,-.102,0.);
+        if(meeting&&i<3)dir=FVector(gathering.Mark[i].FaceX,gathering.Mark[i].FaceY,0.);
         if(going&&moved<=.01)dir=actor->GetActorForwardVector();
         FRotator face=FRotationMatrix::MakeFromXZ(dir.GetSafeNormal2D(),normal).Rotator();
         if(i<3){face.Roll=0;face.Pitch=0;}
@@ -224,9 +283,13 @@ void APrismPawn::TownTick(float dt){
         actor->SetActorLocationAndRotation(p,face,false,nullptr,ETeleportType::TeleportPhysics);
         if(i<3){
             if(auto* person=Cast<AVigilCrew>(actor)){
-                if(meeting&&i==state.First&&PageAge>=2.3f&&PageAge<2.3f+dt)person->Salute=1.83f;
+                const auto& mark=gathering.Mark[i];
+                const float wave=mark.WaveAt;
+                if(meeting&&wave>=0&&PageAge>=wave&&PageAge<wave+dt)person->Salute=1.83f;
                 person->Salute=FMath::Max(0.f,person->Salute-dt);
-                person->Expedition(*this,dt,going||meeting?FMath::Min(moved,17.f):0.f,working&&!meeting);
+                AActor* partner=meeting&&mark.LookAt>=0?Members[mark.LookAt].Get():this;
+                const float step=meeting?(moved>32.f?0.f:moved):going?FMath::Min(moved,17.f):0.f;
+                person->Expedition(*partner,dt,step,working&&!meeting);
             }
         }else{
             const int r=i-3;
@@ -252,9 +315,14 @@ void APrismPawn::TownTick(float dt){
         Surveyor->SetActorLocationAndRotation(pos,FRotator(-7.*FMath::Abs(side),course.Rotation().Yaw+180.*arc.Turn,bank+1.8*side));
     }
     const FVector base=Ship->GetActorLocation();
-    CameraCenter=FMath::Vector2DInterpTo(CameraCenter,Center,dt,7.51f);
+    // Interpolate only the residual translation. Evaluating the pivot
+    // at the actual lens zoom and yaw prevents a sweep past the target.
+    const bool framing=LockToSite&&P::ValidSite(Selected)&&Follow<0&&!FlightCamera&&Remote<0;
+    const auto origin=framing?FrameSite(CamZoom,CamAngle):Center;
+    const auto deltaCenter=FMath::Vector2DInterpTo(CameraCenter-origin,FVector2D::ZeroVector,dt,7.51f);
     CamAngle=FMath::FInterpTo(CamAngle,MapAngle,dt,5.21f);
     CamZoom=FMath::FInterpTo(CamZoom,MapZoom,dt,6.74f);
+    CameraCenter=(framing?FrameSite(CamZoom,CamAngle):Center)+deltaCenter;
     FVector aim=base+FVector(CameraCenter.X,CameraCenter.Y,341.+APPShip::Height(CameraCenter.X,CameraCenter.Y));
     FVector eye;
     if(!state.AirTime)FlightCamera=false;
@@ -287,8 +355,14 @@ void APrismPawn::TownTick(float dt){
         aim=base+FVector(2171.,216.,1448.);
         Look(eye,aim,58.4f,-1.41f);
     }else if(meeting){
-        aim=PanelPosition(P::Berths)+FVector(0,-375,122);
-        eye=aim+FVector(-189.+141.*FMath::Clamp(double(PageAge)*.124,0.,1.),-534.-393.*(1.-FMath::SmoothStep(0.,3.4,double(PageAge))),84.);
+        // One chassis-mounted camera outside the return lock. Hold the
+        // frame when the group has taken its marks, without a long lateral pan.
+        const double move=FMath::SmoothStep(.06,3.63,double(PageAge));
+        // Leave snow below the nearest boots for the caption and control.
+        // The lens stays at shoulder height, not on a line through the faces.
+        aim=sill+FVector(0,-393,0.);
+        aim.Z=base.Z+APPShip::Height(aim.X-base.X,aim.Y-base.Y)+56.;
+        eye=aim+FVector(-82.+48.*move,-532.-187.*(1.-move),111.-13.*move);
         Look(eye,aim,67.f);
     }else if(P::ValidUnit(Follow)&&!Members[Follow]->IsHidden()){
         auto* actor=Members[Follow].Get();
@@ -436,24 +510,28 @@ void APrismPawn::BuildSurveyLOD(){
     if(!src)return;
     const auto& v=src->ProcVertexBuffer;
     const int32 side=FMath::RoundToInt(FMath::Sqrt(double(v.Num())));
-    if(side*side!=v.Num()||side<3||side%2==0)return;
-    const int32 cells=side-1;
+    if(side*side!=v.Num()||side<3)return;
+    const int32 split=FMath::RoundToInt(FMath::Sqrt(double(Ship->SurveyTiles.Num())));
+    if(split<1||split*split!=Ship->SurveyTiles.Num())return;
+    const int32 edge=side-1,cells=edge*split;
+    // A local patch need not have an even number of cells. Only the full
+    // global sample lattice must divide evenly by the aerial stride.
+    if(cells%2!=0)return;
     const int32 step=cells%4==0&&cells>=600?4:2;
     const int32 width=cells/step+1;
     TArray<FVector> pos,normals;
-    TArray<FVector2D> uv,profile;
+    TArray<FVector2D> uv;
     TArray<FColor> paint;
     TArray<int32> indices;
     const int32 count=width*width;
-    pos.Reserve(count);normals.Reserve(count);uv.Reserve(count);profile.Reserve(count);paint.Reserve(count);
+    pos.Reserve(count);normals.Reserve(count);uv.Reserve(count);paint.Reserve(count);
     indices.Reserve((width-1)*(width-1)*6);
     for(int32 j=0;j<=cells;j+=step)for(int32 i=0;i<=cells;i+=step){
-        const int32 k=j*side+i;
-        const FProcMeshVertex& sample=v[k];
+        const int32 x=FMath::Min(i/edge,split-1),y=FMath::Min(j/edge,split-1);
+        const auto* tile=Ship->SurveyTiles[y*split+x]->GetProcMeshSection(0);
+        const int32 k=(j-y*edge)*side+i-x*edge;
+        const FProcMeshVertex& sample=tile->ProcVertexBuffer[k];
         pos.Add(sample.Position);normals.Add(sample.Normal);uv.Add(sample.UV0);
-        FVector2D gap;
-        APPShip::Rift(sample.Position.X,sample.Position.Y,&gap);
-        profile.Add(gap);
         paint.Add(sample.Color);
         if(j&&i){
             const int32 first=pos.Num()-width-2;
@@ -464,8 +542,8 @@ void APrismPawn::BuildSurveyLOD(){
     SurveyGrid=Triangles(SiteArt,SurveyFar);
     SurveyGrid->SetWorldLocation(Ship->GetActorLocation());
     SurveyGrid->SetVisibility(false);
-    SurveyGrid->CreateMeshSection(0,pos,indices,normals,uv,profile,{},{},paint,{},false);
-    UE_LOG(LogTemp,Display,TEXT("PRISM_TERRAIN %d near / %d aerial"),v.Num(),pos.Num());
+    SurveyGrid->CreateMeshSection(0,pos,indices,normals,uv,paint,{},false);
+    UE_LOG(LogTemp,Display,TEXT("PRISM_TERRAIN %d near / %d aerial"),(cells+1)*(cells+1),pos.Num());
 }
 
 void APrismPawn::SurveyView(FVector eye,FVector base,float light,float gust){
@@ -473,18 +551,48 @@ void APrismPawn::SurveyView(FVector eye,FVector base,float light,float gust){
         const bool overhead=eye.Z-base.Z>(SurveyGrid->IsVisible()?7360.:8940.);
         if(SurveyGrid->IsVisible()!=overhead){
             SurveyGrid->SetVisibility(overhead);
-            Ship->GroundCover->SetVisibility(!overhead);
+            for(const auto& tile:Ship->SurveyTiles)tile->SetVisibility(!overhead);
+        }
+        if(auto* rocks=Ship->DriftRocks.Get();rocks&&rocks->GetNumSections()>=4){
+            const auto* cap=rocks->GetProcMeshSection(0);
+            const bool nearView=!overhead||eye.Z-base.Z<(cap->bSectionVisible?19700.:17700.);
+            if(cap->bSectionVisible!=nearView){
+                for(int j=0;j<4;++j)rocks->SetMeshSectionVisible(j,j<2?nearView:!nearView);
+            }
+        }
+        // The map has reached its 61-degree pitch before any building
+        // loses its low side faces. Preserve the wind rotor, upgrade kit
+        // and lighting when crossing this band in either direction.
+        for(auto& block:Ship->SurveyBlocks){
+            const auto* detail=block->GetProcMeshSection(1);
+            if(!detail||detail->ProcIndexBuffer.IsEmpty())continue;
+            const bool visible=!overhead||eye.Z-base.Z<(detail->bSectionVisible?30400.:28100.);
+            if(detail->bSectionVisible!=visible)block->SetMeshSectionVisible(1,visible);
+        }
+        // The tallest part of the tilted wreck is 110.2 m above the datum.
+        // Only use the exterior set above it. All sections stay in collision.
+        if(auto* skin=Ship->WreckSkin.Get();skin&&skin->GetNumSections()>12){
+            const double altitude=eye.Z-base.Z;
+            for(int32 i=12;i<skin->GetNumSections();i++){
+                const auto* part=skin->GetProcMeshSection(i);
+                if(!part||part->ProcIndexBuffer.IsEmpty())continue;
+                const bool nearView=!overhead||altitude<(part->bSectionVisible?12900.:11600.);
+                if(part->bSectionVisible!=nearView)skin->SetMeshSectionVisible(i,nearView);
+            }
         }
     }
     const FVector sun=-Ship->KeyLight->GetForwardVector();
     for(auto* mat:{SurveyIce.Get(),SurveyFar.Get()}){
         if(!mat)continue;
-        mat->SetScalarParameterValue(TEXT("Daylight"),light);
-        mat->SetScalarParameterValue(TEXT("Storm"),gust);
+        if(Handheld){
+            mat->SetScalarParameterValue(TEXT("Daylight"),light);
+            mat->SetScalarParameterValue(TEXT("Storm"),gust);
+        }
         mat->SetVectorParameterValue(TEXT("KeyVector"),FLinearColor(sun.X,sun.Y,sun.Z));
     }
     const FLinearColor none(3000.f,3000.f,1.f);
-    FLinearColor a=none,b=none;
+    FLinearColor a=none,b=none,third=none;
+    const bool gathering=Page==PrismUI::Editorial&&Slide>0;
     double first=DBL_MAX,second=DBL_MAX;
     auto anchor=[&](FVector p,float size){
         return FLinearColor((p.X-base.X)*.01,(p.Y-base.Y)*.01,1.f/size);
@@ -492,15 +600,16 @@ void APrismPawn::SurveyView(FVector eye,FVector base,float light,float gust){
     if(!SurveyGrid||!SurveyGrid->IsVisible()){
         for(int32 i=0;i<Members.Num();++i){
             const auto* agent=Members[i].Get();
-            if(agent->IsHidden())continue;
+            if(agent->IsHidden()||(gathering&&i>=3))continue;
             const auto p=agent->GetActorLocation();
             const auto d=FVector::DistSquared(eye,p);
             const auto foot=anchor(p,i<3?.584f:float(.714*agent->GetActorScale3D().Z));
-            if(d<first){second=first;b=a;first=d;a=foot;}
-            else if(d<second){second=d;b=foot;}
+            if(d<first){third=b;second=first;b=a;first=d;a=foot;}
+            else if(d<second){third=b;second=d;b=foot;}
+            else if(gathering)third=foot;
         }
     }
     SurveyIce->SetVectorParameterValue(TEXT("FootA"),a);
     SurveyIce->SetVectorParameterValue(TEXT("FootB"),b);
-    SurveyIce->SetVectorParameterValue(TEXT("FootC"),Remote>=0?anchor(Pad,.811f):none);
+    SurveyIce->SetVectorParameterValue(TEXT("FootC"),Remote>=0?anchor(Pad,.811f):gathering?third:none);
 }

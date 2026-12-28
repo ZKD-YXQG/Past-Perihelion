@@ -18,10 +18,10 @@ void Frame::transcript(int reel){
     for(int j=0;j<5;++j)circle(W+83,D*.38f,247+39*j,A(tone,.082f),1.05f,180);
     logo(x+28,y+46,25,tone);
     label(TEXT("ASTERIA    /    ")+Digits(reel+1)+TEXT("    +    06"),x+83,y,15,tone,453,Mono);
-    label(title[reel],x+82,y+24,36,Ivory,591,Title);
-    button(x+650,y+13,88,44,En?TEXT("中文"):TEXT("EN"),U::ToggleLocale,0,Mute);
-    button(x+752,y+13,120,44,PP_WORD("跳过本段","Skip reel"),U::SkipClip,0,White,false,.52f);
-    button(x+885,y+13,70,44,Q.Handheld?PP_WORD("菜单","Menu"):TEXT("ESC"),U::PickPage,U::Pause,White);
+    label(title[reel],x+82,y+24,36,Ivory,498,Title);
+    button(x+594,y+13,81,48,En?TEXT("中文"):TEXT("EN"),U::ToggleLocale,0,Mute);
+    button(x+686,y+13,172,48,PP_WORD("跳过本段","Skip reel"),U::SkipClip,0,White,false,.52f);
+    button(x+870,y+13,85,48,Q.Handheld?PP_WORD("菜单","Menu"):TEXT("ESC"),U::PickPage,U::Pause,White);
     for(int j=0;j<6;j++)rect(x+160.f*j,y+96,154,2.5,j==reel?tone:j<reel?A(tone,.39f):Border);
     for(int j=0;j<3;++j){
         auto* c=N::LogCue(reel,Q.LogStart+j);
@@ -44,7 +44,7 @@ void Frame::transcript(int reel){
 void Frame::credits(){
     float x=X-493,y=Y-356+14*(1-In);
     panel(x,y,986,712,Jade,.973f);x+=39;
-    heading(x,y+26,908,PP_WORD("制作人员与素材","Credits and sources"),TEXT("PRISM    /    0.0.7"));
+    heading(x,y+26,908,PP_WORD("制作人员与素材","Credits and sources"),TEXT("KEPLER    /    0.0.8"));
     auto row=[&](int j,FString item,FString body,C color){
         const float top=y+122+52*j;
         label(item,x,top,16,color,235,Strong);

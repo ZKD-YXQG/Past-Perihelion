@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "PrismJourney.h"
 #include "PrismSurvey.h"
+#include "PrismGathering.h"
 #include "PrismScenario.h"
 #include "PrismOutlook.h"
 #include "PrismTransport.h"
@@ -241,6 +242,16 @@ static State finish(int hero,int route,bool companion,int shore,int rating,int s
     return x;
 }
 static void flight(){
+    for(std::uint32_t x:{0u,719u,720u,1439u,1440u,31103999u,4294967295u}){
+        Journey sample;sample.BeginVoyage(x);const Int key=sample.Shore;
+        CHECK(sample.Impact().north>=2880&&sample.Impact().north<4320);
+        CHECK(sample.Impact().east>=-10800&&sample.Impact().east<10800);
+        for(int p:{YardFilm,Destination,Handoff,LastBurn,DescentFilm,SelfCheck,Field})sample.Change(p);
+        CHECK(sample.Shore==key&&sample.S.Landfall==sample.Impact().Shelf()&&sample.Valid());
+        Journey copy=sample;CHECK(copy.Impact().north==sample.Impact().north&&copy.Impact().east==sample.Impact().east);
+    }
+    CHECK(ImpactSite::Decode(0).Shelf()==0&&ImpactSite::Decode(1).Shelf()==1);
+    Journey bad;bad.Shore=ImpactSite::Count+2;CHECK(!bad.Valid());
     for(int i=0;i<Buses;++i){
         Router r;r.Begin(i);CHECK(!r.Ready());
         for(int j=0;j<9;++j)r.Press(r.Hint());
@@ -259,10 +270,9 @@ static void flight(){
         }
         CHECK(j.Rank==(aid?0:3));j.Change(LastBurn);
         for(int k=0;k<38*hz;++k)j.Steer(1.f/hz,0,0,false,false);
-        CHECK(j.Attempt==1);j.Change(AwakeCore);
-        CHECK(!j.Hit(0));
-        for(int k:RadarOrder)CHECK(j.Hit(k));
-        CHECK(!j.Hit(0)&&j.Disarmed==4);
+        CHECK(j.Attempt==1);
+        CHECK(NextAfterReel[2]==FlareFilm&&NextAfterReel[3]==LastBurn);
+        CHECK(ResumePhase(LegacyIntercept)==FlareFilm);
     }
 }
 static void entropy(){
@@ -337,7 +347,48 @@ static void survey(){
         }
     }
 }
+static void greeting(){
+    for(int first=0;first<3;first++)for(int second=0;second<3;second++){
+        if(first==second)continue;
+        const int late=3-first-second;
+        State s;s.Start(0,0);
+        CHECK(s.Wake(first)==Accepted);
+        CHECK(Gathering(s,2.).Count==1);
+        CHECK(AfterRevival(s)==0&&s.Wake(second)==NoPower);
+        s.D[Switchyard].Tier=1;
+        CHECK(s.Connect(Power)==Accepted&&s.Valid());
+        State empty=s;
+        empty.D[Passage].Tier=1;empty.Stage=2;
+        CHECK(AfterRevival(empty)==0);
+        CHECK(empty.Wake(second)==Accepted&&AfterRevival(empty)==1&&empty.Valid());
+        CHECK(s.Wake(second)==Accepted&&AfterRevival(s)==0);
+        s.D[Passage].Tier=1;s.Stage=2;
+        CHECK(s.Wake(late)==NoPath&&AfterRevival(s)==1);
+        auto pair=Gathering(s,5.);
+        CHECK(pair.Mark[first].LookAt==second&&pair.Mark[second].LookAt==first);
+        CHECK(pair.Last==second&&!pair.Mark[late].Present);
+        CHECK(s.Connect(Life)==Accepted&&s.Valid());
+        CHECK(s.Wake(late)==Accepted&&AfterRevival(s)==2&&s.Valid());
+        CHECK(Gathering(s,0.).Last==late);
+        Gathering prev(s,0.);
+        for(int tick=1;tick<=360;++tick){
+            const Gathering room(s,tick/60.);
+            for(int i=0;i<3;++i){
+                const auto& m=room.Mark[i];
+                const auto& old=prev.Mark[i];
+                CHECK(m.Present&&m.LookAt!=i&&room.Mark[m.LookAt].Present);
+                CHECK(std::hypot(m.X-old.X,m.Y-old.Y)<2.2);
+                for(int j=0;j<i;j++)CHECK(std::hypot(m.X-room.Mark[j].X,m.Y-room.Mark[j].Y)>146.);
+            }
+            prev=room;
+        }
+        CHECK(prev.Mark[late].Y>prev.Mark[first].Y&&prev.Mark[first].X<0&&prev.Mark[second].X>0);
+        for(int j=0;j<LogLength+1;j++)s.LogIt(Deployed,Rook,Melt);
+        CHECK(Gathering(s,3.).Count==3);
+    }
+}
 int main(){
+    greeting();
     survey();
     flight();entropy();switchgear();weather();rackChoice();
     CHECK(CompletedFilm(true,true,false,false,60,58,1.9f));

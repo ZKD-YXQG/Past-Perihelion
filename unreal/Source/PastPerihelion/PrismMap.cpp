@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: MIT
 #include "PrismPaint.h"
+#include "PrismMapLayout.h"
 #include "PPShip.h"
 #include "PrismLexicon.h"
+#if WITH_EDITOR
+#include "Misc/CommandLine.h"
+#include "UnrealClient.h"
+#endif
 
 namespace P7Draw {
 void Frame::map(){
-    if(Q.Page==U::Editorial||Q.Page==U::SwitchRoom||Q.Coda())return;
+    if(Q.Page==U::Editorial||Q.Scene==5||Q.Scene==4||Q.Coda())return;
     if(Q.Remote>=0){rig();return;}
     const auto f=S.Flow();
     const float margin=29;
@@ -14,12 +19,13 @@ void Frame::map(){
     const bool detail=Q.Selected>=0&&!Q.StationFold;
     // The toolbar moves when the order panel opens. Use the same footprint
     // for map layout, hit testing and drawing, including while the camera eases.
-    const float toolsX=detail?W-514.f:W-89.f;
-    const FBox2D toolsArea({toolsX-8.f,Y-65.f},{toolsX+63.f,Y+141.f});
+    const float toolWidth=Q.Handheld&&En?81.f:55.f;
+    const float toolsX=(detail?W-459.f:W-34.f)-toolWidth;
+    const FBox2D toolsArea({toolsX-8.f,Y-65.f},{toolsX+toolWidth+8.f,Y+141.f});
     const float mapEdge=detail?W-446.f:W-12.f;
     // The map retains its own projection. Only the clickable glyphs are
     // limited by the safe zone, so the player can still frame distant terrain.
-    struct Tag {int Id=0;float X=0,Y=0;bool Primary=false;C Color;};
+    struct Tag {int Id=0;float X=0,Y=0;bool Primary=false;C Color;bool Over=false,Expanded=false;};
     TArray<Tag> marks;
     for(int i=0;i<P::Sites&&Q.Follow<0&&!Q.FlightCamera;++i){
         FVector v=Q.PanelPosition(i)+FVector(0.,0.,(S.D[i].Tier?482.:112.));
@@ -30,7 +36,7 @@ void Frame::map(){
         if((x<375&&y<230)||(x<186&&y>Y-228&&y<Y+274))continue;
         if(x>W-321&&y<310)continue;
         bool active=S.D[i].Job>0,good=S.On(i),selected=Q.Selected==i;
-        bool hot=Q.Hover.Op==U::SelectSite&&Q.Hover.Arg==i;
+        bool hot=Q.CamZoom>=.75f&&Q.Tactical!=2&&Q.Hover.Op==U::SelectSite&&Q.Hover.Arg==i;
         bool open=i==P::Berths||S.Intact(P::Map[i].Before);
         bool primary=goal==i||selected||hot||active||i==P::Berths||(!S.Intact(i)&&S.D[i].Tier);
         if(Q.Tactical==1&&!primary)continue;
@@ -38,49 +44,79 @@ void Frame::map(){
         if(Q.Tactical==2&&good)color=P::Map[i].Draw<0?Green:P::Map[i].Draw>0?Amber:Jade;
         marks.Add({i,x,y,primary,color});
     }
-    // Labels for active work take priority. A second pass draws lines to any
-    // labels that had to be moved away from each other.
+    // Reserve every pin up front. Site names and action targets share the
+    // final rectangle even when projected coordinates are close together.
     marks.StableSort([](const Tag& a,const Tag& b){return a.Primary>b.Primary;});
-    TArray<FBox2D> used;
-    used.Add(toolsArea);
-    for(const auto& tag:marks){
-        float x=tag.X,y=tag.Y;
+    P::MapLayout::Plan<P::Sites> layout({12.f,107.f,mapEdge,D-144.f});
+    layout.protect({toolsX-8.f,Y-65.f,toolsX+toolWidth+8.f,Y+141.f});
+    layout.protect({margin-2.f,102.f,margin+285.f,233.f});
+    layout.protect({margin-2.f,Y-207.f,margin+78.f,Y+212.f});
+    if(!detail)layout.protect({W-264.f,102.f,W-26.f,258.f});
+    if(Q.StationFold&&Q.Selected>=0)layout.protect({W-319.f,220.f,W-27.f,270.f});
+    if(S.PromiseDue>S.Clock||S.Dark||S.Starved||S.HeatStrike||S.Dispute)
+        layout.protect({X-221.f,90.f,X+221.f,154.f});
+    if(S.AirTime>0&&!(detail&&Q.Unit==P::Pilot&&Q.Selected!=P::Berths))
+        layout.protect({X-177.f,D-233.f,X+177.f,D-178.f});
+    for(const auto& tag:marks)layout.project(tag.X,tag.Y);
+    for(int n=0;n<marks.Num();++n){
+        auto& tag=marks[n];
         int i=tag.Id;
         const auto& d=S.D[i];
-        bool expanded=(tag.Primary||Q.CamZoom<.75f||Q.Tactical==2);
-        const float w=expanded?(En?146.f:126.f):42.f;
-        float h=expanded?43.f:38.f;
+        const bool expanded=tag.Primary||Q.CamZoom<.75f||Q.Tactical==2;
+        const float w=expanded?FMath::Clamp(52.f+FMath::CeilToFloat(extent(N::Region(i),15.5f,Strong)),119.f,232.f):42.f;
         const bool plant=i>0&&(d.Tier||d.Job==P::Build);
-        const float clear=plant?FMath::Clamp((i==P::Wind||i==P::Relay?39.f:23.f)/FMath::Max(.13f,Q.CamZoom),16.f,159.f):0.f;
-        float left=0.f,upper=FMath::Max(107.f,y-h-clear);
-        bool hidden=false;
-        for(int n=0;n<6;n++){
-            // Keep the entire localized label inside the usable strip.
-            const bool besideTools=upper+h+2.f>=toolsArea.Min.Y&&upper-2.f<=toolsArea.Max.Y;
-            const float edge=besideTools?toolsX-12.f:mapEdge;
-            left=FMath::Clamp(x-w*.5f,12.f,FMath::Max(12.f,edge-w));
-            FBox2D box({left-3,upper-2},{left+w+3,upper+h+2});
-            bool clashes=false;
-            for(auto& area:used)if(area.Intersect(box)){clashes=true;break;}
-            if(!clashes){used.Add(box);break;}
-            if(n==5){hidden=true;break;}
-            upper+=n%2?-(n+1)*(h+6):(n+1)*(h+6);
-            upper=FMath::Clamp(upper,139.f,D-194.f);
+        const float gap=plant?FMath::Clamp((i==P::Wind||i==P::Relay?39.f:23.f)/FMath::Max(.13f,Q.CamZoom),16.f,159.f):tag.Primary?25.f:13.f;
+        tag.Expanded=expanded&&layout.place(n,w,43.f,gap);
+        if(!tag.Expanded&&!layout.place(n,42.f,38.f,gap))continue;
+        const auto box=layout.items[n].rect;
+        tag.Over=hit(box.l,box.t,box.r-box.l,box.b-box.t,U::SelectSite,i);
+        if(tag.Over||Q.Selected==i)tag.Color=Ivory;
+    }
+#if WITH_EDITOR
+    static const bool auditPins=FParse::Param(FCommandLine::Get(),TEXT("PrismInk"));
+    const bool tracePins=auditPins&&Q.Capture&&FScreenshotRequest::IsScreenshotRequested();
+    if(tracePins)for(int n=0;n<marks.Num();++n){
+        const auto& a=layout.items[n];
+        UE_LOG(LogTemp,Display,TEXT("PIN8 %d %d %d %.2f %.2f %.2f %.2f %.2f %.2f"),
+            Q.TickCount,marks[n].Id,int(a.visible),a.from.x,a.from.y,a.rect.l,a.rect.t,a.rect.r,a.rect.b);
+    }
+#endif
+    // Underlay first. Broken leaders stop outside other labels, even when
+    // a later pin would previously have been drawn on top of a glyph.
+    for(int n=0;n<marks.Num();++n){
+        if(!layout.items[n].visible)continue;
+        const auto& tag=marks[n];
+        float x=tag.X,y=tag.Y;
+        if(toolsArea.IsInsideOrOn({x,y}))continue;
+        if(tag.Primary||tag.Over){
+            float pulse=FMath::Frac(Time*.64f+tag.Id*.193f);
+            float radius=13.f+pulse*29.f;
+            for(int k=0;k<marks.Num();++k)if(layout.items[k].visible){
+                const auto box=layout.items[k].rect;
+                float dx=x-FMath::Clamp(x,box.l,box.r),dy=y-FMath::Clamp(y,box.t,box.b);
+                radius=FMath::Min(radius,FMath::Sqrt(dx*dx+dy*dy)-2.5f);
+            }
+            if(radius>7.f)arc(x,y,radius,0,360,A(tag.Color,.73f*(1-pulse)),1.64f,32);
         }
-        if(hidden)continue;
-        bool over=hit(left,upper,w,h,U::SelectSite,i);
-        auto color=tag.Color;
-        const bool select=Q.Selected==i;
-        if(over||select)color=Ivory;
-        if(tag.Primary||over||select){
-            float pulse=FMath::Frac(Time*.64f+i*.193f);
-            arc(x,y,13+pulse*29,0,360,A(color,.73f*(1-pulse)),1.64f,32);
-        }
-        const float anchor=FMath::Clamp(x,left+8.f,left+w-8.f);
-        if((FMath::Abs(upper+h-y)>1||FMath::Abs(anchor-x)>1)&&!toolsArea.IsInsideOrOn({x,y})){
-            line(x,y,anchor,upper+h*.5f,A(color,.62f),1.18f);
-            diamond(x,y,5.91f,color,1.65f);
-        }
+        layout.connector(n,[&](P::MapLayout::Point a,P::MapLayout::Point b){
+#if WITH_EDITOR
+            if(tracePins)UE_LOG(LogTemp,Display,TEXT("LINK8 %d %d %.2f %.2f %.2f %.2f"),
+                Q.TickCount,tag.Id,a.x,a.y,b.x,b.y);
+#endif
+            line(a.x,a.y,b.x,b.y,A(tag.Color,.62f),1.18f);
+        });
+        diamond(x,y,5.91f,tag.Color,1.65f);
+    }
+    for(int n=0;n<marks.Num();++n){
+        const auto& labelBox=layout.items[n];
+        if(!labelBox.visible)continue;
+        const auto& tag=marks[n];
+        const auto box=labelBox.rect;
+        float left=box.l,upper=box.t,w=box.r-box.l,h=box.b-box.t;
+        int i=tag.Id;
+        const auto& d=S.D[i];
+        const bool over=tag.Over,expanded=tag.Expanded,select=Q.Selected==i;
+        const auto color=tag.Color;
         float cx=left+21,cy=upper+h*.5f;
         rect(left,upper,w,h,over?A(color,.953f):A(Navy,tag.Primary?.909f:.732f));
         line(left,upper+h,left+w,upper+h,A(color,.87f),select?2.7f:1.3f);
@@ -97,10 +133,7 @@ void Frame::map(){
         FVector pos=Q.Members[i]->GetActorLocation();
         auto v=H.Project(pos);float x=v.X/K,y=v.Y/K;
         if(v.Z<=0||x<106||y<130||x>W-(detail?452.f:37.f)||y>D-155)continue;
-        const FBox2D target({x-16.f,y-16.f},{x+16.f,y+16.f});
-        bool hide=x+16.f>mapEdge;
-        for(const auto& box:used)hide|=box.Intersect(target);
-        if(hide)continue;
+        if(x+16.f>mapEdge||!layout.freeBox({x-16.f,y-16.f,x+16.f,y+16.f}))continue;
         C tone=CrewColor(i);
         diamond(x,y,12.f,A(Navy,.97f),5.3f);diamond(x,y,11.f,tone,1.7f);
         rect(x-3,y-3,6,6,tone);
@@ -116,7 +149,7 @@ void Frame::map(){
     const auto trust=Int(FMath::RoundToInt(S.Trust))+TEXT("%");
     FString names[]={PP_WORD("储电","Charge"),PP_WORD("舱温","Cabin"),PP_WORD("饮水","Water"),PP_WORD("口粮","Meals"),PP_WORD("合金","Alloy"),PP_WORD("信任","Trust"),PP_WORD("线程","Threads")};
     FString values[]={Int(int(S.Charge))+TEXT(" kWh"),F(S.Temp)+TEXT("°C"),F(S.Water)+TEXT(" L"),F(S.Meals),Int(int(S.Metal)),trust,Int(S.Threads())+TEXT(" / ")+Int(S.Capacity())};
-    FString rates[]={Flow(f.Net()),Flow(f.Heat-S.Temp),Tiny(f.Water),Tiny(f.Meals),TEXT(""),TEXT(""),FString(N::Grade(S.Computer()))};
+    FString rates[]={Flow(f.Net()),Flow(f.Heat-S.Temp),Tiny(f.Water),Tiny(f.Meals),TEXT(""),TEXT(""),FString(En&&S.Computer()==3?TEXT("Full"):N::Grade(S.Computer()))};
     C colors[]={f.Net()<0?Amber:Jade,S.Temp<2?Red:Ivory,S.Water<3?Amber:Blue,S.Meals<3?Amber:Green,White,S.Trust<24?Red:Jade,Lilac};
     const float cell=(W-305)/7;
     for(int i=0;i<7;++i){
@@ -124,8 +157,20 @@ void Frame::map(){
         if(hot)rect(x,0,cell,86,A(colors[i],.122f));
         line(x,20,x,68,A(White,.161f));icon(glyph[i],x+24,44,12,colors[i]);
         label(names[i],x+48,12,14,Mute,cell-57);
-        label(values[i],x+46,36,20.2f,White,cell*.516f,Strong);
-        if(!rates[i].IsEmpty())end(rates[i],x+cell-12,42,13.6f,colors[i],cell*.336f,Book);
+        const float available=cell-64.f;
+        float rate=0.f;
+        if(!rates[i].IsEmpty()){
+            const float a=extent(values[i],20.2f,Strong),b=extent(rates[i],13.6f,Book);
+            // Keep deltas together on the heading line when narrow cells
+            // cannot hold voltage, unit and signed rate at native size.
+            if(i<4 && (PixelScale<.8f||a+b>available) && extent(names[i],14,Book)+b+5.f<available){
+                end(rates[i],x+cell-12,12,13.6f,colors[i],b+1.f,Book);
+            }else{
+                rate=FMath::Min(b+1.f,available*b/FMath::Max(1.f,a+b));
+                end(rates[i],x+cell-12,42,13.6f,colors[i],rate,Book);
+            }
+        }
+        label(values[i],x+46,36,20.2f,White,available-rate,Strong);
     }
     button(W-91,19,65,47,Q.Handheld?PP_WORD("菜单","Menu"):TEXT("ESC"),U::PickPage,U::Pause,White);
     line(0,86,W,86,Border);
@@ -160,7 +205,7 @@ void Frame::map(){
     button(margin,189,226,39,Q.Handheld?PP_WORD("工地总览","All districts"):PP_WORD("工地总览     B","All districts    B"),U::PickPage,U::Options,Jade);
     if(S.AirTime>0&&!(detail&&Q.Unit==P::Pilot&&Q.Selected!=P::Berths))
         button(Q.Follow>=0?W-399:X-172,D-229,344,46,Q.FlightCamera?PP_WORD("退出机载画面","Leave drone camera"):PP_FORMAT("跟随无人机  /  %s","Drone  /  %s",N::Region(S.FlyTo)),U::FlightCam,0,Jade,false);
-    auto tool=[&](float at,FString s0,int op,int arg){button(toolsX,at,55,43,s0,op,arg,White);};
+    auto tool=[&](float at,FString s0,int op,int arg){button(toolsX,at,toolWidth,43,s0,op,arg,White);};
     tool(Y-57,TEXT("+"),U::Zoom,-1);tool(Y-8,TEXT("−"),U::Zoom,1);
     tool(Y+41,Q.Handheld?PP_WORD("复位","Home"):TEXT("R"),U::ResetMap,0);tool(Y+90,Q.Handheld?PP_WORD("图层","Map"):TEXT("V"),U::View,0);
     if(detail)order(W-438,120);
@@ -309,7 +354,9 @@ void Frame::order(float x,float y){
         const auto ok=S.Eligible(crew,id,action);
         const float duration=((d.Job?FMath::Max(0.f,d.Need-d.Work):S.Labour(id,action))/FMath::Max(.01f,S.Pace(crew,id)))+S.Travel(crew,id)/6.f;
         int price=d.Job?0:S.Price(id,action);
-        FString cost=PP_FORMAT("%d 合金     ·     约 %.1f h     ·     %+.1f kW","%d alloy     ·     ~%.1f h     ·     %+.1f kW",price,duration,-def.Draw);
+        FString cost=FMath::IsNearlyZero(def.Draw)?
+            PP_FORMAT("%d 合金     ·     约 %.1f h     ·     0 kW","%d alloy     ·     ~%.1f h     ·     0 kW",price,duration):
+            PP_FORMAT("%d 合金     ·     约 %.1f h     ·     %+.1f kW","%d alloy     ·     ~%.1f h     ·     %+.1f kW",price,duration,-def.Draw);
         label(ok==P::Accepted?cost:FString(N::Denied(ok)),x,row+32,15,ok==P::Accepted?Jade:Amber,364);
         button(x,row+66,363,52,FString(d.Job?PP_WORD("接手或协作","Join task"):N::Act(action)),U::Work,action,ok==P::Accepted?Jade:Amber,ok==P::Accepted,0,true);
     }

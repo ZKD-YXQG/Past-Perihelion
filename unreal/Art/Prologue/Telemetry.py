@@ -200,15 +200,15 @@ def scene(t,emergency=True):
     text(854,900,'NAV  /  07',23,B)
     text(1042,898,'VECTOR LOCKED' if drift<.14 else 'DEAD RECKONING' if drift<.99 else 'ATTITUDE UNBOUND',26,HOT if drift>.14 else ICE)
     text(2356,895,('FIELD ONLINE' if t>3.3 else 'RECHARGING') if not emergency else ('PROXIMITY WATCH' if not strike else 'PORT   /   IMPACT   T - %.1f'%(25.43-f)),30,OFF if strike else FG,1)
-    frame[::4]=(frame[::4].astype('uint16')*7//8).astype('B')
     return frame
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--refresh',action='store_true')
+    ap.add_argument('--failure-only',action='store_true')
     ap.add_argument('--fps',type=int,default=60);ap.add_argument('--sample',action='store_true')
     a=ap.parse_args();cv.setNumThreads(1)
-    for shot in ('failure','helm'):
-        folder=cache/('altimeter%d'%a.fps)/shot;folder.mkdir(parents=True,exist_ok=True)
+    for shot in (('failure',) if a.failure_only else ('failure','helm')):
+        folder=cache/(('kepler%d' if shot=='failure' else 'altimeter%d')%a.fps)/shot;folder.mkdir(parents=True,exist_ok=True)
         for i in ([0,126,277,529] if a.sample else range(a.fps*10)):
             dest=folder/f'{i+1:04}.jpg'
             if dest.exists() and not (a.sample or a.refresh):continue

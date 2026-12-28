@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "ZKD-YXQG/Past-Perihelion",
-  "current": "0.0.7",
-  "store_version": 7,
+  "current": "0.0.8",
+  "store_version": 8,
   "bundle": "com.pastperihelion.firstlight",
   "engine": "5.8",
   "editions": [
@@ -61,28 +61,35 @@
       "tag": "v0.0.7",
       "zh": "棱镜",
       "en": "Prism"
+    },
+    {
+      "version": "0.0.8",
+      "stage": "published",
+      "tag": "v0.0.8",
+      "zh": "开普勒船坞",
+      "en": "Kepler Yard"
     }
   ],
   "reels_seconds": {
-    "Yard": 21,
-    "Berth": 47,
-    "Approach": 60,
-    "Front": 26,
-    "Strike": 22,
-    "Land": 51
+    "Yard": 90,
+    "Berth": 56,
+    "Approach": 64,
+    "Front": 28,
+    "Strike": 25,
+    "Land": 55
   },
   "assets": {
-    "windows": "PastPerihelion-0.0.7-Win64-HD.zip",
-    "upgrade": "PastPerihelion-0.0.7-Win64-4K-Upgrade.zip",
-    "android": "PastPerihelion-0.0.7-Android-arm64-ASTC.apk",
-    "harmony": "PastPerihelion-0.0.7-HarmonyOS-arm64-unsigned.hap",
-    "hd": "Prism-0.0.7-HD60.mp4",
-    "master": "Prism-0.0.7-4K60.mp4",
-    "zh": "Prism-0.0.7.zh.srt",
-    "en": "Prism-0.0.7.en.srt",
+    "windows": "PastPerihelion-0.0.8-Win64-HD.zip",
+    "android": "PastPerihelion-0.0.8-Android-arm64-ASTC.apk",
+    "harmony": "PastPerihelion-0.0.8-HarmonyOS-arm64-unsigned.hap",
+    "hd": "Kepler-0.0.8-HD60.mp4",
+    "zh": "Kepler-0.0.8.zh.srt",
+    "en": "Kepler-0.0.8.en.srt",
     "suite": "Prism-Suite.wav",
     "portable": "Prism-Suite.mp3",
-    "source": "PastPerihelion-0.0.7-Source.zip"
+    "source": "PastPerihelion-0.0.8-Source.zip",
+    "shipyard": "Kepler-0.0.8-Shipyard.zip",
+    "viewer": "Kepler-0.0.8-Review.html"
   },
-  "checksum": "SHA256SUMS-v0.0.7.txt"
+  "checksum": "SHA256SUMS-v0.0.8.txt"
 }
