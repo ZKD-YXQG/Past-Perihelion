@@ -157,8 +157,8 @@ void Frame::map(){
     }
     sensors();
     // Power, cabin, food and trust share one scale, regardless of display aspect.
-    fade(0,0,W,211,A(Black,.81f));
-    rect(0,0,W,86,A(Navy,.79f));
+    fade(0,0,W,212,A(Black,.88f));
+    fade(0,0,W,148,A(Navy,.69f));
     logo(44,45,19,Jade);
     label(PP_FORMAT("第 %02d 日","DAY %02d",S.Day()),82,11,16,Ivory,114,Strong);
     label(N::At(S.Clock),81,35,25,White,119,Mono);
@@ -171,8 +171,8 @@ void Frame::map(){
     const float cell=(W-305)/7;
     for(int i=0;i<7;++i){
         float x=198.f+cell*i;bool hot=hit(x,0,cell,86,U::PickPage,i==6?U::Machine:i==5?U::Bill:U::Inventory);
-        if(hot)rect(x,0,cell,86,A(colors[i],.122f));
-        line(x,20,x,68,A(White,.161f));icon(glyph[i],x+24,44,12,colors[i]);
+        if(hot)fade(x,0,cell,86,A(colors[i],.113f));
+        line(x,26,x,60,A(White,.144f));icon(glyph[i],x+24,44,12,colors[i]);
         label(names[i],x+48,12,14,Mute,cell-57);
         const float available=cell-64.f;
         float rate=0.f;
@@ -212,11 +212,9 @@ void Frame::map(){
         mid(PP_FORMAT("承诺期限   %.1f h","Promise due   %.1f h",(S.PromiseDue-S.Clock)/6.f),X,125,17,Amber,431,Strong,true);
     }
     if(!detail){
-        button(W-259,106,228,44,PP_WORD("供热与收支","Heat and supply"),U::PickPage,U::Inventory,White);
-        button(W-259,158,228,44,PP_WORD("航行日志","Watch log"),U::PickPage,U::Entries,White);
         int left7=0;
         for(int i=0;i<3;++i)left7+=S.Access(i)==P::Accepted;
-        button(W-259,210,228,44,Q.Handheld?PP_FORMAT("应急电池舱    %d","Reserve cells    %d",left7):PP_FORMAT("应急电池舱    %d    I","Reserve cells    %d    I",left7),U::PickPage,U::SwitchRoom,left7?Amber:Mute);
+        button(W-259,106,228,48,Q.Handheld?PP_FORMAT("应急电池舱    %d","Reserve cells    %d",left7):PP_FORMAT("应急电池舱    %d    I","Reserve cells    %d    I",left7),U::PickPage,U::SwitchRoom,left7?Amber:Mute);
     }
     agents(margin,Y-202);
     button(margin,189,226,39,Q.Handheld?PP_WORD("工地总览","All districts"):PP_WORD("工地总览     B","All districts    B"),U::PickPage,U::Options,Jade);
@@ -247,22 +245,23 @@ void Frame::map(){
     }
     // Common bottom rail. The recommended order points to real work without queuing it.
     fade(0,D-209,W,209,A(Black,.768f),false,true);
-    rect(0,D-124,W,124,A(Navy,.89f));
-    line(0,D-124,W,D-124,Border);
+    fade(0,D-163,W,163,A(Navy,.947f),false,true);
+    line(25,D-124,W-25,D-124,A(Mute,.26f));
     auto speed=[&](int j,FString value,int speed7){
         button(27+58*j,D-97,53,44,value,U::Speed,speed7,Jade,Q.Pace==speed7);
     };
     speed(0,TEXT("II"),0);speed(1,TEXT("1×"),1);speed(2,TEXT("2×"),2);speed(3,TEXT("4×"),4);speed(4,TEXT("8×"),8);
     label(Q.Handheld?(Q.Pace?PP_WORD("轻触 II 暂停","Tap II to pause"):PP_WORD("暂停中   /   选择倍速继续","Paused   /   Tap a speed")):Q.Pace?PP_WORD("空格   暂停","Space   Pause"):PP_WORD("暂停中   /   空格继续","Paused    /    Space resumes"),29,D-40,15,Q.Pace?Mute:Amber,274,Strong);
-    const float navX=W-688;
-    const int nav[]={U::Crew,U::Bill,U::Machine,U::Ending,U::Help};
-    const TCHAR* navText[]={PP_WORD("船员","Crew"),PP_WORD("议事","Charter"),PP_WORD("机房","Server"),PP_WORD("去留","Fate"),PP_WORD("指引","Guide")};
-    for(int i=0;i<5;++i)button(navX+i*97,D-100,89,56,navText[i],U::PickPage,nav[i],i==2?Lilac:i==3?Amber:White);
-    button(W-196,D-100,168,56,PP_WORD("棱镜空间","Prism"),U::EnterCore,-1,Lilac,false,0,false);
-    if(S.Entry(0))logline(0,navX+2,D-30,636);
+    const float navX=W-605;
+    button(navX,D-100,108,53,PP_WORD("船员","Crew"),U::PickPage,U::Crew,White);
+    button(navX+117,D-100,108,53,PP_WORD("机房","Server"),U::PickPage,U::Machine,Lilac);
+    button(navX+234,D-100,156,53,PP_WORD("棱镜空间","Prism"),U::EnterCore,-1,Lilac);
+    button(navX+399,D-100,176,53,PP_WORD("值班手册  +","Watch desk  +"),U::PickPage,U::Directory,Gold);
+    if(S.Entry(0))logline(0,navX+2,D-34,569);
     float w=navX-357;
     bool hover=hit(338,D-108,w,97,U::FocusHome,0,0,!detail);
-    rect(338,D-108,w,97,A(hover?Jade:White,hover?.11f:.028f));rect(338,D-108,3,96,Jade);
+    if(hover)fade(338,D-108,w,97,A(Jade,.098f),true);
+    line(338,D-99,338,D-28,hover?Jade:A(Jade,.57f),1.8f);
     label(S.Stage==1?PP_WORD("第一章    /    最初的热量","CH 01    /    First heat"):PP_WORD("第二章    /    白风","CH 02    /    White wind"),357,D-98,14,Jade,w-58,Strong);
     FString orderName=N::Goal(next);
     if(next>=0)orderName=FString(N::Act(S.Action(next)))+TEXT("   /   ")+orderName;
@@ -273,27 +272,26 @@ void Frame::map(){
     end(PP_WORD("定位","Locate"),325+w,D-63,15,hover?White:Jade,77);
 }
 void Frame::agents(float x,float y){
+    // Only live links occupy the watch rail. Sleeping crew remain in Crew.
+    int slot=0;
     for(int i=0;i<P::Units;i++){
+        if(!S.Running(i))continue;
         const auto& u=S.A[i];
-        bool awake=S.Running(i),active=u.Duty!=P::Idle;
-        bool hot=hit(x,y+68*i,63,63,U::FocusAgent,i);
-        if(!awake&&Q.Buttons.Num()&&Q.Buttons.Last().Op==U::FocusAgent&&Q.Buttons.Last().Arg==i){
-            auto& btn=Q.Buttons.Last();btn.Op=i<3?U::ViewCrew:U::PickPage;btn.Arg=i<3?i:U::Machine;
-        }
-        C tone=awake?CrewColor(i):Mute;
-        rect(x,y+68*i,64,64,A(Navy,.93f));
-        portrait(i,x+4,y+68*i+4,56,awake?1.f:.284f);
-        if(!awake)label(TEXT("Z"),x+45,y+68*i+5,13,White,16,Mono);
-        if(Q.Follow==i||hot)rim(x,y+i*68,64,64,tone,2);
-        if(active)bar(x+3,y+i*68+59,58,4,u.Duty==P::Return?1.f-float(u.Home)/FMath::Max(1,u.HomeMax):
-            S.D[u.Target].Need?S.D[u.Target].Work/S.D[u.Target].Need:0.f,tone);
+        const float top=y+68*slot++;
+        const bool hot=hit(x,top,63,63,U::FocusAgent,i);
+        const C tone=CrewColor(i);
+        rect(x,top,64,64,A(Navy,.69f));
+        portrait(i,x+3,top+3,58,1.f);
+        if(Q.Follow==i||hot)rim(x,top,64,64,tone,1.76f);
+        if(u.Duty!=P::Idle)bar(x+3,top+59,58,3,u.Duty==P::Return?1.f-float(u.Home)/FMath::Max(1,u.HomeMax):
+            P::ValidSite(u.Target)&&S.D[u.Target].Need?S.D[u.Target].Work/S.D[u.Target].Need:0.f,tone);
         if(hot){
-            panel(x+73,y+i*68,223,64,tone);
-            label(N::Name(i),x+89,y+i*68+5,17,White,190,Strong);label(awake?N::Process(u.Duty):PP_WORD("离线","Offline"),x+89,y+i*68+35,14,tone);
+            fade(x+68,top,274,64,A(Navy,.98f),true);
+            label(N::Name(i),x+87,top+5,17,White,190,Strong);
+            label(N::Process(u.Duty),x+87,top+35,14,tone);
         }
     }
 }
-
 
 void Frame::order(float x,float y){
     int id=Q.Selected;

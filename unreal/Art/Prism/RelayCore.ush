@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MIT
+float3 p=(PosWS-PortOrigin)*.01;
+float3 n=normalize(Nrm);
+float facing=abs(dot(n,Sight));
+float glint=pow(saturate(1.-facing),2.21);
+float light=saturate(dot(n,normalize(float3(-.38,-.42,.79)))*.53+.56);
+float3 q=p/float3(2.62,2.62,2.2);
+float3 l=abs(frac(q+.5)-.5)/max(fwidth(q),.00015);
+float grid=1.-smoothstep(.1,.86,min(l.z,min(l.x,l.y)));
+float beam=exp2(-abs(Sweep-p.x)*.187);
+float stripGlow=exp2(-abs(Sweep-p.x)*1.82);
+float a=.041+.393*light*light+.315*glint+.071*grid;
+float emboss=pow(saturate(dot(reflect(-normalize(Sight),n),normalize(float3(.112,-.47,.874)))),19.);
+float flow=pow(saturate(.5+.5*sin(dot(p,float3(.315,.122,.351))-PulseTime*5.7)),12.);
+float3 color=Ink*(a*Gain+stripGlow*.91+beam*.266)+float3(.001,.008,.011);
+color+=Mark*(Ink*flow*.64+float3(.35,.43,.45)*glint)+float3(.08,.102,.145)*emboss;
+return float4(color,1);

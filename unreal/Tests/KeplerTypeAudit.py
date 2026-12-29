@@ -133,16 +133,22 @@ def check(path):
                 page=f'Log_{reel}_{start}'
                 if page not in by_title:raise ValueError(f'Missing page {page}')
                 rows=by_title.pop(page)
-                fields=[r[-1] for r in rows if r[1]==3][1:-1]
-                text=''.join(r[-1] for r in rows if r[1]==0)
-                want=[]
-                story=''
-                for _,a,b,tag,zh,en in track[start:start+3]:
-                    want.extend((f'{int(a)//60:02d} : {int(a)%60:02d}',tag))
-                    story+=zh if args.transcript=='zh' else en
+                # The language switch, ESC, and navigation labels can share
+                # the book face. Bind each body to its own time/tag pair so
+                # a word moved into a neighbouring entry cannot pass.
+                mono=[j for j,r in enumerate(rows) if r[1]==3]
+                lines=track[start:start+3]
+                if len(mono)!=2+2*len(lines):
+                    raise ValueError(f'Unexpected number of text groups on {page}')
+                for j,(_,a,b,tag,zh,en) in enumerate(lines):
+                    tick,caption,stop=mono[1+2*j:4+2*j]
+                    if rows[tick][-1]!=f'{int(a)//60:02d} : {int(a)%60:02d}' or rows[caption][-1]!=tag:
+                        raise ValueError(f'Broken time or tag on {page} line {j+1}')
+                    words=[r[-1] for r in rows[caption+1:stop] if r[1]==0]
+                    expected=zh if args.transcript=='zh' else en
+                    if not words or compact(''.join(words))!=compact(expected):
+                        raise ValueError(f'Broken transcript on {page} line {j+1}')
                     stats['transcript_cues']=stats.get('transcript_cues',0)+1
-                if fields!=want or compact(text)!=compact(story):
-                    raise ValueError(f'Broken time, tag or transcript on {page}')
         if by_title or stats.get('transcript_cues')!=len(cues):raise ValueError('Unexpected transcript length')
     if args.language:
         cue_count=0

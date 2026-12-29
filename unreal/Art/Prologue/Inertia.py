@@ -61,6 +61,7 @@ def transparent7(label):
 def visible7(o):
     o.visible_shadow=False;o.visible_glossy=False;o.visible_diffuse=False;o.visible_transmission=False
     return o
+from FieldLaw import band as deflectorBand,port as deflectorPort
 def impulse7(center,when,rank,radial,delay=.0):
     # Curved patch at the tangent to the envelope. The wave starts at the
     # contact and propagates outward. The remnant flows toward the stern.
@@ -69,7 +70,7 @@ def impulse7(center,when,rank,radial,delay=.0):
     n,wire=graph(m)
     def calc(k,p,q):return n('Math',{0:p,1:q},operation=k).outputs[0]
     uv=n('TexCoord').outputs['Generated'];uvw=n('SeparateXYZ',{0:uv})
-    xy=n('CombineXYZ',{0:uvw.outputs[0],1:uvw.outputs[2]}).outputs[0]
+    xy=n('TexCoord').outputs['UV']
     d=n('VectorMath',{0:xy,1:(.5,.5,0)},operation='DISTANCE').outputs[1]
     wr=n('TexNoise',{'Vector':uv,'Scale':7.3,'Detail':4.7,'Roughness':.641,'Distortion':.472}).outputs[0]
     phase=n('Value').outputs[0];gain=n('Value').outputs[0]
@@ -94,10 +95,18 @@ def impulse7(center,when,rank,radial,delay=.0):
         x=(2*i/h-1)*r
         for j in range(h+1):
             z=(2*j/h-1)*r
-            pts.append((x,.0021*x*x+.0067*z*z+.19*z,z))
+            # Lay the emissive crest on the same canopy as in commissioning.
+            up,beam,depth=deflectorBand(center.x+x)
+            up0,beam0,depth0=deflectorBand(center.x)
+            theta=math.asin((center.z-up0)/depth0)+z/depth0
+            pts.append((x,-beam*cos(theta)-center.y,up+depth*sin(theta)-center.z))
             idx=i*(h+1)+j
             if i*j:faces.append((idx-h-2,idx-1,idx,idx-h-1))
     o=visible7(mesh('Stand-off ripple',pts,faces,[m],smooth=True))
+    coords=o.data.uv_layers.new(name="Wavefront")
+    for loop in o.data.loops:
+        i,j=divmod(loop.vertex_index,h+1)
+        coords.data[loop.index].uv=(i/h,j/h)
     for t in (0,1.1):pos(o,V(center)-V((t*6,0,0)),event7(when+t))
     lamp=light('Field scattering',center,(0,0,0),(.181,.522,1.),0.,7.1,'POINT')
     for t,g in [(-.041,.0),(.041,95637*rank),(.18,14416*rank),(.67,631*rank),(.96,.0)]:
@@ -113,8 +122,8 @@ def ward7():
         at7(obj,p,(-85.3,55.7,-9.33),rr.uniform(-.86,7.22),rr.uniform(.18,2.02),rr)
     # Repeated, low-energy glances. The larger strike after this shot trips
     # the aft accelerometer at MET 105.34. It is counted on the bridge.
-    for k,(pt,when,radius) in enumerate([((102,-55,20.3),3.39,2.56),((141,-56,9.),5.08,1.71),((168,-54,18.),6.31,1.38)]):
-        p=V(pt)
+    for k,(pt,when,radius) in enumerate([((102,-55,20.3),3.39,2.81),((141,-56,9.),5.08,2.48),((168,-54,18.),6.31,3.106)]):
+        p=V((pt[0],deflectorPort(pt[0],pt[2]),pt[2]))
         fragment=stone('Unbound',stoneMat,k+142,5)
         fragment.scale=(radius,)*3
         gain=(radius/2.)**1.4
@@ -124,6 +133,7 @@ def ward7():
             pos(fragment,p+vin*min(0,dt)+vout*max(0,dt),event7(t))
             kv(fragment,'rotation_euler',(.634*t,.238*t,.663*t+.82*max(0,dt)),event7(t))
         impulse7(p,when,gain,32.7+3.*radius)
+        shear12(p,when,k,radius,vout,stoneMat)
         # Small flakes follow the glancing branch. They never reverse or home.
         dust=Parts()
         mat=material('Field excitation',(.26,.632,.991),.1,.34,4.01)

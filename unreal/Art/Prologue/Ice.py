@@ -136,6 +136,15 @@ elif shot=='hush':
     for i in range(6):
         bloom('Column',(-106,-3.,31.),(97.,71.,103.),smoke,-14+i*5.,18.,(-162.,88.,161.))
     camera(lambda t:((288.-179*t,-446.+128*t,114.7-46.3*t),(-4.,43.,16.47),29-3*t,2.-2.97*t),41)
+if shot=='bowshock':
+    # The 14-second transfer used a camera-relative chart. Translate the
+    # fragments into the surface chart too, without inheriting the hull roll.
+    free12=axis('Detached cooling cassettes')
+    def inertial12(f):
+        elapsed=clock8(f,sec,fps)
+        return offset(elapsed-ENTRY)+V((-16.64,-.4,-.7))*elapsed**2
+    kcurve(free12,'location',inertial12,N-1)
+    exodus7(free12,F,24.)
 if shot not in ('bowshock','strikeice'):load('EntryWeather')
 if pickup or shot=='hush':load('ThermalWear')
 if shot in ('strikeice','hush'):load('IceScar')

@@ -6,7 +6,7 @@ load('ShipSkin')
 load('Maneuver')
 load('Ironwork')
 load('PressureForms')
-load('DockJoint');load('Equipment10')
+load('DockJoint');load('ThermalJoint');load('Equipment10')
 bpy.data.objects.remove(old,do_unlink=True)
 SHEET=manifest()
 verify(SHEET)
@@ -62,16 +62,10 @@ def build_carriers10():
             delta=(0.,0.,27.62)
             install(code+' / supply',delta,15.6+max(0.,stop-18.),stop-dt,stage,tag=code)
         for lane in range(3):
-            stop=33.17-.267*lane-dt
-            unit=install('Radiator '+suffix+str(lane+1),(0.,side*12.05,0.),31.21+lane*.047,stop,'Thermal',
-                         shell9[side,1],f'wing-{suffix}{lane}')
-            for k in range(8):
-                leaf=leaf_model(unit,F)
-                if side>0:leaf.scale.y=-1.
-                leaf.location=leaf_station(lane,k,side)
-                leaf.rotation_euler=(side*LEAF_PITCH[lane],0,0)
-                leaf.name=f'{suffix}{lane+1} / panel {k+1:02}'
-                leaf['System']='FIN'
+            # A fixed trunnion is carried by the seated aft shoe. Only the
+            # bearings rotate. The fin deployment is keyed in ThermalJoint.
+            install('Radiator '+suffix+str(lane+1),(0.,0.,0.),31.2,31.2,'Thermal',
+                    shell9[side,1] if lane!=2 else shell9[side,2],f'wing-{suffix}{lane}')
     for k,(i,j,name,_) in enumerate(BLOCKS):
         q=install(name+' / pressure cell',(0,0,0),0.,0.,'Cell',tag=name)
         q['Limits']=(STATIONS[i],STATIONS[j])
@@ -108,6 +102,7 @@ print('MACHINERY READY',len(shop.objects),'OBJECTS',len(s.objects),flush=True)
 reservation11()
 load('Crane')
 load('ArcYard')
+load('ReliefFit')
 # Drawing and corridor relays get real illumination rather than composited
 # on-screen graphics. Aiming lights follow the work at full scale.
 def work_lights10():
@@ -128,11 +123,11 @@ shots10=[
  (9.6,12.6,'04  Pressure train',(214,-170,81),(119,-144,59),(21,2,18),(-23,0,-1),29,33,-4,0),
  (12.6,15.6,'05  Paired collars',(62,-46,23),(42,-38,14),(33,-16,9),(32,-19,7.53),35,42,-2,0),
  (15.6,18.6,'06  Power and remass',(-179,-98,46),(-88,-95,16),(-135,-32,21),(-64,-28,0),31,32,2,0),
- (18.6,21.6,'07  CP-171',(-96.402,-37.12,-11.23),(-87.921,-35.11,-12.181),(-91.731,-28.,-13.64),(-91.267,-28.,-13.682),44,39,-4,1),
+ (18.6,21.6,'07  CP-171',(-94.738,-35.22,-10.976),(-89.637,-34.963,-11.368),(-92.37,-28.,-13.739),(-91.157,-28.,-13.658),43,43,-1.3,1.1),
  (21.6,24.6,'08  First passage',(25.32,-.327,1.787),(29.76,-.053,1.713),(33.14,-.073,1.784),(36.52,.124,1.831),29,26,0,0),
  (24.6,27.6,'09  Open ship',(308,-186,106),(167,-181,79),(45,0,0),(-86,0,1),27,31,5,1),
  (27.6,31.2,'10  Cladding',(85,-477,164),(-104,-474,128),(23,-12,0),(-28,-1,3),34,35,1,-3),
- (31.2,33.6,'11  Radiator shoes',(-80,-182,101),(-164,-218,107),(-117,-49,28),(-179,-59,26),32,30,-3,-1),
+ (31.2,33.6,'11  Radiator shoes',(-57,-50,51),(-81,-58,67),(-133,-61,31),(-137,-64,32),31,30,-4,-9),
  (33.6,36.001,'12  Hand-over',(-512,-614,229),(-588,-537,168),(-39,0,4),(-40,0,5),44,44,-5,-2)]
 def gallery_eye(v):
     t=v*(N-1)/60.

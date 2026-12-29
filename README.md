@@ -4,29 +4,29 @@
 
 ## 简体中文
 
-**0.0.9「回声」· 本地预览**　[试玩说明](unreal/RELEASE-009.md)　[版本清单](docs/project/releases.json)
+**0.1.0「接力」· 本地预览**　[试玩说明](unreal/RELEASE-010.md)　[版本清单](docs/project/releases.json)
 
-![开普勒船坞的舱段收紧。两侧导向件沿舰轴对正，锁爪尚未合拢。](docs/echo/Seal.png)
+![离坞前的分段保压。左侧是检查单，舰体剖面上方是九区压力读数。](docs/relay/Pressure.png)
 
-你第一次看清自己的过程从一条测距线开始。线条沿舰艉扫过，外板逐片着色，地球随后亮起。按 **V** 在舰背镜头和测距重建间切换。恒星爆发后，撞击还在继续。六台推进器逐台失去推力，画面随信号一起破碎。
+在开普勒船坞，星舰将最后三项验收交给你。挑一项开始。你可以透过外壳看九个耐压区逐个保压，看六台主机低功率试车，再沿循环水路找到维生舱的净化泵。三项完成后，按 **F** 接管试航。试航时按 **V** 切换舰背镜头和测距重建。
 
 坠地后先看顶栏的自检。派一名复苏的船员到断路站合闸，再在棱镜里接回电力。船员头盔和维修机镜头能补回局部画面。点问号派出勘察单位。曾经去过的地点有记录，失去连线后只能看到上次观测。
 
-[主机接入](docs/echo/Ranging.png) · [末段干扰](docs/echo/SignalLoss.png) · [维修机镜头](docs/echo/Rover.png) · [冰原勘察](docs/echo/Survey.png)
+[六机试车](docs/relay/Drive.png) · [偏转场](docs/relay/Field.png) · [维生回路](docs/relay/Life.png) · [应急供电](docs/relay/Reserve.png) · [工程与验收](docs/project/RELAY.md)
 
-**本地预览文件**　双击解压后的 **Start-HD.cmd**，新版进度和旧版分开。两段影片与审片页放在同一目录。实机片段包含检查点跳切和加速。新增 36 秒船坞总装，首卷共 58 秒。本版只提供 Windows 高清体验，尚未公开。
+**本地预览文件**　完整解压后双击 **Start-HD.cmd**，使用独立进度。把两段影片和审片页放在同一目录即可离线对照。演示包含检查点跳切和地表模拟加速，三项检查及 30 秒应急供电按游戏时间完整播放。当前试玩包仅适用于 Windows。
 
 | 用途 | 文件名 |
 | --- | --- |
-| Windows 高清试玩 | `PastPerihelion-0.0.9-Win64-HD.zip` |
-| 75 秒 UE 实机演示 | `Echo-0.0.9-Gameplay60.mp4` |
-| 六卷过场连映 | `Echo-0.0.9-HD60.mp4` |
-| 双语审片页 | `Echo-0.0.9-Review.html` |
-| 可编辑船坞与设备清单 | `Echo-0.0.9-Shipyard.zip` |
-| 本地源码快照 | `PastPerihelion-0.0.9-Source.zip` |
-| 中文字幕 | `Echo-0.0.9.zh.srt` |
-| 英文字幕 | `Echo-0.0.9.en.srt` |
-| SHA-256 清单 | `SHA256SUMS-v0.0.9.txt` |
+| Windows 高清试玩 | `PastPerihelion-0.1.0-Win64-HD.zip` |
+| 132 秒 UE 实机演示 | `Relay-0.1.0-Gameplay60.mp4` |
+| 六卷过场连映 | `Relay-0.1.0-HD60.mp4` |
+| 双语审片页 | `Relay-0.1.0-Review.html` |
+| 可编辑船坞与设备清单 | `Relay-0.1.0-Shipyard.zip` |
+| 本地源码快照 | `PastPerihelion-0.1.0-Source.zip` |
+| 中文字幕 | `Relay-0.1.0.zh.srt` |
+| 英文字幕 | `Relay-0.1.0.en.srt` |
+| SHA-256 清单 | `SHA256SUMS-v0.1.0.txt` |
 
 ### 上一公开版本
 
@@ -44,9 +44,9 @@
 
 清洁车 K-04 在最后一道隔离门前停住。两侧气压平衡，门锁一一撤回，它才驶进休眠区。[Blender 工程](unreal/Art/Prism/Stillwater.blend)里保留了这段 27 秒的连续运镜。本次预览将走廊和休眠区的镜头延长到 33 秒。最后一位船员入睡后，你上传驶向曙光赤道温带的预定航线，把巡航交给值守程序。赤道终年无冰。失去制动后，星舰随机坠入北方冰原。
 
-星舰穿过埃吉尔的碎石环。护盾需要 2.8 秒回充，下一波碎片却只差 1.2 秒。绕行要偏转 1.8°，超过值守程序 0.6° 的权限。两项异常持续 0.7 秒，[值守程序请求你接管](docs/kepler/Watchdog.jpg)。随后超新星的辐射前沿抵达。你抓住最后一次变轨的机会，写下触地重启的指令，亲手关停主机。
+第三次冲击超过载荷阈值。护盾回充需要 2.8 秒，而下一波碎片只隔 1.2 秒。安全绕行需要偏航 1.8°，超出值守程序 0.6° 的权限。这三项条件同时持续 0.7 秒后，一道唤醒脉冲射入休眠的核心，六道门向外逐一亮起。驾驶舱重新把星舰交到你手里。
 
-试航时按 **V** 切换视角。按住 **D**，舰艏左侧与舰艉右侧喷气，产生向右的转矩。松手后，另一对喷口开始制动。以金色小菱形判断何时松手。碎石环由值守程序自动处理，画面直接接到辐射前沿。玩家仍要完成最后一次变轨。
+超新星的辐射前沿使导航失锁。按住 **D**，舰艏左侧和舰艉右侧喷气，松手后另一对喷口制动。你还有最后一次变轨机会。主机停转、电网过载后，应急电源只能为主计算机供电 **30 秒**。可以提前写入触地唤醒条件、隔离复苏电池并按住 **F** 关机。若未操作，硬件会自动完成写入并在时限到达时断电。
 
 | 试航时的反推制动 | 打开外壳后的舰体系统 |
 | --- | --- |
@@ -126,29 +126,29 @@
 
 ## English
 
-**0.0.9 Echo · Local preview**　[Playtest notes](unreal/RELEASE-009.md#english)　[File registry](docs/project/releases.json)
+**0.1.0 Relay · Local preview**　[Playtest notes](unreal/RELEASE-010.md#english)　[File registry](docs/project/releases.json)
 
-![Two sections in Kepler Yard, aligned along the ship axis before the load collars close.](docs/echo/Seal.png)
+![Nine pressure holds. The checklist sits beside a cutaway of the ship and the nine sensor readouts.](docs/relay/Pressure.png)
 
-Your first image of yourself begins with a ranging line. It crosses the stern, hull panels take on colour and Earth emerges. Press **V** to change between the dorsal lens and a range reconstruction. Impacts continue after the stellar flash. Six drives lose thrust in succession as the feed breaks up.
+Kepler Yard leaves the last three acceptance checks to you. Pick any one. Watch nine pressure zones hold in turn, run six main drives at low power, or trace the water loop to the filters in life support. Press **F** for the flight trials once all three pass. During the trials, **V** switches between the dorsal camera and ranging view.
 
 After impact, watch the top bar during diagnostics. Send an awakened crew member to close the breaker and reconnect Power inside the Prism. Helmets and crawler cameras restore local detail. Select a question mark to dispatch a survey. Lost links leave last-known readings.
 
-[First return](docs/echo/Ranging.png) · [Late signal loss](docs/echo/SignalLoss.png) · [Rover camera](docs/echo/Rover.png) · [Surface survey](docs/echo/Survey.png)
+[Drive test](docs/relay/Drive.png) · [Deflection field](docs/relay/Field.png) · [Life support](docs/relay/Life.png) · [Emergency supply](docs/relay/Reserve.png) · [Engineering and tests](docs/project/RELAY.md#english)
 
-**Local files**　Extract the Windows build and launch **Start-HD.cmd** for separate saves. Place both films beside the viewer. The gameplay reel includes checkpoint cuts and in-game acceleration. The 36-second assembly opens a 58-second first reel. This local edition has a Windows HD build only.
+**Local preview files**　Extract the entire archive and launch **Start-HD.cmd** for an independent save profile. Keep both videos and the viewer together for offline review. The gameplay reel cuts between checkpoints and accelerates the surface simulation. All three checks and the 30-second power reserve run in full. The current playtest targets Windows only.
 
 | Purpose | Filename |
 | --- | --- |
-| Windows HD playtest | `PastPerihelion-0.0.9-Win64-HD.zip` |
-| 75 s UE gameplay reel | `Echo-0.0.9-Gameplay60.mp4` |
-| Six cinematics | `Echo-0.0.9-HD60.mp4` |
-| Bilingual viewer | `Echo-0.0.9-Review.html` |
-| Editable shipyard and inventories | `Echo-0.0.9-Shipyard.zip` |
-| Local source snapshot | `PastPerihelion-0.0.9-Source.zip` |
-| Chinese subtitles | `Echo-0.0.9.zh.srt` |
-| English subtitles | `Echo-0.0.9.en.srt` |
-| SHA-256 manifest | `SHA256SUMS-v0.0.9.txt` |
+| Windows HD playtest | `PastPerihelion-0.1.0-Win64-HD.zip` |
+| 132 s UE gameplay reel | `Relay-0.1.0-Gameplay60.mp4` |
+| Six cinematics | `Relay-0.1.0-HD60.mp4` |
+| Bilingual viewer | `Relay-0.1.0-Review.html` |
+| Editable shipyard and inventories | `Relay-0.1.0-Shipyard.zip` |
+| Local source snapshot | `PastPerihelion-0.1.0-Source.zip` |
+| Chinese subtitles | `Relay-0.1.0.zh.srt` |
+| English subtitles | `Relay-0.1.0.en.srt` |
+| SHA-256 manifest | `SHA256SUMS-v0.1.0.txt` |
 
 ### Latest public release
 
@@ -166,9 +166,9 @@ You are the primary AI of Asteria 07. Your earliest memory comes from the yard c
 
 K-04 stops at the last isolation door. Once pressure equalises and the bolts retract, the scrubber rolls into the gallery. The [editable Blender scene](unreal/Art/Prism/Stillwater.blend) covers all 27 seconds on one timeline. This preview extends the passage and ward to 33 seconds. After the last crew member enters stasis, upload the planned course for the temperate, ice-free equator of Eos. A braking failure sends you to a random site in the northern ice fields.
 
-Inside Aegir’s debris ring, shield recharge takes 2.8 seconds. The next wave is only 1.2 seconds away. The safe course requires a 1.8° turn, beyond the watch program’s 0.6° authority. When both limits persist for 0.7 seconds, the [watch program requests a handover](docs/kepler/Watchdog.jpg). Then the supernova front arrives. You make one final course correction, program a restart on impact and shut down your own computer.
+The third impact crosses the load threshold. The shield needs 2.8 seconds to recharge, but the next wave is only 1.2 seconds away. A safe turn needs 1.8° and the watch has authority for 0.6°. After all three conditions hold for 0.7 seconds, a single wake pulse enters the dormant core. Six gates light up from the centre out. Control returns to you on the bridge.
 
-During trials, press **V** to change view. Hold **D** to fire the bow port and aft starboard jets together. The opposite pair brakes the turn on release. Watch the small gold diamond to anticipate the final heading. The watch handles the debris, and playback continues into the radiation front. The last orbital correction remains in your hands.
+The radiation front from a supernova knocks out guidance. Hold **D** to fire the bow port and aft starboard jets. The opposite pair brakes the turn on release. You have one last course correction. When propulsion fails and the bus overloads, the main computer has **30 seconds** of reserve power. You can arm the impact restart, isolate the revival cell and hold **F** for early shutdown. Left alone, the protection circuit completes both writes and cuts power at the deadline.
 
 | Braking an orbital turn | The machinery before closeout |
 | --- | --- |

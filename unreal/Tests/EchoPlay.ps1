@@ -9,7 +9,7 @@ param(
     [switch]$English,[switch]$Large,
     [ValidateRange(1280,3840)][int]$Width=1920,[ValidateRange(720,2160)][int]$Height=1080,
     [string]$PreviousProfile,
-    [ValidateRange(0,2190)][int]$ReuseFrames=0,
+    [ValidateRange(0,3460)][int]$ReuseFrames=0,
     [string]$Python='python',[string]$FFmpeg='ffmpeg'
 )
 $ErrorActionPreference='Stop'
@@ -20,7 +20,7 @@ if(Test-Path -LiteralPath $Output){throw 'Choose an empty new path for the test 
 if($Mode -eq 'Movie' -and ($Width -ne 1920 -or $Height -ne 1080)){throw 'Reference recording is 1920 x 1080'}
 $dest=(New-Item -ItemType Directory -Path $Output).FullName
 $free=[IO.DriveInfo]::new([IO.Path]::GetPathRoot($dest)).AvailableFreeSpace
-if($Mode -eq 'Movie' -and $free -lt 22GB){throw 'Low space for full PNG recording'}
+if($Mode -eq 'Movie' -and $free -lt 35GB){throw 'Low space for full PNG recording'}
 $gallery="Echo$Mode"
 $pickup=@()
 if($PreviousProfile -or $ReuseFrames){
@@ -54,14 +54,14 @@ if($Mode -eq 'Signals'){
 }
 & $program @job | Out-Null
 if($LASTEXITCODE -or !(Select-String -LiteralPath $log -Pattern 'PRISM_PASS' -Quiet)){throw "Review $log"}
-if(Select-String -LiteralPath $log -Pattern 'Could not find Glyph Index|Failed to compile Material .*M_Echo|PRISM_FAIL|Ensure condition failed' -Quiet){throw "Diagnostics in $log"}
+if(Select-String -LiteralPath $log -Pattern 'Could not find Glyph Index|Failed to compile Material .*M_(Echo|Relay)|PRISM_FAIL|Ensure condition failed' -Quiet){throw "Diagnostics in $log"}
 $saved=Join-Path $dest 'Saved'
 $frames=Join-Path $saved "Screenshots/$gallery"
 $count=@(Get-ChildItem -LiteralPath $frames -Filter '*.png' -File).Count
-$expected=@{Signals=18;Samples=29;Movie=4500}[$Mode]
+$expected=@{Signals=18;Samples=51;Movie=7920}[$Mode]
 if($count -ne $expected){throw "Expected $expected exposures, found $count"}
 if($Mode -eq 'Movie'){
-    & $Python "$PSScriptRoot/EchoCapture.py" $saved "$dest/Echo-0.0.9-Gameplay60.mp4" --gallery $gallery --ffmpeg $FFmpeg @pickup
+    & $Python "$PSScriptRoot/EchoCapture.py" $saved "$dest/Relay-0.1.0-Gameplay60.mp4" --gallery $gallery --ffmpeg $FFmpeg @pickup
 }else{
     & $Python "$PSScriptRoot/KeplerTypeAudit.py" $log --strict --json "$dest/Type.json"
 }

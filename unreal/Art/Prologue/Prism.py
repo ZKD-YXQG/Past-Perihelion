@@ -151,6 +151,12 @@ if broken:
         kcurve(o,'location',lambda t:v+vel*max(0.,t-t0)-V((0,0,1))*17.21*max(0.,t-t0)**2,n=21)
         kcurve(o,'rotation_euler',lambda t:(a+.58*t,11.52*t+v.x,a+7*t))
     camera(lambda t:((.41+1.827*t,-5.431-4.34*t,2.426+3.113*t),(-.14+.202*t,.027,1.976-.631*t),29.84-2.1*t,-1.-6.7*t))
+elif shot=='sentience':
+    load('WakePulse')
+    # The opening frame already holds a sphere. Pan with the inbound
+    # request, then pull away so that the outgoing paths remain in shot.
+    camera(lambda t:((.63-2.48*t,-5.328-6.237*t,2.318+3.015*t),
+        (-1.314*(1.-smooth(t/.338)),0.,1.937-.081*t),31.1-3.41*t,.39+2.08*t),aperture=6.8)
 else:
     camera(lambda t:((-1.142+1.833*t,-11.41+5.717*t,4.781-3.162*t),(-.09+.126*t,.013,1.897-.041*t),25.+15.21*t,2.5-2.5*t),aperture=5.62)
 if selection=='manifest':

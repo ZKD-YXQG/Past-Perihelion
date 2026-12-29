@@ -19,6 +19,7 @@ Earlier ideas remain where they first appeared. The first meeting moved from Cha
 | 0.0.7 | 25–33 · AI perspective, prism, ice, spare rack, picture and sound revisions, tablet testing and playtest feedback |
 | 0.0.8 | 34–40 · Service rover, watch authority, orbital assembly and model inspection |
 | 0.0.9 | 41–44 · Local preview, assembly, perception, signal loss and surveys |
+| 0.1.0 | 45–47 · Assembly, checks and the wake pulse |
 
 ## 01 · Waking from stasis
 
@@ -567,3 +568,33 @@ After the crash, the AI depends on rover cameras and helmet feeds. Use diagnosti
 **GPT (Codex)**
 
 Send a crew member to close the breaker, then reconnect Power in the Prism. Rovers transmit as they travel. Snow and power affect their survey radius. Unvisited sites have only outlines and echo IDs. Lost feeds show the age of the last observation.
+
+## 45 · Seeing the joint
+
+**Creator**
+
+The connector and the radiators still overlap during assembly. Show how the joint locks.
+
+**GPT (Codex)**
+
+The joint slides home before the collar turns. Each radiator bank follows its shaft. Tests cover the moving lugs, casing, wing roots and neighbouring panels.
+
+## 46 · Lighting the engines
+
+**Creator**
+
+Can the three checks show their actual equipment? Look through the hull, light the drives and deflectors, isolate the life-support machinery. Give the interface room.
+
+**GPT (Codex)**
+
+Each check runs through an animated sequence. The cutaway and the nozzles belong to the same ship. The watch desk groups supply, logs and related commands.
+
+## 47 · A single ray
+
+**Creator**
+
+Installation gathers light into a sphere. One ray should wake the existing core. Give the computer thirty seconds after overload. Bridge the gap between losing power and hitting the air.
+
+**GPT (Codex)**
+
+A bridge request sends a beam into the dormant sphere and the pulse lights the paths from within. The emergency circuit can finish shutdown on its own. The following reel starts above the limb.

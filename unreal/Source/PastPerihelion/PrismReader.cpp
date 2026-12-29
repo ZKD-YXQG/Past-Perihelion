@@ -44,7 +44,7 @@ void Frame::transcript(int reel){
 void Frame::credits(){
     float x=X-493,y=Y-356+14*(1-In);
     panel(x,y,986,712,Jade,.973f);x+=39;
-    heading(x,y+26,908,PP_WORD("制作人员与素材","Credits and sources"),TEXT("ECHO    /    0.0.9"));
+    heading(x,y+26,908,PP_WORD("制作人员与素材","Credits and sources"),TEXT("RELAY    /    0.1.0"));
     auto row=[&](int j,FString item,FString body,C color){
         const float top=y+122+52*j;
         label(item,x,top,16,color,235,Strong);

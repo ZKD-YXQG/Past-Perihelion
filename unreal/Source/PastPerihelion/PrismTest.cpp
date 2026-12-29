@@ -95,6 +95,7 @@ void APrismPawn::Test(float dt){
     };
     if(!J.Valid()){fail(TEXT("invalid state"));return;}
     if(TickCount<10)return;
+#include "../../Tests/RelayProof.inl"
 #include "../../Tests/EchoWitness.inl"
     if(FParse::Param(FCommandLine::Get(),TEXT("EchoProof"))){
         // Fixed-step capture on isolated slots. All waypoints exercise the
@@ -334,7 +335,7 @@ void APrismPawn::Test(float dt){
                 FMemoryWriter stream(r->Bytes,true);
                 auto store=[&](auto&... values){((stream<<values),...);};
                 r->Schema=schema;
-                old.Fields(store,schema>=702);
+                old.Fields(store,schema>=702,schema>=703,schema>=704);
                 r->Phase=phase;
                 r->Checksum=int32(FCrc::MemCrc32(r->Bytes.GetData(),r->Bytes.Num()));
                 return UGameplayStatics::SaveGameToSlot(r,TEXT("PrismVerificationOnly_4"),0)&&ReadSlot(4);
@@ -350,7 +351,30 @@ void APrismPawn::Test(float dt){
             const float port=J.Rigid.Valve[0];
             if(port<=0||!StoreSlot(4,true)||!ReadSlot(4)||J.YawSpeed!=1.1f||J.Rigid.Valve[0]!=port){
                 fail(TEXT("updated rudder save"));return;}
-            UE_LOG(LogTemp,Display,TEXT("PRISM_SERVICE_SAVES_OK 701 and 702 to 703"));
+            if(!prior(P::Checklist,0.f,703)||J.Marks||J.Testing()||J.Console.ReserveUsed){
+                fail(TEXT("legacy dry test"));return;}
+            Act(U::Inspect,2);J.TestTick(3.1375);
+            if(!StoreSlot(4,true)){fail(TEXT("store active checks"));return;}
+            J.TestTick(30.);
+            if(!ReadSlot(4)||J.Console.Running!=2||J.Marks||Detecting()||
+               FMath::Abs(J.Console.Elapsed-3.1375)>.00001||J.TestTick(4.60)!=2||J.Marks!=4){
+                fail(TEXT("check did not resume at the correct instrument"));return;}
+            if(!prior(P::Safing,0.f,703)||J.Console.Remaining()!=30.f){
+                fail(TEXT("legacy emergency"));return;}
+            TickReserve(2.71f);
+            if(!ReadSlot(0)||J.Interlocks!=1||FMath::Abs(J.Console.Remaining()-27.29f)>.001f){
+                fail(TEXT("wake circuit autosave"));return;}
+            TickReserve(9.125f);
+            const double battery=J.Console.ReserveUsed;
+            if(!StoreSlot(4,true)){fail(TEXT("store reserve"));return;}
+            J.Console.ReserveUsed=28.;
+            if(!ReadSlot(4)||J.Interlocks!=3||J.Console.ReserveUsed!=battery||!(VoiceCues&64)||
+                FMath::Abs(PhaseAge-float(battery))>.001f){fail(TEXT("emergency continuity"));return;}
+            Act(U::Shutdown);
+            if(!J.Console.Closing||!StoreSlot(4,true)||!ReadSlot(4)||J.Console.Remaining()>.541f||
+                J.SafingTick(.50)||!J.SafingTick(.041)){
+                fail(TEXT("soft shutdown checkpoint"));return;}
+            UE_LOG(LogTemp,Display,TEXT("PRISM_SERVICE_SAVES_OK 701 702 703 704, inspection, automatic and manual interlocks, battery"));
             Go(P::Pilotage);Open(U::Pause);Open(U::DeckRegister);Open(U::Works);break;}
         case 37:
             Back();Back();Back();
@@ -503,7 +527,7 @@ void APrismPawn::Test(float dt){
             }break;
         case 7:
             if(J.PhaseId!=P::Checklist||WorldOff){fail(TEXT("handoff from video"));return;}
-            for(int n=0;n<3;++n)Act(U::Inspect,n);
+            for(int n=0;n<3;++n){Act(U::Inspect,n);J.TestTick(P::Commissioning::Duration[n]);}
             Act(U::Depart);++Check;break;
         case 8:
             // Use the same controls a touch pilot gets, including manual
@@ -679,7 +703,7 @@ void APrismPawn::Test(float dt){
             if(FMath::Abs(RigSpeed)>9.f)return;
             Act(U::ConnectTool);
             if(Remote!=-1||!s.D[P::Breakers].Assisted){fail(TEXT("rig did not link"));return;}
-            Go(P::Checklist);for(int32 i=0;i<3;++i)Act(U::Inspect,i);Act(U::Depart);
+            Go(P::Checklist);for(int32 i=0;i<3;++i){Act(U::Inspect,i);J.TestTick(P::Commissioning::Duration[i]);}Act(U::Depart);
             Check=10;return;
         case 10:
             if(!J.IsFlight()){fail(TEXT("flight state"));return;}

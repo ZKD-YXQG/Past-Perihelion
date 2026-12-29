@@ -11,6 +11,7 @@ from StageScore import ride
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Art/Prologue'))
 from PrismReel import segments, times, conform
+from WakeClock import ACQUIRE, BUS, STRIKE, INCOMING
 SHEET=dict(segments)
 DURATIONS=dict(zip(SHEET,times))
 
@@ -84,12 +85,12 @@ def yard(s):
         (18.894,'Airframe',89.08,90.39,-22.73,1.06,(-.62,.07),2630,'pipe mate actuator'),
         (20.040,'Dock',6.76,7.23,-18.5,.986,.04,2440,'pipe mate face seal'),
         (20.132,'Contacts',27.99,28.78,-23.2,1.12,(.27,-.28),3040,'pipe mate collar'),
-        (20.787,'Contacts',11.99,12.34,-17.3,.791,.17,2450,'pipe mate locked'),
+        (20.916,'Contacts',11.99,12.34,-17.3,.791,.17,2450,'pipe mate locked'),
         (22.26,'Contacts',18.99,19.32,-23.1,1.03,.08,2620,'aisle door interlock'),
         (22.63,'Dock',.581,2.201,-22.3,1.25,(.01,-.34),3390,'aisle door slide'),
         (23.87,'Contacts',16.812,17.41,-20.1,.77,-.25,2840,'aisle door end stop')]:
         Stage.put(s,t,clip,first,last,gain,pan,rate,lp,57,(.012,.138),mark=role)
-    for t,pan,level in [(29.916,.46,-18.43),(30.492,-.26,-17.61),(30.983,.13,-19.4),(33.17,-.12,-20.4)]:
+    for t,pan,level in [(29.916,.46,-18.43),(30.492,-.26,-17.61),(30.983,.13,-19.4),(33.345,-.12,-20.4)]:
         Stage.put(s,t-.014,'Stress',9.33,10.49,level,(pan,0.),.84+pan*.16,1950,35,
                   (.011,.38),mark='carrier lock')
     # Electronic-beam welding heard as pickup and chassis buzz.
@@ -184,16 +185,26 @@ def approach(s):
         (39.79, 'Ballistics', 15.124, 16.418, -9.8, .763),
         (42.38, 'Dock', 13.274, 14.38, -17., .882),
         (44.43, 'Ballistics', 5.126, 6.741, -12.7, .937),
-        (46.91, 'Stress', 62.294, 63.921, -16.4, 1.031),
+        (54.91, 'Stress', 62.294, 63.921, -16.4, 1.031),
     ], 1):
         s.put(at-.027, stem, a, b, level, (-.36, .18), rate, 2660, 32, (.005, .24),
               mark=f'bridge impact {i}')
     s.put(37+RESUME, 'Contacts', 7.999, 8.306, -18.5, -.13, .683, 2850, 51,
           (.004, .043), mark='watchdog')
-    s.put(37+ONLINE, 'Dock', 6.68, 8.15, -19.2, .04, 1.10, 2070, 46,
+    s.put(45+ONLINE, 'Dock', 6.68, 8.15, -19.2, .04, 1.10, 2070, 46,
           (.013, .34), mark='primary online')
+    # The diagnostic copy is still asleep. One address traverses the room
+    # from screen left, energises its receiver and fans out along six links.
+    s.put(37+5.414, 'Reserve', 20.972, 23.47, -15.9, -.031, 1., 10900, 76, (.016,.087),mark='load trip')
+    s.put(45+INCOMING, 'TraceSignals', .094, 2.48, -20.2, (-.762,.02), 1., 7200, 53, (.58,.114),mark='incoming pulse')
+    s.put(45+STRIKE-.014, 'Contacts', 16.294, 17.15, -18.24, -.03, .776, 3210, 44,(.009,.41),mark='aperture')
+    s.put(45+ACQUIRE-.02, 'Dock', 13.285, 15.832, -17.69, (-.017,.14), .683, 2690, 31, (.038,.98),mark='prism ignition')
+    s.put(45+ACQUIRE+.22, 'Reserve', 24.47, 27.13, -16.51, .033, 1., 10900, 71,(.009,.143),mark='pulse accepted')
+    for i,delay in enumerate(BUS):
+        s.put(45+delay, 'TraceSignals', 9.56, 10.42, -28.2, (.531, -.48) if i%2 else (-.36,.61), .727+.037*i,
+              2740, 39, (.032,.31), mark='corridor open')
     s.bed(50.84, 86.988, 96.317, -33.9, .937, 2860)
-    score(s, 51.35, 'Asteria', 91.1, 99.62, -22.9, edges=(2.0, 1.76),
+    score(s, 45.27, 'Asteria', 91.1, 99.62, -22.9, edges=(2.0, 1.76),
           bandwidth=(105, 2020), stereo=.9, role='authority transferred')
 
 
@@ -254,6 +265,8 @@ def strike(s):
 def land(s):
     s.bed(.05, 38.22, 48.97, -35.9, .918, 1180)
     s.put(1.44, 'Dock', 36.327, 39.017, -24.2, (-.35, .15), .671, 1520)
+    s.put(4.49,'Airframe',11.14,19.16,-28.8,(-.29,.314),1.14,1360,49,(2.16,1.68),mark='intake rumble')
+    s.put(7.94,'Icefield',79.71,85.41,-28.3,(.341,-.303),.84,4780,74,(1.9,1.16),mark='first drag')
     s.put(8.766, 'Stress', 40.054, 49.137, -12.8, (-.24, .233), .733, 4470, 32,
           (1.374, 1.674), mark='shock layer')
     s.bed(12.376, 18.722, 34.981, -29.8, 1.166, 3430, 'Icefield')

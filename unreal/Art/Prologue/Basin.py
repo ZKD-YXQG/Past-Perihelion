@@ -56,7 +56,22 @@ def weather(mist,limit,blue=.39):
     sky.sun_elevation=rad(12.8);sky.sun_rotation=rad(154.)
     sky.sun_intensity=.673;sky.sun_size=rad(1.64);sky.ozone_density=1.38;sky.aerosol_density=1.16;sky.air_density=1.38
     bg=s.world.node_tree.nodes.get('Background')
-    wire(sky.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.085
+    daylight=sky.outputs[0]
+    if shot in ('coast','bowshock'):
+        # Sky Texture goes dark below the local horizontal. Up here the
+        # apparent horizon lies several degrees below it. Join across the
+        # tangent using a sunward-tinted scattering layer on the sky ray.
+        view=n('TexCoord').outputs['Generated']
+        ray=n('SeparateXYZ',{0:view})
+        lat=n('Math',{0:ray.outputs[2]},operation='ABSOLUTE').outputs[0]
+        haze=n('MapRange',{'Value':lat,'From Min':.031,'From Max':.307,'To Min':1.,'To Max':0.},
+               interpolation_type='SMOOTHSTEP').outputs[0]
+        grain=n('TexNoise',{'Vector':view,'Scale':18.,'Detail':5.3,'Roughness':.625,'Distortion':.62})
+        fac=n('Math',{0:grain.outputs[0],1:1.32},operation='MULTIPLY').outputs[0]
+        glow=n('MixRGB',{0:fac,1:(4.26,6.32,11.75,1.),2:(8.91,10.28,13.01,1.)}).outputs[0]
+        amount=n('Math',{0:haze,1:n('LightPath').outputs['Is Camera Ray']},operation='MULTIPLY')
+        daylight=n('MixRGB',{0:amount.outputs[0],1:daylight,2:glow}).outputs[0]
+    wire(daylight,bg.inputs[0]);bg.inputs[1].default_value=.085
     s.view_layers[0].use_pass_mist=True
     cfg=s.world.mist_settings
     cfg.falloff='LINEAR';cfg.start=mist;cfg.depth=limit
@@ -69,7 +84,7 @@ def weather(mist,limit,blue=.39):
     falloff=tree.nodes.new('ShaderNodeMath');falloff.operation='MULTIPLY';falloff.inputs[1].default_value=.617
     tree.links.new(A.outputs['Mist'],falloff.inputs[0]);tree.links.new(falloff.outputs[0],haze.inputs[0])
     tree.links.new(A.outputs[0],haze.inputs[6])
-    if shot in ('bowshock','strikeice','hush'):
+    if shot in ('coast','bowshock','strikeice','hush'):
         # Cycles already denoised the linear plate. A second pass erased
         # subpixel ejecta and soft-edged structure in the volume.
         tree.links.new(haze.outputs[2],target)

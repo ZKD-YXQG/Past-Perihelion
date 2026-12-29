@@ -28,7 +28,7 @@ class UTexture2D;
 namespace PrismUI {
 enum Page : int32 {Closed, Pause, Settings, Save, Load, Overwrite, Fresh, Retire,
     Help, Crew, Bill, Machine, ChooseLina, Talk, Entries, Ending, EndConfirm,
-    Router, Editorial, Inventory, Crisis, Options, StartOver, Exit, SwitchRoom, ForecastPanel, Credits, DeckRegister, Works};
+    Router, Editorial, Inventory, Crisis, Options, StartOver, Exit, SwitchRoom, ForecastPanel, Credits, DeckRegister, Works, Directory};
 enum Action : int32 {
     Nothing, NewStory, Landing, ContinueSlot, Archive, Quit, ToggleLocale, PickPage, Close, PickSave,
     PickLoad, ConfirmSave, AcceptFresh, Home, Resume, AcceptRetire, ConfirmExit, SetPreset, SetFrames, Volume,
@@ -39,7 +39,7 @@ enum Action : int32 {
     PickVote, ConfirmVote, Override, AcceptOrder, Offer, AssignLina, LinaOff, AutoPolicy, Chat, Decide,
     Destination, CommitEnding, OpenEnding, FocusHome, Zoom, Visibility, View, PageLog, Fold, NavPad, Zero,
     SetAudio, SetQuality, ToggleAuto, IntroNext, Rewind, InspectWork, RestartChapter, SwitchAgent, Hint, ReadCover, TimeAdjust, SetAutoLina, SectorPage, ResetMap, FlightAid, Briefing, ToggleFeed, ViewCrew, SoundCheck, LoadAuto, Triage, Project, GoLina, JackIn, JackOut, ConnectTool, FlightCam,
-    PickCell, RouteCell, FlipContact, CloseBus, TrialHeat, AdoptHeat, ManualBurn, EndShot, ReplayShot, VideoMode, ReadLog, LogAdvance, TextPreset, ToggleCaptions, PickDeck, PilotCamera, WorksLayer, WorksMark, WorksAdjust, ScanSector, SkipEcho
+    PickCell, RouteCell, FlipContact, CloseBus, TrialHeat, AdoptHeat, ManualBurn, EndShot, ReplayShot, VideoMode, ReadLog, LogAdvance, TextPreset, ToggleCaptions, PickDeck, PilotCamera, WorksLayer, WorksMark, WorksAdjust, ScanSector, SkipEcho, SettingsTab
 };
 struct Button {
     FBox2D Rect;
@@ -142,9 +142,23 @@ public:
     UPROPERTY() TObjectPtr<AActor> WorkRoom;
     UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> WorkParts;
     void BuildFlight();
+    void BuildInspection();
+    void InspectionTick();
+    void SequenceAudio(int32 row);
+    void TickReserve(float dt);
+    int32 LastReserveCue=-1;
+    bool ReliefBuilt=false,GlassActive=false;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> InspectionParts;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> InspectionInks;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> FlightFinishes;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> FlightLayers;
+    UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> InspectionLights;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> InspectionGlass;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> InspectionRim;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> ShieldGlass;
     void FlightTick(float dt);
     void ResetEcho(bool resume);
-    void ClearEcho();
+    void ClearEcho(bool finishReport=false);
     void UpdateEcho(float dt);
     void ViewFromSensors(float dt,const FVector& centre,const FQuat& pose);
     void SetUpImpacts();
@@ -153,7 +167,7 @@ public:
     void EchoAudio(float dt);
     FVector DronePosition(float fraction)const;
     void PlaySignal(const TCHAR* name,float gain,bool line=false);
-    bool Detecting()const{return J.PhaseId==PP7::Checklist&&PhaseAge<8.78f&&J.Marks==0;}
+    bool Detecting()const{return J.PhaseId==PP7::Checklist&&PhaseAge<8.78f&&J.Marks==0&&!J.Testing();}
     bool Live(int32 site)const{return PP7::ValidSite(site)&&(LiveSites&(1<<site));}
     bool Located(int32 id)const{return J.Located(id);}
     bool RelayPending()const{return J.S.On(PP7::Switchyard)&&!J.Optics.ClosedBy;}
@@ -165,6 +179,8 @@ public:
     UPROPERTY() TObjectPtr<UAudioComponent> CarrierNoise;
     UPROPERTY() TObjectPtr<UAudioComponent> EchoVoice;
     UPROPERTY() TObjectPtr<UAudioComponent> EchoPing;
+    UPROPERTY() TObjectPtr<UAudioComponent> CheckSound;
+    int32 SoundRow=-1;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Spall;
     UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> StrikeLamps;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> EngineJets;
@@ -256,6 +272,7 @@ public:
     bool QuietHUD=false;
     bool DirectStart=false;
     bool Ribbon=true;
+    int32 SettingsGroup=0;
     int32 Page=0,Previous=0,Quality=2,FrameLimit=60,VolumeLevel=8,MusicLevel=7;
     int32 DeckIndex=72; // Local UI only. D07, frame 07, port.
     int32 Slot=0,Choice=0,Selected=-1,Unit=0,Follow=-1,Tactical=0,Sheet=0,Proposal=0;

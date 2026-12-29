@@ -10,6 +10,7 @@ import numpy as np
 from math import cos,sin,pi,tau,radians as rad,exp,sqrt
 warnings.filterwarnings('ignore',category=DeprecationWarning)
 arts=Path(__file__).resolve().parent
+if str(arts) not in sys.path:sys.path.insert(0,str(arts))
 root=arts.parents[1]
 cache=root/'Saved/Reel'
 cache.mkdir(exist_ok=True,parents=True)
@@ -61,7 +62,7 @@ def scene():
     s.cycles.blur_glossy=.85
     s.cycles.use_light_tree=True
     pref=bpy.context.preferences.addons['cycles'].preferences
-    for api in ['OPTIX','CUDA']:
+    for api in ([] if os.environ.get('PP_CPU')=='1' else ['OPTIX','CUDA']):
         try:
             pref.compute_device_type=api;pref.get_devices()
             if not any(d.type==api for d in pref.devices):continue
@@ -86,7 +87,7 @@ def axis(label,p=(0,0,0),parent=None):
     o=ob(label,None,parent);o.location=p;return o
 def camera(fn,steps=18,aperture=0.):
     prev=None
-    if shot in ('puncture','plough','fall','flash','nova','crossing','vault','coast','stasis','interrupt','bootstrap','genesis','foundry','post','corehit','graze','bowshock','strikeice','shield'):
+    if shot in ('puncture','plough','fall','flash','nova','sentience','crossing','vault','coast','stasis','interrupt','bootstrap','genesis','foundry','post','corehit','graze','bowshock','strikeice','shield'):
         clock=lambda t:t
     else:
         clock,spread=pacing(fn)
@@ -177,7 +178,7 @@ def optics(threshold=1.2,amount=.34,squeeze=.13):
             z.inputs['Color Modulation'].default_value=.063;z.inputs['Fade'].default_value=.91
         t.links.new(old.outputs[0],z.inputs[0]);old=z
     t.links.new(old.outputs[0],t.nodes.new('NodeGroupOutput').inputs[0])
-    s.render.compositor_device='GPU'
+    s.render.compositor_device='CPU' if os.environ.get('PP_CPU')=='1' else 'GPU'
 def save():
     global s
     if os.getenv('VIGIL_SAVE')=='1':

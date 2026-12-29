@@ -2,7 +2,7 @@
 python Art/Prologue/Bootstrap.py  (run before the 60p bridge renders)
 """
 import Telemetry as tty
-from Watchdog import CONTACTS,RESUME,ONLINE,AUTHORITY,observe
+from Watchdog import CONTACTS,RESUME,ONLINE,AUTHORITY,observe,FIRST_SHOCK,stress
 from Telemetry import C,B,D,WHT,ICE,HOT,OFF,FG,step,dim,line,arc,ring,plot,text,polar,cross,focus,gauge
 import cv2 as cv
 import numpy as np
@@ -86,20 +86,21 @@ def emergency(t):
     target=84+530*watch.window/3.
     line((target,386),(target,454),WHT,5)
     text(80,478,'RESERVE TOO LOW' if capacity else 'INTERCEPT READY',41,HOT if capacity else ICE)
-    text(80,576,'STRAIN GAUGES',28,FG)
-    for k in range(5):
-        a=shocks[k]
-        x=80+108*k
-        for j in range(7):
-            y=753-j*17
-            c=(ICE if j<4 else HOT) if t>=a and j<min(7,(t-a)*21+1)*(4+k)*.132 else D
-            line((x,y),(x+83,y),c,8)
+    text(80,576,'LOAD    %03d   /   100 %%'%round(watch.load*100),33,HOT if watch.shock else FG)
+    line((83,662),(610,662),HOT,2)
+    curve=[]
+    for i in range(235):
+        u=t-6.4+6.4*i/234
+        magnitude=stress(u)
+        strain=sum(.082*exp(-(u-hit)*6.)*sin(57*(u-hit)) for hit in shocks if u>hit)
+        curve.append((84+2.24*i,756-94*(magnitude+strain)))
+    plot(curve,OFF if watch.shock else C,4)
     text(79,780,'LOG  /  %02d IMPULSES'%hits,25,FG)
     # A spherical core is loaded into the readout before it rises into space.
     o=(1117,462)
     for i in range(172):
         a=i/172*360-90
-        c=ICE if i/172<life else D
+        c=(ICE if awake else HOT if watch.shock else SKY) if i/172<(life if awake else watch.load) else D
         line(polar(o,273,a),polar(o,299 if i%6==0 else 287,a),c,5 if i%6==0 else 3)
     for k in (210,226,251):arc(o,k,-90,-90+max(.1,360*life),B,2)
     for k in range(6):
@@ -110,10 +111,10 @@ def emergency(t):
         a=45+90*k
         line(polar(o,201,a),polar(o,327,a),B,2)
         cross(polar(o,330,a),9,C)
-    text(o[0],337,'SYS   /   01' if awake else 'BASIC FLIGHT',30,FG,.5)
-    text(o[0],389,'%03d'%round(life*100),111,WHT,.5)
-    text(o[0],556,'PERCENT',21,ICE if life==1 else B,.5)
-    text(o[0],785,'PRIMARY    /    ONLINE' if life>=1 else ('CONTROL REQUEST' if awake else 'HOLD COURSE'),31,ICE if life>=1 else HOT,.5)
+    text(o[0],337,'WAKE BUS' if awake else 'IMPACT LOAD',32,FG,.5)
+    text(o[0],389,'%03d'%round((life if awake else watch.load)*100),111,HOT if watch.shock and not awake else WHT,.5)
+    text(o[0],556,'PERCENT' if awake else 'LIMIT  100%',26,ICE if awake else HOT,.5)
+    text(o[0],785,'UPLINK    /    READY' if life>=1 else ('WAKE REQUEST' if awake else 'LOAD EXCEEDED' if watch.shock else 'WATCHING'),31,ICE if life>=1 else HOT,.5)
     tone=HOT if steer else ICE
     text(1622,143,'AVOIDANCE    /    AUTO LIMIT',30,FG)
     text(1622,199,'%.1f°'%watch.turn,78,tone)
@@ -132,12 +133,12 @@ def emergency(t):
     focus(route[-1],17,tone)
     text(1620,603,'TURN NOT AUTHORISED' if steer else 'INSIDE CORRIDOR',37,tone)
     text(1620,703,'REPLAN REQUIRED' if awake else 'CHECKING' if steer else 'MONITOR',36,HOT if awake else WHT)
-    for k,flag in enumerate((capacity,steer)):
-        x=2108+121*k
+    for k,flag in enumerate((capacity,steer,watch.shock)):
+        x=2033+118*k
         base=HOT if flag else D
         focus((x,728),36,base,4)
         text(x,703,'1' if flag else '0',35,base,.5)
-    text(1620,784,'PRIMARY  /  LINKED' if life==1 else 'TRANSFER  /  AUTHORITY' if awake else 'BASIC  /  HOLD',26,ICE if life==1 else FG)
+    text(1620,784,'WAKE LINK  /  OPEN' if life==1 else 'TRANSFER  /  AUTHORITY' if awake else 'BASIC  /  HOLD',26,ICE if life==1 else FG)
     # Separate the state of the watch program from the sleeping core.
     # A frame-synchronous incident buffer surrounds the recovery lens.
     for i,tm in enumerate(shocks):
@@ -148,8 +149,8 @@ def emergency(t):
             mono(x+20,y,'I%02d  +%.2f'%(i+1,tm),19,HOT if t-tm<.7 else FG)
         else:mono(x+20,y,'I%02d  --.--'%(i+1),19,D)
     mono(1523,131,'GUARD / K-12',18,ICE,1)
-    mono(1523,169,'DWELL  700 ms',18,FG,1)
-    mono(1523,208,'2 OF 2' if steer and capacity else '1 OF 2' if steer or capacity else '0 OF 2',19,HOT if warn else ICE,1)
+    mono(1523,169,'HOLD  %03d ms'%round(1000*min(.70,max(0,t-FIRST_SHOCK))),18,FG,1)
+    mono(1523,208,'%d OF 3'%sum([steer,capacity,watch.shock]),19,HOT if warn else ICE,1)
     for j in range(12):
         k=704+j*19
         for n in range(7):
@@ -166,7 +167,7 @@ def emergency(t):
     x=84+530*min(1.,t/12.)
     line((x,533),(x,559),WHT,3)
     mono(74,891,'ACCESS   /   LOCAL RESERVE',27,FG)
-    mono(1196,884,'PRIMARY CORE   /   ONLINE' if life==1 else 'LIFE SUPPORT   /   LOCAL',28,ICE if life==1 else C,.5)
+    mono(1196,884,'WAKE PACKET   /   SENT' if life==1 else 'IMPACT LIMIT EXCEEDED' if watch.shock else 'LIFE SUPPORT   /   LOCAL',28,ICE if life==1 else C,.5)
     mono(2325,885,'BUS A   /  %05.1f V'%(48.-heat*7.23),30,FG,1)
     return frame
 
@@ -178,7 +179,10 @@ def display(t,name):
 
 if __name__=='__main__':
     cv.setNumThreads(1)
-    for name in ('bootstrap','post','interrupt'):
+    import sys
+    requested=sys.argv[1:] or ['bootstrap','post','interrupt']
+    for name in requested:
+        assert name in ('bootstrap','post','interrupt')
         total=length[name]*60
         out=tty.cache/'kepler60'/name;out.mkdir(parents=True,exist_ok=True)
         for i in range(total):

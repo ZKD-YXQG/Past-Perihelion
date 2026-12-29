@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-**0.0.9「回声」为本地预览，应用版本码为 9。** 公开基线保持在 0.0.8。本地运行包、两段影片、审片页、字幕、源码和船坞工程按 [当前清单](releases.json) 校验。以下移动端发布记录只适用于公开版本。预览没有公开标签。
+**0.1.0「接力」为本地预览，应用版本码为 10。** 公开基线保持在 0.0.8。本地运行包、两段影片、审片页、字幕、源码和船坞工程按 [当前清单](releases.json) 校验。以下移动端发布记录只适用于公开版本。预览没有公开标签。
 
 
 **0.0.8 公开测试，应用版本码为 8。** 版本清单记录公开标签、本地预览、六段影片顺序和交付文件名。发布者在干净分支上更新清单、UE 配置、鸿蒙导出、菜单、文档和脚本。只用高清版时，克隆本仓库即可取得游戏素材。制作新镜头和完整母版另见[影片手册](../../unreal/Art/Prologue/)。
@@ -58,7 +58,7 @@ python tools/edition.py verify $dist
 
 ## English
 
-**0.0.9 Echo is a local preview with application code 9.** The public baseline is still 0.0.8. Verify the local build, both films, viewer, captions, source and shipyard kit against the [current registry](releases.json). The mobile distribution notes below apply to published builds only. The preview has no public tag.
+**0.1.0 Relay is a local preview with application code 10.** The public baseline is still 0.0.8. Verify the local build, both films, viewer, captions, source and shipyard kit against the [current registry](releases.json). The mobile distribution notes below apply to published builds only. The preview has no public tag.
 
 
 **Public test 0.0.8, application code 8.** The registry tracks public tags, local previews, reel order and delivery names. Update the registry, UE settings, HarmonyOS export, menus, documentation and scripts together on a clean branch. A clone includes the playable HD assets. See [film production](../../unreal/Art/Prologue/) for new shots and full-resolution work.

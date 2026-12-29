@@ -534,28 +534,10 @@ class Ironwork:
                 b.ring((end-4.716*p0,y,z),X,radius*(.74+p0*.18),.764,.631,F[8] if p0>.21 else w['Saffron'],34)
             self.attach(g,r['id']+' / radial force collector','frame','FRAME',.096)
             self.attach(b,r['id']+' / lines on engine head',r['id'],'MAIN',.076)
-        # Stiffeners in the fin roots cover two separate inlet/return runs.
-        for side in (-1.,1.):
-            for row,x in enumerate(drive10.SHOES):
-                name='P' if side<0 else 'S'
-                g=Parts()
-                g.rod((x,side*20.61,16.412),(x,side*42.6,22.7),1.486,F[2],thick=2.183)
-                g.rod((x-4.,side*19.77,5.43),(x,side*42.6,22.7),.948,F[8],thick=1.255)
-                g.rod((x,side*39.,21.8),(x,side*42.61,22.7),1.53,F[0],20)
-                g.ring((x,side*42.6,22.7),Y,2.39,1.487,.757,w['Saffron'],24)
-                self.attach(g,'Radiator / pivot '+name+str(row+1),'tight','FRAME',.06)
-                # Closed secondary circuit for each eight-leaf bank.
-                h=Parts()
-                for lane in (-1.,1.):
-                    points=[V(drive10.leaf_station(row,k,side))+V((lane*.389,0,.18)) for k in range(8)]
-                    self.pipe(h,points,.172,w['Corundum' if lane<0 else 'Turquoise'],8)
-                    for k,p in enumerate(points):
-                        self.joint(h,p,points[1]-points[0],.18,F[8])
-                        h.rod(p,p+V((lane*1.26,.01,.084)),.111,w['Nickel'],7)
-                    if lane>0:
-                        p=points[-1]
-                        h.rod(p,p-V((.778,0.,0.)),.173,F[0],9)
-                self.attach(h,'Radiator / hairpin '+name+str(row+1),f'wing-{name}{row}','COLD')
+        # Rotary feedthroughs have stationary housings and independent shafts.
+        for sg in (-1,1):
+            for i,u in enumerate(drive10.SHOES):
+                trunnion12(self,self.stages['wing-'+('P' if sg<0 else 'S')+str(i)],i,sg,u)
 
     def seals(self,frames):
         # Machined dogged doorways. A 2.9 m axial opening serves independently

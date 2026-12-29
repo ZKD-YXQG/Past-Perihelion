@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "ZKD-YXQG/Past-Perihelion",
-  "current": "0.0.9",
-  "store_version": 9,
+  "current": "0.1.0",
+  "store_version": 10,
   "bundle": "com.pastperihelion.firstlight",
   "engine": "5.8",
   "editions": [
@@ -75,6 +75,13 @@
       "tag": null,
       "zh": "回声",
       "en": "Echo"
+    },
+    {
+      "version": "0.1.0",
+      "stage": "local",
+      "tag": null,
+      "zh": "接力",
+      "en": "Relay"
     }
   ],
   "reels_seconds": {
@@ -86,14 +93,14 @@
     "Land": 55
   },
   "assets": {
-    "windows": "PastPerihelion-0.0.9-Win64-HD.zip",
-    "hd": "Echo-0.0.9-HD60.mp4",
-    "zh": "Echo-0.0.9.zh.srt",
-    "en": "Echo-0.0.9.en.srt",
-    "source": "PastPerihelion-0.0.9-Source.zip",
-    "shipyard": "Echo-0.0.9-Shipyard.zip",
-    "viewer": "Echo-0.0.9-Review.html",
-    "demo": "Echo-0.0.9-Gameplay60.mp4"
+    "windows": "PastPerihelion-0.1.0-Win64-HD.zip",
+    "hd": "Relay-0.1.0-HD60.mp4",
+    "zh": "Relay-0.1.0.zh.srt",
+    "en": "Relay-0.1.0.en.srt",
+    "source": "PastPerihelion-0.1.0-Source.zip",
+    "shipyard": "Relay-0.1.0-Shipyard.zip",
+    "viewer": "Relay-0.1.0-Review.html",
+    "demo": "Relay-0.1.0-Gameplay60.mp4"
   },
-  "checksum": "SHA256SUMS-v0.0.9.txt"
+  "checksum": "SHA256SUMS-v0.1.0.txt"
 }

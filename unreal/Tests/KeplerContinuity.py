@@ -158,16 +158,20 @@ def test_commissioning():
 
 def test_handover():
     assert len(segments)==6 and times==[58,56,64,28,25,55] and sum(times)==286
-    assert len([shot for _,shots in segments for shot in shots])==25
+    assert len([shot for _,shots in segments for shot in shots])==26
     assert len(list(flatten()))==42
     assert all(abs(RESUME-hit)>.1 for hit in CONTACTS)
-    assert latch(lambda t: Reading(2.8,1.2,.6)) is None
-    assert latch(lambda t: Reading(1.2,1.2,1.8)) is None
-    assert latch(lambda t: Reading(2.8,1.2,1.8 if 5<t<5.6 else .1)) is None
-    assert latch(lambda t: Reading(2.8,1.2,1.8 if t<.5 or t>=1 else .1))==1.7
-    assert observe(RESUME)==Reading(2.8,1.2,1.8)
+    assert latch(lambda t: Reading(2.8,1.2,.6,1.14)) is None
+    assert latch(lambda t: Reading(1.2,1.2,1.8,1.14)) is None
+    assert latch(lambda t: Reading(2.8,1.2,1.8,1.)) is None
+    assert latch(lambda t: Reading(2.8,1.2,1.8 if 5<t<5.6 else .1,1.14)) is None
+    assert latch(lambda t: Reading(2.8,1.2,1.8 if t<.5 or t>=1 else .1,1.14))==1.7
+    assert latch(lambda t: Reading(2.8,1.2,1.8,1.14 if t<.5 or t>=1 else .8))==1.7
+    assert observe(RESUME)==Reading(2.8,1.2,1.8,1.14)
+    assert not observe(CONTACTS[2]-1/60).shock and observe(CONTACTS[2]).shock
+    assert .7-1.e-7 <= RESUME-CONTACTS[2] <= .7+1/60
     start = sum(times[:2]) + sum(presentation_length[k] for k in segments[2][1][:3])
-    assert 160.1<start+RESUME<160.2
+    assert 161.08<start+RESUME<161.09
     assert abs(presentation_length['coast']+length['bowshock']+GROUND_CUT-28.32)<.00001
     print('HANDOVER', round(start+RESUME,4),'s    first ice contact',GROUND_CUT,'s in strikeice')
 

@@ -3,6 +3,7 @@
 #include "PrismTide.h"
 #include "PrismInertia.h"
 #include "PrismPerception.h"
+#include "RelayFlight.h"
 
 namespace PP7 {
 enum Phase : Int {
@@ -41,6 +42,26 @@ struct Journey {
     State S;
     Prop::Motion Rigid;
     Atlas Optics;
+    Commissioning::Check Console;
+    bool Testing()const{return PhaseId==Checklist&&Console.Busy();}
+    bool ReadyForDeparture()const{return PhaseId==Checklist&&Marks==7&&!Console.Busy();}
+    bool TestSystem(Int id){
+        if(PhaseId!=Checklist||!Console.Begin(id))return false;
+        Readout=id;return true;
+    }
+    Int TestTick(double dt){
+        if(!Testing())return -1;
+        const int row=Console.Advance(dt);
+        if(row>=0)Marks|=1<<row;
+        return row;
+    }
+    bool SafingTick(double dt){
+        if(PhaseId!=Safing||!Console.Consume(dt))return false;
+        // Impact restart is a hardware fail-safe. The automated path is
+        // safe even if the optical system or the operator stops responding.
+        Interlocks=3;
+        return true;
+    }
     bool Located(Int site)const{
         return ValidSite(site)&&(Optics.Known(site)||S.D[site].Tier||S.D[site].Job);
     }
@@ -70,17 +91,19 @@ struct Journey {
         if(IsSurface())return Optics.Stable(S)?.0f:Optics.Current(S)?.286f:.713f;
         return 0;
     }
-    template<class F> void Fields(F& v,bool extended=true,bool withOptics=false){
+    template<class F> void Fields(F& v,bool extended=true,bool withOptics=false,bool withConsole=false){
         v(PhaseId,Readout,Marks,Shore,Rank,Track,SpareA,SpareB,Attempt,Interlocks,Retries,
             Yaw,Pitch,YawSpeed,PitchSpeed,Lock,Seconds,Throttle,Bank,Distance);
         S.Fields(v);
         if(extended)Rigid.Fields(v);
         if(withOptics)Optics.Fields(v);
+        if(withConsole)Console.Fields(v);
     }
     bool IsFlight()const{return PhaseId==Pilotage||PhaseId==LastBurn;}
     bool IsSurface()const{return PhaseId==Field||PhaseId==Lattice;}
     bool Emergency()const{return PhaseId==LastBurn;}
     bool Valid()const{
+        if(!Console.Valid(PhaseId==Checklist,PhaseId==Safing)||(Console.Busy()&&Console.Running!=Readout))return false;
         if(PhaseId<0||PhaseId>=Phases||Marks<0||Marks>7||Shore<0||Shore>=ImpactSite::Count+2||Rank<0||Rank>3||Track<0||Track>3
            ||SpareA<0||SpareA>2||SpareB<0||SpareB>4||Interlocks<0||Interlocks>3||Readout<0||Readout>=3
            ||Retries<0||Retries>10000||Attempt<0||Attempt>1)return false;
@@ -92,11 +115,12 @@ struct Journey {
         return true;
     }
     void Change(Int next){
-        PhaseId=next;Lock=Seconds=0;Attempt=0;
+        PhaseId=next;Lock=Seconds=0;Attempt=0;Console={};
         if(IsFlight()){
             Yaw=Pitch=YawSpeed=PitchSpeed=Bank=Distance=Throttle=0;Track=0;Rigid={};
         }
         if(next==Safing){
+            Interlocks=0;
             Throttle=YawSpeed=PitchSpeed=0;
             Rigid={};
         }

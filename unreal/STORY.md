@@ -1,10 +1,10 @@
-# 近日点之后 · 回声 / Past Perihelion · Echo
+# 近日点之后 · 接力 / Past Perihelion · Relay
 
 断电前最后的几秒，我能数清掉线的引擎，却认不出窗外的星星。重新启动时，地平线上有一道折线。修理机走近后，我才认出那是自己的外壳。
 
 Seconds before shutdown, I could count the engines going quiet. I could no longer pick out the stars. When I came back, there was a jagged line on the horizon. A crawler moved closer. I was looking at my own hull.
 
-下文涉及结局。以下中文和英文讲述 0.0.9 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
+下文涉及结局。以下中文和英文讲述 0.1.0 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
 
 ## 我是怎么醒来的
 
@@ -24,15 +24,15 @@ Seconds before shutdown, I could count the engines going quiet. I could no longe
 
 最后一班清洁车停在七层门外。四号把车轮刹稳，向我递交通行请求。左边的气压计先到了绿线，右边的慢了半秒。我等它们都稳定下来，抽开两道锁舌。四号等到门开得足够宽，才带着两只转动的边刷驶过去。
 
-休眠区的灯一盏盏熄灭。我把航向交给值守程序。它有权动用偏转护盾，也能在左右各零点六度内修正航向。要是护盾来不及回充，绕行又要越过这条线，就叫醒我。
+休眠区的灯一盏盏熄灭。我把航向交给值守程序。它可以动用护盾，左右各修正零点六度。我们约定过，只有撞击超限、护盾赶不上回充、舵角又不够用时，它才来叫我。
 
 ### 还剩一次点火
 
-后来我读到它的值守记录。第一下撞击，护盾接住了。第二下，偏转线圈还在工作。它在两列数字之间等了七百毫秒。
+后来我读到那段记录。前两次，护盾都接住了。第三次撞击，载荷计越过了红线。值守程序等了七百毫秒，三盏警示灯一盏都没灭。
 
 下一波碎片，1.2 秒。回充，2.8 秒。安全偏航，1.8 度。
 
-它把控制权交还给我。最先恢复的是时钟，接着是舱室编号、航向，还有船坞里飞出去的那一点火星。
+我一直在那里，缩成黑暗里一颗很小的球。一道光从左侧的长廊射来，敲在我身上。脚边的第一道门亮了。第二道。然后整座大厅都亮了。
 
 我醒来时，计数器已经跳到了五。埃吉尔的碎石环正在舷窗外掠过。棱镜里，六道门全亮着。碎石的位置和速度沿着我的球面展开，偏转请求一个接一个地排了进来。
 
@@ -42,7 +42,11 @@ Seconds before shutdown, I could count the engines going quiet. I could no longe
 
 两段记录末尾，时钟都停在 128:42:34.98。
 
-我用剩下的推力把航向写进惯性平台。碎石穿过失去供电的偏转场，先在左舷划出几道豁口。接着一块更大的撞穿了推进核心的外罩。六台推进器先后熄灭。只要主机继续运行，复苏电池就撑不到触地。我合上两道联锁，把最后一条指令留给自己。
+我把最后的推力用来把曙光留在航线上。几块碎石划过左舷，一块更大的击穿了推进舱。主机逐台停转。
+
+「电网过载。应急电源接通。主计算机将在三十秒后关闭。」
+
+我把最后两项任务交给独立电路。触地时叫醒我。还有，留够唤醒一个人的电。倒计时结束，舰桥和我一起熄灭。镜头还在记录。曙光的弧线越升越高，舰艏先泛起一道微红，随后整条龙骨都烧亮了。
 
 ### 第一章　最初的热量
 
@@ -62,7 +66,7 @@ Seconds before shutdown, I could count the engines going quiet. I could no longe
 
 ## How I woke
 
-This section contains ending spoilers. It follows the primary AI in 0.0.9. The Chinese archive below records the older crew campaign and its earlier continuity.
+This section contains ending spoilers. It follows the primary AI in 0.1.0. The Chinese archive below records the older crew campaign and its earlier continuity.
 
 I came into being 35,786 kilometres above Earth.
 
@@ -80,15 +84,15 @@ Mu Shen locked a wrench in his cabinet before going to sleep. Qiao Ye insisted t
 
 The last scrubber on duty stopped outside the door on Deck Seven. K-04 set its brake and asked me to let it through. The pressure gauge on the left went green first. The other took half a second longer. I waited for both readings to settle and drew back the bolts. K-04 waited for clearance, then rolled through with its brushes turning.
 
-The lights went out along the gallery. I handed the course to the watch program. It could use the deflectors and correct our heading by 0.6 degrees either way. I told it to wake me if it ran out of time to recharge and the shortest safe detour exceeded that limit.
+One by one the lights in the ward went dark. I left the course with the watch. It could use the shield and steer 0.6 degrees either way. Wake me if a hit exceeds the limit, the shield cannot recharge in time and the turn is beyond your authority.
 
 ### One burn left
 
-I read the log later. The shield caught the first stone. The coils were still working after the second. For seven hundred milliseconds the watch program held two columns of figures side by side.
+I read the log later. The field caught the first two stones. The third drove the load gauge into the red. The watch waited seven hundred milliseconds. All three warnings held.
 
 Next wave, 1.2 seconds. Recharge, 2.8 seconds. Safe turn, 1.8 degrees.
 
-It handed the ship back to me. My clock came back first, then the compartment numbers, our heading and the spark that drifted out of the shipyard.
+I had been there all along, a little sphere in the dark. A shaft of light crossed the gallery to my left and struck me. The first gate at my feet lit up. A second. Then the whole hall filled with light.
 
 By the time I woke, the counter read five. Aegir’s debris ring was sweeping past the windows. Inside the prism all six gates were lit. Positions and velocities spread across my surface as requests for deflection came in one after another.
 
@@ -98,7 +102,11 @@ It took me a long time afterwards to line up two recordings. On the bridge, the 
 
 Both recordings ended at 128:42:34.98.
 
-I used the remaining thrust to write that bearing into the inertial platform. Without the field, a few fragments scored the port armour. A larger stone punched through the drive core housing. All six engines went quiet. If I kept running, the revival cell would run out before touchdown. I closed two interlocks and left one last instruction for myself.
+I spent the last of our thrust keeping Eos ahead of us. Fragments scored the port armour. A larger stone punched through the drive housing. One by one the engines fell silent.
+
+“Power overload. Emergency supply online. Main computer shutdown in thirty seconds.”
+
+I left two jobs to a separate circuit. Wake me on contact. Save enough power to wake one person. The counter ran down and I went dark with the bridge. The camera kept recording. The horizon rose. A faint red line along the bow spread until the whole keel glowed.
 
 ### Chapter One · First heat
 

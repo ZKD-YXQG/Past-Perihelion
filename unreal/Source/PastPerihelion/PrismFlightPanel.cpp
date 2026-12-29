@@ -2,6 +2,9 @@
 #include "PrismPaint.h"
 namespace P7Draw {
 void Frame::orbit(){
+    if(J.PhaseId==P::Checklist){readiness();return;}
+    if(J.PhaseId==P::Safing){reservePower();return;}
+    if(!J.IsFlight()){orbitNotes();return;}
     corner();
     if(J.IsFlight()){
         const bool burn=J.Emergency();
@@ -57,14 +60,14 @@ void Frame::orbit(){
         if(J.Inside()&&!J.Settled())mid(PP_WORD("反推制动中","Braking to settle"),X,aimY+92,18,Gold,343,Strong,true);
         else if(J.Settled())mid(Q.Handheld?PP_WORD("已对准，长按「点火」","Aligned. Hold Burn."):PP_WORD("已对准，按住空格或点火键","Aligned. Hold Space or Burn."),X,aimY+92,18,Green,410,Strong,true);
         else mid(PP_FORMAT("偏差  %.1f°","Error  %.1f°",J.Error()),gx,gy+43,16,hue,217,Strong,true);
-        const float x=48,y=D-447;
+        const float x=39,y=D-405;
         const float yawImpulse=J.Rigid.Valve[0]-J.Rigid.Valve[1];
         const float pitchImpulse=.5f*(J.Rigid.Valve[4]+J.Rigid.Valve[5]-J.Rigid.Valve[2]-J.Rigid.Valve[3]);
         const bool acceleration=FMath::Max(FMath::Abs(yawImpulse),FMath::Abs(pitchImpulse))>.036f;
         const bool braking=yawImpulse*J.YawSpeed+pitchImpulse*J.PitchSpeed<-.048f;
         const bool coasting=FMath::Abs(J.YawSpeed)+FMath::Abs(J.PitchSpeed)>.12f;
         const C plume=braking?Gold:Jade;
-        panel(x,y,289,307,plume,.769f);
+        fade(0,y-61,407,405,A(Navy,.83f),true);
         label(TEXT("RCS   /   12"),x+17,y+13,14,plume,119,Mono);
         end(braking?PP_WORD("反推制动","BRAKING"):acceleration?PP_WORD("姿态调节","FIRING"):coasting?
             PP_WORD("惯性转动","COAST"):PP_WORD("姿态保持","HOLD"),x+271,y+10,16,Ivory,137,Strong);
@@ -109,15 +112,21 @@ void Frame::orbit(){
         end(Int(int(J.Throttle*J.AvailableThrust()*100))+TEXT("%"),x+269,y+264,17,hue,90,Strong);
         button(x,y-59,189,43,Q.PilotPlan?PP_WORD("V    舰背光学镜","V    Dorsal lens"):
             PP_WORD("V    测距重建","V    Hull scan"),U::PilotCamera,0,Gold);
-        float xx=W-302;
-        button(xx-143,D-197,131,50,PP_WORD("点火","Burn"),U::ManualBurn,0,J.Inside()?Green:hue,J.Inside());
-        button(xx+73,D-256,65,50,Q.Handheld?TEXT("↑"):TEXT("W"),U::NavPad,0,hue,false,0,false,1);
-        button(xx,D-197,65,50,Q.Handheld?TEXT("←"):TEXT("A"),U::NavPad,-1,hue);
-        button(xx+73,D-197,65,50,Q.Handheld?TEXT("↓"):TEXT("S"),U::NavPad,0,hue,false,0,false,-1);
-        button(xx+146,D-197,65,50,Q.Handheld?TEXT("→"):TEXT("D"),U::NavPad,1,hue);
-        button(W-339,D-106,278,54,Q.TapAssist?PP_WORD("接管中","Automatic trim"):PP_WORD("按住辅助对准","Hold for assist"),U::Engage,0,hue,true,0,true);
-        mid(Q.Handheld?PP_WORD("拖动让亮圈对准准星，再长按「点火」。","Drag to centre the ring, then hold Burn."):PP_WORD("WASD 或拖动转向，金色菱形预示松手后的朝向。","Steer with WASD or drag. Gold marks where you will stop."),X,D-107,19,Ivory,813,Strong,true);
-        mid(Q.Handheld?PP_WORD("也可以长按右下方的辅助键，自动对准并点火。","Or hold the assist button to align and burn."):PP_WORD("对准后按住空格点火   /   按住 F 辅助驾驶","Hold Space to burn when aligned, or hold F for assist"),X,D-62,15,Jade,702,Book,true);
+        fade(W-398,D-294,398,294,A(Navy,.68f),true,true);
+        if(Q.Handheld){
+            const float xx=W-301;
+            button(xx-144,D-182,133,56,PP_WORD("点火","Burn"),U::ManualBurn,0,J.Inside()?Green:hue,J.Inside());
+            button(xx+73,D-249,65,59,TEXT("↑"),U::NavPad,0,hue,false,0,false,1);
+            button(xx,D-182,65,59,TEXT("←"),U::NavPad,-1,hue);
+            button(xx+73,D-182,65,59,TEXT("↓"),U::NavPad,0,hue,false,0,false,-1);
+            button(xx+146,D-182,65,59,TEXT("→"),U::NavPad,1,hue);
+        }else{
+            button(W-323,D-168,268,47,PP_WORD("空格    点火","Space    Burn"),U::ManualBurn,0,J.Inside()?Green:hue,J.Inside());
+        }
+        button(W-323,D-99,268,54,Q.TapAssist?PP_WORD("接管中","Automatic trim"):PP_WORD("按住辅助对准","Hold for assist"),U::Engage,0,hue,true,0,true);
+        mid(Q.Handheld?PP_WORD("拖动转向，对准光圈后长按点火","Drag to steer. Hold Burn when aligned."):
+            PP_WORD("WASD 或拖动转向      ·      菱形标记惯性停点","WASD or drag to steer. The diamond predicts where you will stop."),
+            X,D-81,17,Ivory,759,Book,true);
         if(J.Attempt){
             panel(X-324,Y-139,648,278,Amber,.97f);
             mid(PP_WORD("惯性平台未锁定","No inertial lock"),X,Y-94,27,Ivory,551,Title);
@@ -125,57 +134,6 @@ void Frame::orbit(){
             button(X-172,Y+38,344,54,PP_WORD("重试修正","Repeat final burn"),U::RetryBurn,0,Amber,true,0,true);
         }
         return;
-    }
-    float x=59.f-22*(1-FlyIn),y=Y-261;
-    const bool check=J.PhaseId==P::Checklist,route=J.PhaseId==P::Destination,safe=J.PhaseId==P::Safing;
-    float w=check?446:487;
-    C tone=safe?Amber:Jade;
-    panel(x,y,w,559,tone,.843f);
-    x+=28;w-=56;
-    label(check?TEXT("01   /   COMMISSIONING"):route?TEXT("02   /   DESTINATION"):safe?TEXT("04   /   LAST CELL"):TEXT("03   /   LOW POWER"),x,y+28,14,tone,w,Mono);
-    label(check?PP_WORD("离坞前检查","Flight readiness"):route?PP_WORD("曙光航线","Course to Eos"):
-        safe?PP_WORD("只够一次重启","One restart left"):PP_WORD("基础航控交接","Hand over to guidance"),x,y+58,31,Ivory,w,Title);
-    line(x,y+114,x+w,y+114,Border);
-    if(check){
-        const TCHAR* labels[]={PP_WORD("结构与气密","Pressure hull"),PP_WORD("六组推进器","Propulsion"),PP_WORD("生命保障","Life support")};
-        const TCHAR* note[]={PP_WORD("纵向桁架已锁止。舰长 503 米，四道主承力环闭合。","Spine locked. 503 metres from bow to stern. Four primary collars sealed."),
-            PP_WORD("六组线圈已预热。脱离牵引后，须手动校准三个试航向量。","All six coils are warm. Clear the tugs and calibrate three vectors by hand."),
-            PP_WORD("最后一班船员仍在岗。试航完毕后，我将依序封闭休眠区。","The last watch is still on duty. I will seal the berths after the flight test.")};
-        for(int i=0;i<3;++i){
-            float off=y+143+61.f*i;
-            bool checked=(J.Marks&(1<<i))!=0;
-            bool hot=hit(x,off,w,49,U::Inspect,i);
-            rect(x,off,w,49,A(Jade,hot?.178f:i==J.Readout?.131f:.043f));
-            label(Digits(i+1),x+14,off+13,15,hot?White:Mute,52,Mono);
-            label(labels[i],x+59,off+10,18,White,w-147,Strong);
-            end(checked?TEXT("OK"):PP_WORD("检查","Scan"),x+w-18,off+12,16,checked?Green:Amber,83,Strong);
-            if(i==J.Readout)bar(x,off+48,w,2,1.f-Q.FeedbackTime,Jade);
-        }
-        wrap(J.Marks?note[J.Readout]:PP_WORD("我是星舰的主控智能。点击三项读数，接管手动试航。","I am Asteria's primary AI. Inspect all three systems to take control."),x,y+352,w,18,White);
-        const int n=P::Bits(J.Marks);
-        button(x,y+466,w,59,PP_FORMAT("接管试航     %d / 3","Begin trials     %d / 3",n),n==3?U::Depart:0,0,Jade,true,0,true);
-        end(TEXT("A S T E R I A    /    0 7"),W-69,D-119,24,Ivory,471,Title,true);
-        end(TEXT("GEO      35 786 KM      /      503 M"),W-69,D-61,16,Mute,471,Mono,true);
-    }else if(route){
-        wrap(PP_WORD("目的地是埃吉尔的卫星曙光。赤道附近四季温和，河流终年不冻。","Our destination is Eos, a moon of Aegir. Its equatorial rivers stay ice-free throughout the year."),x,y+139,w,18,White);
-        info(x,y+241,w,55,PP_WORD("任务目标","Mission"),PP_WORD("赤道温带","Temperate belt"),Jade);
-        info(x,y+305,w,55,PP_WORD("预定轨道","Target orbit"),PP_WORD("赤道环绕","Equatorial"),Jade);
-        info(x,y+369,w,55,PP_WORD("入轨条件","Insertion"),PP_WORD("主引擎反推制动","Braking burn"),Ivory);
-        button(x,y+466,w,59,PP_WORD("上传预定航线","Upload flight plan"),U::Chart,0,Jade,true,.67f,true);
-    }else if(safe){
-        wrap(PP_WORD("推进舱已失压。最后一块电池能支持触地重启，前提是我现在停止运算。","The drive bay is vented. One cell can restart me at touchdown if I stop computing now."),x,y+138,w,18,White);
-        for(int i=0;i<2;++i){
-            const bool set=(J.Interlocks&(1<<i))!=0;float row=y+249+68*i;
-            button(x,row,w,54,i?PP_WORD("保留复苏电池","Isolate revival cell"):PP_WORD("触地后重启主机","Arm impact restart"),U::SetLatch,i,set?Green:Amber,set);
-        }
-        label(J.Interlocks==3?PP_WORD("触地后自动执行。最后的指令留给我自己。","The last instruction is for myself."):PP_WORD("先闭合两条联锁。","Close both interlocks."),x,y+408,16,Mute,w);
-        button(x,y+466,w,59,PP_WORD("按住关停主计算机","Hold to shut down"),J.Interlocks==3?U::Shutdown:0,0,Amber,true,1.29f,true);
-    }else{
-        wrap(PP_WORD("休眠舱已锁。值守程序能自行偏转碎石。如果护盾来不及回充，避让又超出权限，就叫醒我。","Berths sealed. Guidance can deflect debris. Wake me if the shield cannot recharge in time and a safe turn exceeds its authority."),x,y+138,w,18,White);
-        info(x,y+247,w,57,PP_WORD("自主偏航上限","Auto turn limit"),PP_WORD("左右各 0.6°","±0.6°"),Jade,1.f);
-        info(x,y+312,w,57,PP_WORD("唤醒条件","Wake trigger"),PP_WORD("双重风险持续 0.7 秒","Both risks for 0.7 s"),Amber);
-        info(x,y+377,w,57,PP_WORD("主机功耗","Core load"),TEXT("0.8%"),Jade,.008f);
-        button(x,y+466,w,59,PP_WORD("按住进入节能休眠","Hold to hibernate"),U::Standby,0,Jade,true,1.07f,true);
     }
 }
 void Frame::descent(){

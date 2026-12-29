@@ -1,6 +1,6 @@
-近日点之后    •    0.0.9    回声 · 本地预览
+近日点之后    •    0.1.0    接力 · 本地预览
 
-解压全部文件，双击 Start-HD.cmd。这个入口使用独立目录 PastPerihelion-Echo-HD，旧版的手动档和自动档留在原处。请勿混用旧版 4K 影片。
+解压全部文件，双击 Start-HD.cmd。这个入口使用独立目录 PastPerihelion-Relay-HD，旧版的手动档和自动档留在原处。请勿混用旧版 4K 影片。
 
 想先看模型
   主菜单 → 系统剖视。拖动旋转，滚轮或双指缩放。点名称定位，点「全景」返回，R 恢复视角。
@@ -10,18 +10,19 @@
   图中亮点演示选定管路的流向。这里展示建造状态，实际受损情况请看坠毁后的调度界面。
 
 想先试驾驶
-  「新的远航」开始后，第一段影片共 58 秒。按空格跳到检查，打开三项读数，按 F 接管。
+  「新的远航」开始后，第一段影片共 58 秒。按空格跳到检查，点按检查行，等待三项演示完成后按 F 接管。
   按 V 在舰背镜头和测距重建之间切换。试着按住 D 两秒再松手，看舰体在反向喷气时继续转动、逐渐停稳。
   WASD 或拖动调整姿态。小金菱形预示松键后的朝向。让目标圈套住准星，稳住再按空格点火。需要帮助可按住 F。
   碎石持续撞击，超新星冲击后由你完成最后一次变轨。看右上方的推力通道。
+  电网过载后，应急电源可供主计算机运行 30 秒。可按提示提前断电，超时由独立回路接管。
   坠地后派船员到断路站合闸，并在核心空间接通电力。点问号派出勘察单位。
   影片全长 4 分 46 秒，有短时强光和撞击声。C 切换字幕，L 切换语言。文字模式可在设置中开启。
 
-回声 · 本地预览    /    0.0.9    •    详情见 试玩说明.txt
+接力 · 本地预览    /    0.1.0    •    详情见 试玩说明.txt
 
-PAST PERIHELION    •    0.0.9    Echo
+PAST PERIHELION    •    0.1.0    Relay
 
-Extract everything and launch Start-HD.cmd. Its PastPerihelion-Echo-HD profile leaves previous manual and automatic saves untouched. Keep older 4K video packs separate.
+Extract everything and launch Start-HD.cmd. Its PastPerihelion-Relay-HD profile leaves previous manual and automatic saves untouched. Keep older 4K video packs separate.
 
 Explore the ship
   Open Ship systems. Drag to orbit. Scroll or pinch to zoom. Select a label to focus or Wide to return. R resets the view.
@@ -31,11 +32,12 @@ Explore the ship
   Moving markers illustrate flow on selected routes in the as-built ship. The command screen reports the actual post-impact state.
 
 Fly a trial
-  In New voyage, watch the first 58 seconds or skip with Space. Inspect all three readouts and press F.
+  In New voyage, watch the first 58 seconds or skip with Space. Run each check, wait for the results and press F.
   Press V for the dorsal camera or a range reconstruction. Hold D for two seconds and release. Watch the hull continue to turn as the opposite jets bring it to rest.
   Steer with WASD or drag. The small gold diamond predicts the final heading. Centre the target, settle, then hold Space to burn. Hold F for assistance.
   Debris keeps hitting. Watch the six channels at the top right during your final correction.
+  The main computer has 30 seconds on emergency power. Shut down early or let the protection circuit cut power at zero.
   After impact, send crew to the breaker and connect Power in the Prism. Select a question mark to start a survey.
   The 4 min 46 s film contains flashes and impact sounds. C toggles captions. L changes language. A text log is available in Settings.
 
-Local preview    /    0.0.9    •    See Controls.en.txt
+Local preview    /    0.1.0    •    See Controls.en.txt

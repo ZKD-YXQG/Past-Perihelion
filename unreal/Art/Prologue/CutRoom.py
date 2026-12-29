@@ -1,5 +1,5 @@
 """Build an offline bilingual shot viewer from a finished game film.
-Example: python Art/Prologue/CutRoom.py D:/Echo009 -o D:/Echo009/Playtest/Review.html
+Example: python Art/Prologue/CutRoom.py D:/Relay010 -o D:/Relay010/Playtest/Review.html
 """
 # SPDX-License-Identifier: MIT
 import argparse
@@ -30,15 +30,16 @@ LABELS = {
     'limb': ('埃吉尔与曙光', 'Aegir and Eos', 852),
     'wake': ('穿越环面', 'The ring plane', 561),
     'shield': ('偏转护盾', 'Deflection', 313),
-    'interrupt': ('请求接管', 'Wake request', 748),
-    'sentience': ('主控接管', 'In command', 278),
+    'interrupt': ('冲击越限', 'Impact threshold', 365),
+    'sentience': ('棱镜唤醒', 'Wake pulse', 255),
+    'answer': ('驾驶舱接管', 'Bridge takeover', 253),
     'nova': ('超新星', 'The radiation front', 391),
     'flash': ('母线过载', 'Bus surge', 161),
     'failure': ('惯导失效', 'Loss of guidance', 166),
     'disconnect': ('棱镜断联', 'Link loss', 211),
     'graze': ('左舷擦碰', 'Port-side impacts', 357),
     'corehit': ('推进舱破裂', 'Drive breach', 225),
-    'coast': ('无动力滑行', 'Ballistic coast', 111),
+    'coast': ('掠过晨昏线', 'Limb crossing', 451),
     'bowshock': ('再入大气层', 'Atmospheric entry', 372),
     'strikeice': ('首次触冰', 'Ice impact', 318),
     'hush': ('冰原残骸', 'On the ice', 253),
@@ -46,7 +47,7 @@ LABELS = {
 }
 
 
-# Ten takes share one camera roll. Reuse the actual Blender cut boundaries,
+# Twelve takes share one camera roll. Reuse the actual Blender cut boundaries,
 # including the non-integer starts, without executing any scene-building code.
 def assembly_cuts():
     captions=[
@@ -56,11 +57,11 @@ def assembly_cuts():
         ('耐压段下放','Pressure train',669),
         ('舱段轴向收紧','Collar preload',856),
         ('反应堆与工质罐','Power and propellant',1002),
-        ('CP-171 管路','Service coupling',1215),
+        ('CP-171 锁环','Bayonet coupling',1215),
         ('D07 隔离门','First passage',1404),
         ('合壳前的剖面','Last open section',1520),
         ('舷侧蒙皮','Shell closure',1740),
-        ('散热翼基座','Radiator shoes',1932),
+        ('散热翼展开','Radiator deployment',1951),
         ('船坞移交','Hand-over',2089)]
     tree=ast.parse((HERE/'Shipwright.py').read_text('utf-8-sig'))
     assignment,=[s for s in tree.body if isinstance(s,ast.Assign) and isinstance(s.targets[0],ast.Name)
@@ -103,15 +104,15 @@ def build(args):
     reels = [n for n,(key,_) in enumerate(segments) if not args.reel or args.reel==key]
     if args.preview:
         if args.reel or args.frames or args.study:raise ValueError('Use a single preview mode')
-        movies=[root/'Echo-0.0.9-HD60.mp4']
+        movies=[root/'Relay-0.1.0-HD60.mp4']
     elif args.study:
         if args.reel or args.frames:raise ValueError('Use the complete HD preview in study mode')
         movies=[root/'Review/Asteria-HD60.mp4']
     elif not args.reel:
-        movies = [root/'Deliverables'/f'Echo-0.0.9-{q}60.mp4' for q in ('HD','4K')]
+        movies = [root/'Deliverables'/f'Relay-0.1.0-{q}60.mp4' for q in ('HD','4K')]
     else:
         # A single review reel is useful before assembly finishes.
-        movies = [root/'Playtest'/f'Echo-009-{reels[0]+1:02d}-{args.reel}-{q}60.mp4'
+        movies = [root/'Playtest'/f'Relay-010-{reels[0]+1:02d}-{args.reel}-{q}60.mp4'
                   for q in ('HD','4K')]
     for p in movies:
         if not p.is_file() or p.stat().st_size < 100000:
@@ -135,7 +136,9 @@ def build(args):
                 raise ValueError(key)
             if args.frames:
                 for a in (1,still,n):
-                    if not (raw/key/f'{a:04d}.jpg').is_file():
+                    from PrismReel import camera_source
+                    roll,shift=camera_source(key)
+                    if not (raw/roll/f'{a+shift:04d}.jpg').is_file():
                         raise ValueError(f'Incomplete source {key} / {a}')
             parts=assembly_cuts() if key=='assembly' else [(0,n,zh,en,still)]
             for first,count,title,name,hero in parts:
@@ -147,33 +150,79 @@ def build(args):
     assert cursor==sum(times[i] for i in reels)*FPS
     assert args.reel or (cursor==17160 and len(data['subs'])==42)
     if args.preview:
-        play=root/'Echo-0.0.9-Gameplay60.mp4'
-        groups=[['感知系统','Perception'],['最后一次变轨','Last burn'],['降级重启','Cold restart'],['局部接通','Local feeds']]
-        # These are 60 Hz simulation ticks in Tests/EchoWitness.inl.
+        play=root/'Relay-0.1.0-Gameplay60.mp4'
+        groups=[['离坞前检查','Preflight'],['最后一次变轨','Last burn'],['应急电源','Reserve'],['降级重启','Cold restart'],['值班手册','Watch desk']]
+        # Tick addresses in Tests/EchoWitness.inl. No retiming on the reserve.
         cues=[
-            (0,1,97,'测距脉冲','Ranging pulse'),(165,1,233,'舰体蓝图','Hull reconstruction'),
-            (326,1,424,'光学接入','Optics'),(527,1,637,'检查三路读数','Commissioning'),
-            (720,1,818,'舰背镜头','Dorsal lens'),(909,1,1004,'测距重建','Fused range view'),
-            (1080,2,1150,'第一次撞击','First strike'),(1373,2,1457,'推力通道失效','Drive cascade'),
-            (1613,2,1704,'干扰加剧','Loss of signal'),(1788,2,1873,'遥测中断','Last returns'),
-            (1950,2,2136,'关机前的指令','Shutdown conditions'),(2202,3,2554,'触地自检','Contact diagnostics'),
-            (2670,3,2766,'复苏一人','First survivor'),(2870,3,2920,'派员合闸','Send breaker crew'),
-            (3067,4,3170,'维修机勘察','Rover survey'),(3195,4,3328,'维修机镜头','Rover feed'),
-            (3331,4,3392,'旧记录与实况','Stored and live feeds'),
-            (3570,4,3750,'启用发电机','Generator online'),(3802,4,4030,'棱镜供电','Power link'),
-            (4232,4,4454,'信号稳定','Feeds restored')]
-        demo=dict(sources=[url(play)],tracks=groups,frames=4500,raw='',shots=[],poster=thumbnail(args.ffmpeg,play,102,True),
-            subs=[[.22,2.79,'感知系统正在启动。','Initializing perception systems.'],
-                  [3.72,5.88,'舰体几何结构已载入。','Hull geometry loaded.'],
-                  [6.8,8.65,'光学信号已接通。','Optical feeds online.'],
-                  [22.16,24.63,'多台发动机故障。','Multiple engine failures.'],
-                  [40.27,42.91,'检测到三组生命体征。','Three vital signs detected.'],
-                  [71.07,74.04,'备用电源稳定。','Auxiliary power stable.']])
+            (0, 1, 107, '测距脉冲', 'Ranging pulse'),
+            (165, 1, 231, '舰体蓝图', 'Hull reconstruction'),
+            (326, 1, 441, '光学接入', 'Optics'),
+            (538, 1, 746, '九区气密', 'Pressure holds'),
+            (1038, 1, 1245, '六机试车', 'Drive test'),
+            (1297, 1, 1365, '姿控脉冲', 'Vernier pairs'),
+            (1411, 1, 1482, '偏转场', 'Field sweep'),
+            (1665, 1, 1917, '维生舱剖面', 'Life support'),
+            (2143, 1, 2176, '交付记录', 'Signed off'),
+            (2240, 2, 2350, '舰背光学镜', 'Dorsal lens'),
+            (2429, 2, 2516, '测距重建', 'Hull scan'),
+            (2600, 2, 2677, '第一次撞击', 'First strike'),
+            (2893, 2, 2980, '推力通道失效', 'Drive cascade'),
+            (3133, 2, 3224, '干扰加剧', 'Interference'),
+            (3308, 2, 3397, '惯性滑行', 'Residual drift'),
+            (3470, 3, 3588, '电网过载', 'Overload'),
+            (3630, 3, 3747, '写入重启条件', 'Latch wake circuit'),
+            (3799, 3, 3935, '应急供电', 'Reserve supply'),
+            (4970, 3, 5112, '最后五秒', 'Five seconds left'),
+            (5234, 3, 5252, '强制断电', 'Forced shutdown'),
+            (5292, 4, 5510, '降级自检', 'Degraded restart'),
+            (5760, 4, 5840, '首位船员', 'First survivor'),
+            (5880, 4, 5986, '配电区', 'Power bus'),
+            (6030, 4, 6124, '派工', 'Dispatch'),
+            (6157, 4, 6229, '调度维修车', 'Send a crawler'),
+            (6285, 4, 6334, '移动镜头', 'Crawler feed'),
+            (6421, 4, 6591, '局部感知', 'Local coverage'),
+            (6660, 4, 6810, '手动合闸', 'Breaker reset'),
+            (6892, 4, 7100, '棱镜供电', 'Power link'),
+            (7322, 4, 7484, '信号稳定', 'Feeds restored'),
+            (7584, 5, 7640, '值班手册', 'Watch desk'),
+            (7692, 5, 7757, '暂停', 'Pause'),
+            (7795, 5, 7870, '系统设置', 'Settings')]
+        demo=dict(sources=[url(play)],tracks=groups,frames=7920,raw='',shots=[],poster=thumbnail(args.ffmpeg,play,745,True),
+            subs=[
+                [0.22, 2.79, '感知系统正在启动。', 'Initializing perception systems.'],
+                [3.72, 5.88, '舰体结构已载入。', 'Hull geometry loaded.'],
+                [6.8, 8.65, '光学信号已接通。', 'Optical feeds online.'],
+                [16.35, 18.53, '气密检查通过。', 'Pressure seals confirmed.'],
+                [26.77, 29.24, '推进和偏转测试完成。', 'Drive and deflector tests complete.'],
+                [35.61, 37.56, '生命保障正常。', 'Life support nominal.'],
+                [47.31, 49.96, '多台发动机故障。', 'Multiple engine failures.'],
+                [58.02, 60.83, '电网过载。应急电源已启动。', 'Power overload. Emergency supply online.'],
+                [60.87, 63.81, '主计算机将在三十秒后强制关机。', 'Main computer shutdown in thirty seconds.'],
+                [82.94, 85.29, '距关机还有五秒。', 'Five seconds to shutdown.'],
+                [91.62, 94.32, '检测到三组生命体征。', 'Three vital signs detected.'],
+                [122.54, 125.16, '备用电源稳定。', 'Auxiliary power stable.']])
         for i,(start,group,hero,zh,en) in enumerate(cues):
             end=cues[i+1][0] if i+1<len(cues) else demo['frames']
             assert start<=hero<end
             demo['shots'].append(['ue',group,i+1,start,end-start,zh,en,thumbnail(args.ffmpeg,play,hero),start,demo['frames']])
         data['demo']=demo
+        # Keep shortcuts, active segments and review links on the same frame
+        # addresses as the cut list, even if the assembly is edited again.
+        data['highlights']=[]
+        def highlight(slug,stream,first,final,zh,en):
+            shots=stream['shots']
+            i,=[k for k,s in enumerate(shots) if s[5]==first]
+            j,=[k for k,s in enumerate(shots) if s[5]==final]
+            assert i<=j
+            data['highlights'].append([slug,stream is demo,shots[i][3],
+                                       shots[j][3]+shots[j][4],zh,en])
+        highlight('coupling',data,'CP-171 锁环','CP-171 锁环','锁环合拢','Coupling')
+        highlight('radiators',data,'散热翼展开','散热翼展开','散热翼','Radiators')
+        highlight('injection',data,'六路回声','六路回声','初次注入','First light')
+        highlight('preflight',demo,'九区气密','交付记录','三项检查','Preflight')
+        highlight('wake',data,'冲击越限','驾驶舱接管','撞击与唤醒','Wake pulse')
+        highlight('reserve',demo,'电网过载','强制断电','30 秒供电','30 s reserve')
+        highlight('entry',data,'掠过晨昏线','首次触冰','无动力再入','Entry')
     template=(HERE/'CutRoom.html').read_text('utf-8')
     if template.count('/*CUT_DATA*/null')!=1:
         raise ValueError('Unknown layout')
@@ -191,7 +240,7 @@ if __name__=='__main__':
     p.add_argument('root',type=Path)
     p.add_argument('-o','--output',type=Path,required=True)
     p.add_argument('--ffmpeg',default='ffmpeg')
-    p.add_argument('--preview',action='store_true',help='Review the two local Echo films side by side in the supplied directory')
+    p.add_argument('--preview',action='store_true',help='Review the two local Relay films side by side in the supplied directory')
     p.add_argument('--study',action='store_true')
     p.add_argument('--frames',action='store_true',help='Provide direct links to local full resolution frames')
     p.add_argument('--reel',choices=[s for s,_ in segments])

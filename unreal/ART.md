@@ -1,4 +1,9 @@
-# 回声 · Echo   /   0.0.9
+# 接力 · Relay   /   0.1.0
+
+0.1.0 的 CP-171、散热翼、实机剖面和棱镜脉冲均为这个项目制作。三维结构来自 [Blender 总装](Art/Prologue/Shipyard.md)，飞行和诊断共用同一组喷口。主菜单用新外壳重新渲染。
+
+The CP-171 coupling, radiator wings, playable cutaway and prism pulse were created for this project. The [Blender assembly](Art/Prologue/Shipyard.md) provides the geometry. Flight and diagnostics use the same nozzles. The title image is a new render of the revised hull.
+
 
 **回声 / Echo**　船坞的轨道焊车、推进器夹具、耐压壳落位和合壳装置由 Blender 工程生成。测距图、着色接入、故障和有限视野使用 UE 的场景深度、舱体高度表和单位实时回传。以下历史记录保留各代工艺与署名。
 

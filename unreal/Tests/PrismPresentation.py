@@ -103,7 +103,7 @@ if __name__=='__main__':
     p.add_argument('--study',action='store_true')
     a=p.parse_args()
     kinds=('HD',) if a.study else ('4K','HD')
-    items=[a.deliverables/'Asteria-HD60.mp4'] if a.study else [a.deliverables/f'Echo-0.0.9-{key}60.mp4' for key in kinds]
+    items=[a.deliverables/'Asteria-HD60.mp4'] if a.study else [a.deliverables/f'Relay-0.1.0-{key}60.mp4' for key in kinds]
     for film in items:
         subtitles(film)
     if a.reels is not None:

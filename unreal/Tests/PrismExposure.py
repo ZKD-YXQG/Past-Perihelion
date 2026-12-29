@@ -2,7 +2,7 @@
 
 For each pickup, compare actual decoded luma on both reel sizes to the
 corresponding source, including the frames immediately around contacts. Also
-check the presentations when --screening is supplied. In --study mode compare the assembly against its new camera exposures and the other shots against the conformed camera rolls.
+check the presentations when --screening is supplied. In --study mode compare all twelve new negatives to the actual Blender exposures. Compare other shots to the conformed camera rolls.
 """
 from pathlib import Path
 from fractions import Fraction
@@ -11,8 +11,8 @@ import numpy as np
 import av
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Art/Prologue'))
-from PrismReel import segments,length,new,times
-from FrameCut import ship10
+from PrismReel import segments,length,new,times,camera_source
+from FrameCut import RELAY_SHOTS
 
 def footprint(plane):
     # Corresponding 10x8 and 5x4 blocks cover exactly the same field of view.
@@ -81,10 +81,10 @@ inspect={'assembly':[1,91,216,217,336,396,397,531,576,577,756,757,922,936,937,11
          'crossing':[1,369,485,518,640,779,780],'vault':[1,2,92,382,839],
          'wake':[500,561,859],'pulse':[62,239,451,452],'hush':[1,194,515,573,660],
          'bootstrap':[17,156,253,325],'genesis':[18,76,239,331,414],'post':[51,170,203,263],'shield':[203,212,313,315],'stasis':[121,330,487],
-         'interrupt':[24,193,308,309,310,618,748,895],'sentience':[26,448],'disconnect':[53,154,253],
+         'interrupt':[24,193,308,309,310,478],'answer':[1,138,268,415],'sentience':[26,126,130,145,212,329,404,448],'disconnect':[53,154,253],
          'flash':[23,59,79,161],'failure':[12,152,166,422,579,600],
-         'graze':[116,359,391,601],'corehit':[78,203,206,207,208,225,226,309,571],'coast':[112,541],
-         'bowshock':[1,60,127,297,372,501,581,660,720],
+         'graze':[116,359,391,601],'corehit':[78,203,206,207,208,225,226,309,571],'coast':[112,472,541,665,792,839],
+         'bowshock':[1,3,14,35,60,127,297,372,501,581,660,720],
          'strikeice':[1,118,140,141,145,162,190,208,305,368,422,423,510,600]}
 all_cuts=[]
 for i,(name,shots) in enumerate(segments):
@@ -93,13 +93,13 @@ for i,(name,shots) in enumerate(segments):
     table=[]
     for s in shots:
         if s in new:
-            retained=options.study and s!='assembly'
+            retained=options.study and camera_source(s)[0] not in RELAY_SHOTS
             roll=av.open(str(options.production/'Work/Picture'/(s+'-HD.mp4'))) if retained else None
             try:
                 cues=sorted(set([1,length[s]*60]+inspect.get(s,[1+length[s]*30])))
                 for j in cues:
                     assert 1<=j<=length[s]*60
-                    q=read_at(roll,roll.streams.video[0],j-1) if retained else reference(negative/s/('%04d.jpg'%j))
+                    q=read_at(roll,roll.streams.video[0],j-1) if retained else reference(negative/camera_source(s)[0]/('%04d.jpg'%(j+camera_source(s)[1])))
                     table.append((offset+j-1,s,q))
                     all_cuts.append((60*sum(times[:i])+offset+j-1,s,q))
             finally:
@@ -113,5 +113,5 @@ if options.screening:
         test(options.production/'Review/Asteria-HD60.mp4',sum(times),all_cuts)
     else:
         for kind in ('HD','4K'):
-            test(options.production/'Deliverables'/('Echo-0.0.9-'+kind+'60.mp4'),sum(times),all_cuts)
+            test(options.production/'Deliverables'/('Relay-0.1.0-'+kind+'60.mp4'),sum(times),all_cuts)
 print('EXPOSURES_OK',len(all_cuts))

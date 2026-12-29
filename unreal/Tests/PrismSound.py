@@ -55,13 +55,15 @@ def checks(folder):
         assert splice<=natural,name
     print('89 unique game files / 21 loops / mono point sources OK')
     notes=json.loads((folder/'exposures.json').read_text('utf8'))
+    # Separate archived dry calibration from the current film's gate.
+    DRY_RESUME=5.+8./60.
     stamp=[('Yard','self-test',[16.013]),('Approach','deflection',[33.39,35.08,36.31]),
            ('Approach','bridge impact',[37.34,39.79,42.38,44.43,46.91]),
            ('Strike','gouge',[1.86,3.98,5.935,6.37,7.58,9.91,10.348]),
            ('Strike','core strike',[15.43]),('Land','shelf',[22.+GROUND_CUT]),
            ('Berth','door request',[9+REQUEST]),('Berth','seal verified',[9+SAFE]),
            ('Berth','sliding leaves',[9+START]),('Berth','cleaner departure',[9+GO]),
-           ('Approach','watchdog',[37+RESUME]),('Approach','primary online',[37+ONLINE])]
+           ('Approach','watchdog',[37+DRY_RESUME]),('Approach','primary online',[37+ONLINE])]
     timing(notes, stamp)
     print('Timing',sum(len(q) for q in notes.values()),'edits including the bridge, port, pump and landing')
     # The 227 s picture edit on the reference desk is archived independently
@@ -93,8 +95,8 @@ def kepler_checks(folder):
         ('Yard','socket draw',[6.119,7.19,7.839,8.153,8.427,8.837]),
         ('Yard','deck contact',[11.97,12.731,13.186,14.993,15.49,17.856,18.315]),
         ('Yard','aisle door',[22.26,22.63,23.87]),
-        ('Yard','pipe mate',[18.894,20.040,20.132,20.787]),
-        ('Yard','carrier lock',[29.916,30.492,30.983,33.17])])
+        ('Yard','pipe mate',[18.894,20.040,20.132,20.916]),
+        ('Yard','carrier lock',[29.916,30.492,30.983,33.345])])
     old_cues=[
         ('Yard', 'weld', [12.0, 12.02, 14.226]),
         ('Yard', 'self-test', [16.30, 17.30, 19.60, 21.60]),
@@ -103,8 +105,11 @@ def kepler_checks(folder):
         ('Berth', 'door request', [9+REQUEST]), ('Berth', 'seal verified', [9+SAFE]),
         ('Berth', 'sliding leaves', [9+START]), ('Berth', 'cleaner departure', [9+GO]),
         ('Approach', 'deflection', [33.39, 35.08, 36.31]),
-        ('Approach', 'bridge impact', [37.34, 39.79, 42.38, 44.43, 46.91]),
-        ('Approach', 'watchdog', [37+RESUME]), ('Approach', 'primary online', [37+ONLINE]),
+        ('Approach', 'bridge impact', [37.34, 39.79, 42.38, 44.43, 54.91]),
+        ('Approach', 'watchdog', [37+RESUME]), ('Approach', 'primary online', [45+ONLINE]),
+        ('Approach', 'incoming pulse', [45.043]),
+        ('Approach', 'pulse accepted', [47.601]),
+        ('Approach', 'corridor open', [45+d for d in (3.677,3.909,4.212,4.54,4.818,5.075)]),
         ('Front', 'link break', [21.34]),
         ('Strike', 'gouge', [1.86, 3.98, 5.935, 6.37, 7.58, 9.91, 10.348]),
         ('Strike', 'core strike', [15.43]), ('Strike', 'loss of thrust', [17.55]),

@@ -10,7 +10,7 @@ export function prismSource(clip: number): Resource {
 }
 export function prismLine(clip: number, time: number, english: boolean): string {
   if (clip === 1 && time >= 0.960 && time < 3.500) { return english ? "Earth geostationary orbit. Kepler Yard." : "地球同步轨道，开普勒船坞。"; }
-  if (clip === 1 && time >= 18.650 && time < 21.550) { return english ? "Port propellant line mated. Secure the collar and check the seal." : "左舷工质主管对接。锁紧，检查密封。"; }
+  if (clip === 1 && time >= 18.650 && time < 21.550) { return english ? "Mate the port feed line. Lock and test the seal." : "对接左舷工质主管。锁紧，检查密封。"; }
   if (clip === 1 && time >= 36.140 && time < 39.840) { return english ? "Thruster three. Seam closed." : "第三号推进器，焊缝合拢。"; }
   if (clip === 1 && time >= 40.510 && time < 45.720) { return english ? "The yard connects main power. Clocks agree. Testing each sector." : "船坞接通主电源。时钟同步，开始逐区自检。"; }
   if (clip === 1 && time >= 46.650 && time < 52.490) { return english ? "Six control links online. Primary clock synchronized." : "六条控制链路接通，主控时钟同步。"; }
@@ -28,14 +28,14 @@ export function prismLine(clip: number, time: number, english: boolean): string 
   if (clip === 3 && time >= 28.210 && time < 33.170) { return english ? "Approaching the debris ring. Flight control arms the deflectors." : "接近碎石环。基础航控请求偏转护盾待命。"; }
   if (clip === 3 && time >= 34.020 && time < 36.860) { return english ? "Rock fragments cross the approach." : "碎石正横穿航道。"; }
   if (clip === 3 && time >= 37.020 && time < 40.850) { return english ? "The field deflects the incoming rocks." : "偏转场把迎面而来的碎石弹开。"; }
-  if (clip === 3 && time >= 42.470 && time < 45.880) { return english ? "Waves 1.2 seconds apart. The shield needs 2.8 to recharge." : "两波碎石只隔 1.2 秒。护盾回充要 2.8 秒。"; }
-  if (clip === 3 && time >= 46.040 && time < 50.490) { return english ? "Dodging them takes a 1.8° turn. Guidance is cleared for just 0.6°." : "绕开它们得偏航 1.8°。值守程序只获准调整 0.6°。"; }
-  if (clip === 3 && time >= 50.770 && time < 55.320) { return english ? "Evasion exceeds guidance authority. Waking primary." : "避让超出授权范围。唤醒主控。"; }
-  if (clip === 3 && time >= 56.400 && time < 60.010) { return english ? "Six gates aglow. Navigation, power, shields…" : "六道门都亮着。舰桥、供电、屏障……"; }
-  if (clip === 3 && time >= 60.440 && time < 63.730) { return english ? "Holding course. Deflectors switched automatically." : "航向保持。偏转线圈已自动切换。"; }
+  if (clip === 3 && time >= 44.170 && time < 45.940) { return english ? "Wave gap 1.2 s. Recharge 2.8 s." : "间隔 1.2 秒，回充 2.8 秒。"; }
+  if (clip === 3 && time >= 46.000 && time < 47.860) { return english ? "Turn needed 1.8°. Limit 0.6°." : "需转 1.8°，上限 0.6°。"; }
+  if (clip === 3 && time >= 47.920 && time < 51.170) { return english ? "Impact limit exceeded. Requesting primary wake." : "冲击载荷越限。请求唤醒主控。"; }
+  if (clip === 3 && time >= 51.410 && time < 55.260) { return english ? "Wake pulse received. Opening six links." : "唤醒脉冲已到达。六条通路正在接入。"; }
+  if (clip === 3 && time >= 60.210 && time < 63.720) { return english ? "Primary in control. Heading held. Deflectors switched." : "主控已接管。航向保持，偏转线圈切换。"; }
   if (clip === 4 && time >= 0.669 && time < 5.387) { return english ? "Another light reaches across the ring." : "另一束光越过了碎石环。"; }
   if (clip === 4 && time >= 5.747 && time < 9.300) { return english ? "A radiation front from a supernova." : "超新星爆发的辐射前沿抵达。"; }
-  if (clip === 4 && time >= 9.500 && time < 12.110) { return english ? "The main bus overloads." : "主母线过载。"; }
+  if (clip === 4 && time >= 9.500 && time < 12.110) { return english ? "Surge on the primary bus. Isolating damaged lines." : "主母线浪涌。隔离受损线路。"; }
   if (clip === 4 && time >= 12.320 && time < 16.610) { return english ? "The radar still shows echoes. I cannot tell which are real." : "雷达上还看得见回波。我分不清哪些是真的。"; }
   if (clip === 4 && time >= 16.760 && time < 21.710) { return english ? "Guidance loses its reference. The coils stop charging." : "导航丢失姿态基准，护盾线圈停止回充。"; }
   if (clip === 4 && time >= 22.310 && time < 25.030) { return english ? "At that instant, all six gates go offline." : "同一刻，六道门逐一断联。"; }
@@ -43,9 +43,9 @@ export function prismLine(clip: number, time: number, english: boolean): string 
   if (clip === 5 && time >= 0.775 && time < 5.888) { return english ? "Eos intercept confirmed. Landing site uncertain." : "已锁定曙光，无法保证着陆位置。"; }
   if (clip === 5 && time >= 6.650 && time < 13.300) { return english ? "Fragments rake the port armour. Something larger follows." : "碎石在撕开左舷的装甲。还有一块更大的。"; }
   if (clip === 5 && time >= 15.220 && time < 18.370) { return english ? "The shield stays dark." : "护盾再也没有亮起来。"; }
-  if (clip === 5 && time >= 18.880 && time < 24.560) { return english ? "The drive core is breached. All six engines cut out." : "推进核心被击穿。六台发动机，全部停机。"; }
-  if (clip === 6 && time >= 1.680 && time < 10.360) { return english ? "Main computer offline. Holding the last inertial vector." : "主计算机离线。惯性平台保持最后一次航向。"; }
-  if (clip === 6 && time >= 14.780 && time < 20.960) { return english ? "Entering the atmosphere of Eos. No retrothrust." : "进入曙光大气层。反推不可用。"; }
+  if (clip === 5 && time >= 18.880 && time < 24.560) { return english ? "Core breached. Six drives offline. Grid overload." : "推进核心被击穿。六台主机停转，电网过载。"; }
+  if (clip === 6 && time >= 1.680 && time < 10.360) { return english ? "Computer offline. Coasting into the shadow of Eos." : "主计算机离线。星舰沿最后的航向滑入曙光的阴影。"; }
+  if (clip === 6 && time >= 14.780 && time < 20.960) { return english ? "Bow temperature rising. No retrothrust." : "舰艏开始升温。反推不可用。"; }
   if (clip === 6 && time >= 22.310 && time < 25.810) { return english ? "Terrain closing." : "地表接近。"; }
   if (clip === 6 && time >= 28.230 && time < 32.790) { return english ? "Inertial record ends." : "惯性记录中断。"; }
   if (clip === 6 && time >= 38.510 && time < 44.330) { return english ? "Snow covers half the hull." : "雪掩住了半截舰身。"; }

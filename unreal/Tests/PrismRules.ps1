@@ -20,3 +20,8 @@ if($LASTEXITCODE){throw 'Motion reference test failed'}
 if($LASTEXITCODE){throw 'Echo compile failed'}
 & ./Saved/PrismRules/Echo.exe
 if($LASTEXITCODE){throw 'Receiver simulation failed'}
+
+& cl.exe /nologo /std:c++20 /permissive- /O2 /EHsc /W4 /utf-8 /ISource/PastPerihelion /Fo'Saved/PrismRules/' /Fe'Saved/PrismRules/Relay.exe' Source/PastPerihelion/PrismTide.cpp Tests/RelayRules.cpp
+if($LASTEXITCODE){throw 'Relay compile failed'}
+& ./Saved/PrismRules/Relay.exe
+if($LASTEXITCODE){throw 'Relay control failed'}

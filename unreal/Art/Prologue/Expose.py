@@ -9,6 +9,8 @@ source=(base/'Camera.py').read_bytes().partition(b'\nif selection.startswith(\'d
 assert source.rstrip().endswith(b'load(module[shot])')
 args=sys.argv[sys.argv.index('--')+1:]
 name9,wide9,count9,exposure9=args[:4]
+if name9=='coast':
+    source=source.replace(b'sec=length[shot]',b'sec=14')
 if name9=='assembly':
     # Load the same optical pipeline without constructing a legacy three-piece yard.
     source=source.replace(b"if shot in ('puncture',",b"if shot in ('assembly','puncture',").replace(b"sec=length[shot]",("sec=%d"%span9["assembly"]).encode()).replace(b"load(module[shot])",b"load('Shipwright')")
@@ -58,17 +60,56 @@ else:
     sc.cycles.volume_step_rate=3.6 if atmospheric else 5.5
     sc.cycles.volume_max_steps=23 if atmospheric else 12
     sc.cycles.sample_clamp_indirect=1.5
-    sc.render.image_settings.quality=96
+    if os.environ.get('PP_CPU')=='1':
+        sc.cycles.device='CPU'
+        sc.cycles.denoising_use_gpu=False
+        sc.cycles.denoiser='OPENIMAGEDENOISE'
+        sc.render.compositor_device='CPU'
+    sc.render.image_settings.quality=97
     if exposure9.startswith('take'):
         a,b=map(int,exposure9[4:].split(':'))
         assert 1<=a<=b<=total9
-        sc.frame_start=a;sc.frame_end=b
-        sc.render.filepath=str(folder/'####.jpg')
+        import time,shutil
+        def check_budget(frame):
+            # Volumes and motion samples can stay resident for the whole
+            # Blender process. Stop between frames so the next run can resume.
+            if shutil.disk_usage(folder).free<6*1024**3:
+                raise RuntimeError(f'Low disk space before frame {frame}')
+            if sys.platform!='win32':return
+            import ctypes
+            class Status(ctypes.Structure):
+                _fields_=[('size',ctypes.c_uint32),('load',ctypes.c_uint32)]+[
+                    (key,ctypes.c_uint64) for key in ('ram','ram_free','commit','commit_free',
+                                                       'address','address_free','extended')]
+            mem=Status()
+            mem.size=ctypes.sizeof(mem)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(mem)):
+                if mem.commit_free<2560*1024**2 or mem.ram_free<1280*1024**2:
+                    raise RuntimeError(f'Low memory before {name9} frame {frame}. Resume with a smaller Block.')
         sc.render.use_overwrite=False
         sc.render.use_placeholder=False
         sc.render.use_file_extension=True
-        bpy.ops.render.render(animation=True)
-        print('FINISHED',name9,a,b,flush=True)
+        start=time.monotonic()
+        for j in range(a,b+1):
+            if (folder/'PAUSE').exists() or (folder.parent.parent/'PAUSE').exists():
+                print('PAUSED',name9,j,flush=True)
+                break
+            target=folder/f'{j:04}.jpg'
+            if target.exists():
+                with target.open('rb') as fp:
+                    assert fp.read(2)==b'\xff\xd8' and fp.seek(-2,2)>15000 and fp.read(2)==b'\xff\xd9'
+                continue
+            check_budget(j)
+            part=folder/f'frame-{j:04}.tmp.jpg'
+            if part.exists():raise FileExistsError(part)
+            sc.frame_set(j)
+            sc.render.filepath=str(part)
+            bpy.ops.render.render(write_still=True)
+            with part.open('rb') as fp:
+                assert fp.read(2)==b'\xff\xd8' and fp.seek(-2,2)>15000 and fp.read(2)==b'\xff\xd9'
+            part.replace(target)
+            if j%15==0 or j<a+3:print('FRAME',name9,j,'of',b,round(time.monotonic()-start,1),flush=True)
+        else:print('FINISHED',name9,a,b,flush=True)
     else:
         scope9['N']=total9
         scope9['save']()

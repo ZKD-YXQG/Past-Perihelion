@@ -1,4 +1,4 @@
-PAST PERIHELION    0.0.9    ECHO · LOCAL PREVIEW
+PAST PERIHELION    0.1.0    RELAY · LOCAL PREVIEW
 
 First contact
   A blue pulse outlines your hull. Wait for panels, Earth and the stars to resolve, then inspect your readings. V swaps the feeds in flight.
@@ -32,10 +32,12 @@ General controls
 
 From departure to impact
   V switches between the dorsal camera and a range reconstruction. D turns right by firing bow port and aft starboard. The opposite pair brakes on release. The small gold diamond predicts the stopping direction.
-  Inspect all three systems. Press F for flight trials. Use WASD, arrows or drag to steer the bright ring over the reticle. Hold Space or the Burn control to apply thrust. Hold F or the assist control for automatic alignment and thrust.
+  Run the three checks in any order. Pressure tests nine sections. Drive & deflection fires six main drives, twelve attitude jets and four coils. Life support traces the tank, filters, air processor and nursery on each side. Select a completed row to replay it. F starts the next check or begins flight trials.
+  Use WASD, arrows or drag to steer. Hold Space or Burn once aligned. Hold F for assisted alignment and ignition.
   Each manually completed trial saves 5 kWh. Your course targets the mild, ice-free equator. Brake failure leads to a random northern crash site, retained on reload. The ridge adds 5 alloy. The shelf adds 8 kWh and 4 L of water, with air about 2°C warmer. Both regions support both endings.
   After the crew enter stasis, commit a course and hand the cruise to basic flight control. The watch handles deflection. The ring crossing flows directly into the radiation front. Make your final burn after the radiation wave. Retry if time runs out.
-  Set both the restart and revival-cell interlocks, then hold F to shut down. After diagnostics, choose one survivor and hold to revive them.
+  When the bus overloads, emergency power keeps the main computer online for 30 seconds. Arm the ground restart, isolate the revival cell and hold F to shut down early, or let the circuit do both writes and cut power at zero. Pause freezes the timer. Choose a survivor after diagnostics and hold to revive.
+  Watch desk opens heat and supply, the log, charter, fate and controls. Text size and movie captions live under Settings > Display & language.
 
 Your first watch
   The clock starts paused. Select Bus coupler and send your first survivor to restore it. Send Rook 01 to Tail salvage. Enable Repeat before dispatch to keep bringing alloy back. Two or more units can work together.

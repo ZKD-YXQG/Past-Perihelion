@@ -71,6 +71,22 @@ def flight_eye(seconds):
     # three-quarter view to broadside. The vehicle sets the apparent speed.
     return ((-341.+37.5*seconds,-511.-3.114*seconds,64.+7.72*seconds),
             (-21.+4.12*seconds,-8.,-6.3-.929*seconds),30.5,-9.72+1.28*seconds)
+def transfer_eye(seconds):
+    """Fourteen-second unpowered approach with one tangent at entry.
+    The tracking speed increases monotonically. There is no brake in orbit.
+    """
+    u=seconds/14.
+    tangent=14.*(u**4-u)/3.
+    packet=[]
+    for a,b,c,d in zip(coast_eye(0.),coast_eye(10.),flight_eye(0.),flight_eye(1.)):
+        assert np.allclose(b,c)
+        mean=(np.array(b)-np.array(a))/14.
+        offset=np.array(d)-np.array(c)-mean
+        v=np.array(a)+mean*seconds+tangent*offset
+        packet.append(float(v) if v.ndim==0 else tuple(v))
+    return tuple(packet)
+def drift_seconds(t):return t*(3./7.+t/49.)
+
 def ground_eye(seconds):
     # Slow, ground-fixed lateral truck. No lens breathing or pan follow
     # at the moment of impact, so the skid reads on the stationary skyline.
@@ -92,6 +108,12 @@ def audit_motion():
         speed=np.linalg.norm(np.diff([p[0] for p in samples],axis=0),axis=1)*60.
         assert np.ptp(speed)<1.e-7 and len({p[2] for p in samples})==1
         checks[fn.__name__]=round(float(speed.mean()),5)
+    path=[transfer_eye(i/60.) for i in range(841)]+[flight_eye(1./60.)]
+    v=np.diff([o[0] for o in path],axis=0)*60.
+    assert np.diff(np.linalg.norm(v,axis=1)).min()>-1.e-6
+    assert np.linalg.norm(v[-1]-v[-2])<.057
+    assert all(np.allclose(a,b) for a,b in zip(path[-2],flight_eye(0.)))
+    assert np.allclose(coast_bank(drift_seconds(14)),attitude(-ENTRY))
     return checks
 if __name__=='__main__' and '__file__' in globals() and __file__.endswith('Descent.py'):
     print('LINEAR DOLLIES m/s',audit_motion(), 'terminal m/s',V0)

@@ -1,90 +1,143 @@
-"""Axial dry-break coupling at TAP1-P, laid out in the pump frame."""
+"""CP-171. A retracting poppet opens inside a real bore. The bayonet dogs
+pass through the six milled gaps before rotating behind the breech sectors.
+Distances are in metres. The equipment datum in Services.json does not move.
+"""
 # SPDX-License-Identifier: MIT
+
+def arc12(g,a,b,r0,r1,c,half,m,n=24):
+    """Closed sector between x=a and x=b. No caps spanning the slot."""
+    pts=[];fs=[]
+    for i in range(n+1):
+        t=c-half+2*half*i/n
+        for x,r in ((a,r0),(a,r1),(b,r1),(b,r0)):pts.append((x,r*cos(t),r*sin(t)))
+    for i in range(n):
+        for k in range(4):
+            u=4*i+k;v=4*i+(k+1)%4
+            fs.append((u,u+4,v+4,v))
+    fs.extend([(0,1,2,3),(4*n+3,4*n+2,4*n+1,4*n)])
+    g.geo(pts,fs,m)
+
 def spool10(shop,line):
-    w=shop.tint
-    x,y,z=-91.52,-28.,-13.82
-    group=axis('CP 171 / interlocked dry break',(x,y,z),mounts10['frame'])
+    group=axis('CP 171 / interlocked dry break',(-91.52,-28.,-13.82),mounts10['frame'])
     group['Stage']='Joint';group['Address']=line['id']
+    w=shop.tint
     g,l,t=Parts(),Parts(),Parts()
-    gold=w['Brass'];white=w['Ceramic'];rubber=F[6];nickel=w['Nickel'];orange=w['Saffron']
-    def ring(g,a,r,h,width,m):
-        g.ring((a,0,0),X,r,width,h,m,44)
-    def radial(x,r,t):return (x,r*cos(t),r*sin(t))
-    # Parent line supplies both retracted halves. Positive X is the inlet.
-    g.lathe((0,0,0),X,[(-13.65,.563),(-3.91,.563),(-3.621,.721),(-2.283,.721),
-            (-2.283,.472),(-13.65,.472)],orange,36,True)
-    g.lathe((0,0,0),X,[(.079,.612),(.079,.931),(.46,.931),(.789,1.046),
-            (1.534,1.046),(2.147,.834),(2.621,.593),(3.129,.563),(8.52,.563),
-            (8.52,.472),(.47,.472)],nickel,48,True)
-    g.rod((.689,0,0),(.793,0,0),.549,rubber,36)
-    g.rod((-2.94,0,0),(-2.66,0,0),.489,rubber,36)
-    for u in (-5.124,-4.649,3.65,4.122,6.9):
-        ring(g,u,.652,.124,.156,gold if u<0 else F[2])
-    for u in (-3.713,-2.907,-2.71,-2.556,2.4,2.254,1.931,1.664,.694,.36,.174):
-        r=.94 if u<0 or u>2.3 else .989 if u<.49 else 1.127
-        ring(g,u,r,.096,r-.615,F[8] if u<0 else F[0])
-    for u in np.arange(-3.591,-2.99,.097):
-        ring(g,u,.881,.061,.174,gold)
-    for u in np.arange(4.31,6.04,.435):
-        ring(g,u,.588,.166,.046,orange)
-    for u in (.22,.411,.673,1.431):
-        ring(g,u,1.024 if u<.61 else 1.1,.089,.18,w['Cobalt'])
-    # Saddle straps on two ends connect a small support rail to the blind pipe.
-    for u in (-3.53,2.117):
-        ring(g,u,1.161,.46,.394,F[2])
-        g.rod((u,0,-.916),(u,0,-5.931),.348,F[8],thick=.601)
+    brass=w['Brass'];white=w['Ceramic'];rubber=F[6];nickel=w['Nickel'];orange=w['Saffron']
+    steel=F[8];ink=w['Cobalt']
+    def r(g,a,r,h,width,m,n=112):
+        g.ring((a,0,0),X,r,width,h,m,n)
+    def at(x,r,a):return (x,r*cos(a),r*sin(a))
+    def screw(batch,a,b,rr,th,d=.039):
+        sign=1 if b>a else -1
+        batch.rod(at(a,rr,th),at(b,rr,th),d*1.43,rubber,16)
+        batch.rod(at(b,rr,th),at(b+sign*d*.53,rr,th),d,nickel,6)
+        batch.rod(at(b+sign*d*.53,rr,th),at(b+sign*d*.58,rr,th),d*.48,rubber,6)
+    # Service valve and a 3.94 m deep, open guide. The bronze wear rings
+    # are outside the piston envelope, including at full retraction.
+    g.lathe((0,0,0),X,[(-13.65,.563),(-7.108,.563),(-6.74,.844),(-3.27,.844),
+        (-3.121,.891),(-2.875,.891),(-2.844,.852),(-2.844,.654),(-2.976,.631),
+        (-6.63,.631),(-6.87,.472),(-13.65,.472)],nickel,120,True)
+    for u in (-5.674,-5.539,-4.741,-4.604,-3.311,-3.19,-3.07,-2.956):
+        r(g,u,.929,.078,.103,brass if u>-4 else ink)
+    r(g,-4.116,.899,.77,.064,ink)
+    for j in range(12):
+        a=j*tau/12
+        arc12(g,-4.429,-3.812,.893,.966,a,.164,F[0] if j%3 else orange,10)
+        screw(g,-2.923,-2.836,.776,a)
+    # Lead-in chamfer, seal counterbore, and a *recessed* blanking face.
+    g.lathe((0,0,0),X,[(.032,.852),(.077,.886),(.506,.886),(.556,.963),
+        (.687,1.036),(1.518,1.036),(2.147,.834),(2.621,.593),(3.129,.563),(8.52,.563),
+        (8.52,.472),(1.064,.472),(.974,.624),(.103,.624),(.032,.704)],nickel,144,True)
+    g.rod((.843,0,0),(.912,0,0),.638,rubber,88)
+    r(g,.179,.659,.077,.05,brass)
+    r(g,.432,.644,.042,.035,rubber)
+    for u in (.658,.736,1.637,1.769,2.395,2.552,2.784,3.71,4.004,6.71):
+        rr=1.122 if u<1.7 else 1.013 if u<2. else .84 if u<2.55 else .679
+        r(g,u,rr,.058,.142,steel if u<1.67 else brass)
+    r(g,1.148,1.068,.716,.046,ink)
+    for u in np.arange(4.31,6.04,.435):r(g,u,.588,.166,.046,orange,48)
+    # The valve housing and both feet are fixed to the bed.
+    for u in (-3.539,2.084):
+        r(g,u,1.143,.373,.401,F[2])
+        g.rod((u,0,-.951),(u,0,-5.931),.348,steel,thick=.601)
         g.rod((u,0,-4.418),(u,3.,-6.),.241,F[2],thick=.319)
         g.box((u,0,-5.938),(.91,1.122,.43),orange)
+        for d in (-1,1):r(g,u+.164*d,1.161,.043,.167,steel)
     g.box((-.66,0,-6.096),(13.47,.88,.451),F[0])
-    for j in range(12):
-        a=tau*j/12.
-        for v in (.491,1.571,-2.617):
-            r=1.099 if v==1.571 else .967 if v>0 else .874
-            g.rod(radial(v-.16,r,a),radial(v+.16,r,a),.059,nickel,6)
-        g.rod(radial(1.04,1.084,a),radial(1.448,1.084,a),.144,F[2],thick=.173)
-    # Lock sleeve travels inside the socket. A loose collar can only turn
-    # once the captured male spigot has reached the face.
-    l.lathe((0,0,0),X,[(-3.081,.682),(-.817,.682),(-.616,.799),(-.107,.799),
-        (-.107,.584),(.614,.584),(.661,.533),(.661,.489),(-3.081,.489)],nickel,48,True)
-    ring(l,-.691,.873,.432,.325,gold)
-    for u in (-.112,.164,.273,.453):ring(l,u,.611,.072,.09,F[6])
-    for u in (-.95,-1.634,-1.801):ring(l,u,.751,.087,.142,F[2])
-    ring(t,-.24,1.013,.941,.126,F[0]);ring(t,-.276,1.096,.432,.097,orange)
-    for u in (-.67,.152):ring(t,u,1.109,.092,.144,nickel)
-    for j in range(18):
-        a=tau*j/18.
-        t.box(radial(-.202,1.097,a),(.47,.092,.159),gold if j%3 else F[2],(a,0,0))
-        if j%3:continue
-        t.rod(radial(-.62,1.083,a),radial(.36,1.083,a),.144,white,thick=.239)
-        t.rod(radial(.258,1.083,a),radial(.467,.958,a+.079),.111,white,thick=.211)
-    g.box((1.369,-.847,.815),(.764,.348,.633),F[2],(-.27,0,0))
-    g.box((1.375,-1.046,.849),(.693,.052,.422),F[6],(-.27,0,0))
-    font('CP-171 • stamp',(1.377,-1.161,.811),'CP 171',.151,white,(pi/2-.27,0,0),group)
-    for k in (-1.,1.):
-        g.rod((1.381+k*.307,-1.087,.812),(1.381+k*.307,-1.124,.812),.027,nickel,6)
-    status=material('CP-171 / powered',(.103,.914,.611),.173,.167,.0)
-    status.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.007,.047,.038,1.)
-    status.cycles.emission_sampling='NONE'
-    for f,power in [(0,0),(47.422,0),(47.502,5.114),(47.74,3.2)]:
-        keyframe=1+60*(18.6+(f-43.8)*.62 if f else 0)
-        lamp=emiss(status);lamp.default_value=power
-        lamp.keyframe_insert(data_path='default_value',frame=keyframe)
+    for j in range(24):
+        a=tau*j/24
+        screw(g,.65,.595,1.022,a,.037)
+        screw(g,1.625,1.567,1.069,a,.032)
+        if j not in (9,10,11,12):
+            arc12(g,.815,1.508,1.064,1.101,a,.103,w['Sea glass'] if j%6==2 else ink,6)
+            for k in range(3):arc12(g,.878+k*.078,.909+k*.078,1.093,1.106,a,.088,steel,4)
+    # Inner plunger is keyed to the pipe. The two sets of sealing lands stay
+    # below the socket bore while the two outer faces stop 64 mm apart.
+    l.lathe((0,0,0),X,[(-4.688,.588),(-1.071,.588),(-.904,.734),(-.226,.734),(-.126,.756),
+       (-.032,.756),(-.032,.565),(.611,.565),(.688,.518),(.688,.47),(-4.688,.47)],nickel,128,True)
+    for a in (.027,.158,.463,.568):r(l,a,.588,.049,.034,rubber)
+    for a in (-.891,-.812,-.174,-.089):r(l,a,.782,.051,.068,brass)
+    for k in range(9):
+        r(l,-1.084-k*.165,.607,.034,.033,brass if k==0 or k==8 else steel)
+    # Moving sleeve runs on its own journals. Six cast ears can pass between
+    # fixed tabs but cannot be pulled back after a forty-degree locking turn.
+    r(t,-.5,.966,.563,.155,ink)
+    for u in (-.728,-.283):r(t,u,1.082,.094,.142,nickel)
+    r(t,-.506,1.031,.328,.087,orange)
     for j in range(6):
-        g.box((1.141+j*.091,-1.089,.952),(.071,.063,.096),status,(-.27,0,0))
+        a=tau*j/6
+        arc12(g,.102,.249,.865,1.092,a+.702,.148,steel)
+        arc12(g,.102,.202,1.071,1.101,a+.702,.109,ink)
+        arc12(t,-.732,.44,1.128,1.243,a,.104,white)
+        arc12(t,-.712,-.26,.951,1.213,a,.112,white)
+        arc12(t,.308,.439,.932,1.165,a,.104,white)
+        arc12(t,-.574,.231,1.239,1.252,a,.054,ink,9)
+        arc12(t,-.474,.165,1.248,1.256,a,.022,brass,6)
+        for x in (-.6,.304):
+            t.rod(at(x,1.238,a),at(x,1.262,a),.048,steel,12)
+            t.rod(at(x,1.261,a),at(x,1.276,a),.03,rubber,6)
+        for k in range(5):
+            z=a+.222+k*.15
+            arc12(t,-.638,-.361,1.018,1.064,z,.052,brass if k!=2 else ink,6)
+            arc12(t,-.609,-.39,1.062,1.074,z,.021,nickel,4)
+            screw(t,-.744,-.78,.922,z,.03)
+    # Recessed readback on a machined plinth, lit per independent return.
+    phi=.435
+    def bezel(x,y,z):return (x,-y*cos(phi)+z*sin(phi),y*sin(phi)+z*cos(phi))
+    for y,wid,hgt,depth,mat in [(1.123,.774,.625,.224,ink),(1.249,.72,.554,.053,nickel),
+                                 (1.28,.677,.511,.033,steel),(1.301,.594,.387,.018,rubber)]:
+        g.box(bezel(1.194,y,0),(wid,depth,hgt),mat,(-phi,0,0))
+    for a in (-1,1):
+        for b in (-1,1):
+            x=1.194+a*.309;z=b*.223
+            g.rod(bezel(x,1.28,z),bezel(x,1.31,z),.021,nickel,10)
+            g.rod(bezel(x,1.31,z),bezel(x,1.314,z),.011,ink,6)
+    for y,z,word,size in [(1.313,-.032,'CP 171',.121),(1.313,-.139,'LOOP   02    /    P',.042)]:
+        font('CP-171 / instrument',bezel(1.194,y,z),word,size,white,(pi/2-phi,0,0),group)
+    for j in range(6):
+        status=material('CP-171 / latch return '+str(j+1),(.121,.933,.607),.19,.217,.0)
+        status.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.007,.045,.03,1.)
+        status.cycles.emission_sampling='NONE';status['slot']=7
+        for f,powr in [(1,0),(1256+3*j,0),(1259+3*j,4.27),(1264+3*j,2.19)]:
+            lamp=emiss(status);lamp.default_value=powr
+            lamp.keyframe_insert(data_path='default_value',frame=f)
+        xx=.977+j*.087
+        g.box(bezel(xx,1.312,.114),(.079,.018,.09),ink,(-phi,0,0))
+        g.box(bezel(xx,1.327,.114),(.054,.014,.06),status,(-phi,0,0))
     for h in (-1.,1.):
-        # Low-voltage continuity loop and four curved steel conduit clamps.
         shop.pipe(g,[V((2.24,-.721,h*.36)),V((2.65,-1.11,h*.411)),V((3.33,-1.11,h*.478)),
-                     V((4.01,-.789,h*.33)),V((5.11,-.45,h*.3))],.071,gold,10)
+                     V((4.01,-.789,h*.33)),V((5.11,-.45,h*.3))],.071,brass,16)
         for j in range(3):
-            g.rod((3.689+j*.62,-.14,.313*h),(3.689+j*.62,-.72,.414*h),.076,F[0],8)
-    shop.valve(g,(-6.2,0.,0.),X,.549,orange)
-    fixed=shop.attach(g,'CP171 / pressure-seat and sensor',group,'MASS',.009,tag=line['id'])
+            g.rod((3.689+j*.62,-.14,.313*h),(3.689+j*.62,-.72,.414*h),.076,F[0],12)
+    shop.valve(g,(-7.969,0.,0.),X,.549,orange)
+    fixed=shop.attach(g,'CP171 / pressure-seat and sensor',group,'MASS',.005,tag=line['id'])
     fixed['From']=line['src'];fixed['To']=line['dst'];fixed['OD m']=line['r']*2;fixed['Shutoff']=True
-    plunger=shop.attach(l,'CP171 / transfer stem',group,'MASS',.014)
-    collar=shop.attach(t,'CP171 / keyed dogs',group,'MASS',.014)
-    for f,dx in [(43.8,-1.668),(44.28,-1.668),(44.64,-1.51),(45.881,-.097),(46.123,0.)]:
-        for ob in (plunger,collar):pos(ob,(dx,0.,0.),1+60*(18.6+(f-43.8)*.62))
-    for f,angle in [(46.123,0.),(46.263,.047),(47.106,.68),(47.328,.702)]:
-        kv(collar,'rotation_euler',(angle,0.,0.),1+60*(18.6+(f-43.8)*.62))
-    light('CP-171 / service lamp',(-91.42,-32.46,-11.91),(-91.52,-28.,-13.86),(.814,.92,1.),223.,3.28,'AREA',1.,parent=dock)
-    light('CP-171 / warm edge',(-93.27,-27.92,-11.11),(-91.81,-28.,-13.82),(1.,.609,.372),112.,1.73,'AREA',.93,parent=dock)
+    plunger=shop.attach(l,'CP171 / transfer stem',group,'MASS',.006)
+    collar=shop.attach(t,'CP171 / keyed dogs',group,'MASS',.006)
+    for ob in (plunger,collar):
+        stroke11(ob,(-1.618,0,0),18.834,20.041)
+        ob['Sweep']='CP'
+    for f in range(1209,1257):kv(collar,'rotation_euler',(.702*slide11((f-1209)/47),0.,0.),f)
+    light('CP-171 / work lamp',(-91.32,-32.46,-11.99),(-91.52,-28.,-13.8),(.794,.918,1.),153.,3.61,'AREA',1.,parent=dock)
+    light('CP-171 / warm edge',(-93.27,-27.92,-11.11),(-91.81,-28.,-13.82),(1.,.642,.377),111.,1.73,'AREA',.93,parent=dock)
+    light('CP-171 / grazing edge',(-91.89,-28.14,-16.076),(-91.71,-28.,-14.13),(.24,.47,.72),43.,1.82,'AREA',.72,parent=dock)

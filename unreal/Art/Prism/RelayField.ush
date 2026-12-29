@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MIT
+// The deflection diagnostic is an ellipsoidal field. A pulse crosses
+// physical emitters. Its shape is independent of screen aspect ratio.
+float3 v=(PosWS-PortOrigin)*.01;
+float3 q=v/float3(286.,113.,88.);
+float x=atan2(q.y,q.x);
+float radial=atan2(q.z,length(q.xy));
+float rim=pow(saturate(1.-abs(dot(normalize(Nrm),normalize(Sight)))),2.5);
+float2 a=float2(x*7.639437,radial*6.366198);
+float2 f=abs(frac(a+.5)-.5)/max(fwidth(a),.0001);
+float foil=1.-smoothstep(.21,1.12,min(f.x,f.y));
+float halo=exp2(-abs(v.x-Sweep)*.029);
+float wave=exp2(-abs(v.x-Sweep)*.352);
+float radialPulse = pow(saturate(.5+.5*cos(radial*8.-PulseTime*7.)),4.);
+float j=.017+foil*(.155+.16*radialPulse)+rim*.61+halo*.25+wave*.62;
+return float4(Ink*(.412+.781*halo+1.02*rim)+float3(.181,.413,.54)*wave,saturate(Gain*j));

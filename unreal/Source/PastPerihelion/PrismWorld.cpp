@@ -88,8 +88,8 @@ void APrismPawn::PrepareScene(int32 id){
     if(Scene==id)return;
     if(Scene==6)RetireWorks();
     Scene=id;
-    Lens->bOverrideAspectRatioAxisConstraint=id==4||id==5||id==6;
-    if(id==4||id==5||id==6)Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
+    Lens->bOverrideAspectRatioAxisConstraint=id==1||id==4||id==5||id==6;
+    if(id==1||id==4||id==5||id==6)Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
     if(!Cube)Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     if(!Globe)Globe=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     Ship->SetActorTickEnabled(false);Ship->SetActorHiddenInGame(id!=3);
@@ -146,14 +146,15 @@ void APrismPawn::BuildFlight(){
     }
     surface->CreateMeshSection(0,patch,idx,normals,uv,TArray<FColor>(),{},false);
     Vessel=Group({},OrbitArt);
-    VesselSkin=Ship->MountModel(Vessel,TEXT("ArkFlight"));
+    VesselSkin=Ship->MountModel(Vessel,TEXT("SiteRelay"));
     PumpCover=Ship->MountModel(Vessel,TEXT("SitePumpFace"));
     PumpRupture=Ship->MountModel(Vessel,TEXT("SitePumpBreach"));
 #if !PLATFORM_ANDROID && !(defined(PLATFORM_OHOS) && PLATFORM_OHOS)
     VesselDetail=Ship->MountModel(Vessel,TEXT("SiteTrim"));
 #endif
     for(int32 i=0;i<3;++i)for(int32 j=i+1;j<8;++j){
-        auto* leaf=Ship->MountModel(Vessel,TEXT("SiteSail"));
+        const TCHAR* name=j==1?TEXT("SiteLeafRoot"):j==4?TEXT("SiteLeafStripe"):j==7?TEXT("SiteLeafCap"):TEXT("SiteLeaf");
+        auto* leaf=Ship->MountModel(Vessel,name);
         if(leaf){
             CoolingLeaves.Add(leaf);
             leaf->SetRelativeLocationAndRotation(KeplerWing::Root()+KeplerWing::FromRoot(i,j),KeplerWing::Roll(i));
@@ -219,6 +220,7 @@ void APrismPawn::BuildFlight(){
         rock->SetActorScale3D(FVector(rng.FRandRange(.274f,1.39f)));
     }
     SetUpImpacts();
+    BuildInspection();
 }
 void APrismPawn::FlightTick(float dt){
     if(!OrbitArt)return;
@@ -244,25 +246,26 @@ void APrismPawn::FlightTick(float dt){
         if(VesselDetail)VesselDetail->SetMeshSectionVisible(7,!dead);
         UE_LOG(LogTemp,Display,TEXT("KEPLER_DRIVE open=%d leaves=%d"),DriveCondition,dead?0:CoolingLeaves.Num());
     }
+    const bool dry=J.Testing()&&J.Readout==1;
     const float accel=J.IsFlight()&&!J.Attempt?J.Throttle:0.f;
     const float available=J.AvailableThrust();
     Backlight->SetIntensity(4.29e6f*accel*available);
     Backlight->SetVisibility(accel*available>.006f);
     for(int32 i=0;i<EngineJets.Num();++i){
-        const float burn=J.Engine(i)*accel;
+        const float burn=dry?J.Console.Main(i):J.Engine(i)*accel;
         const float flicker=.976f+.024f*FMath::Sin(PhaseAge*27.4f+i*2.37f);
-        EngineJets[i]->SetScalarParameterValue(TEXT("Gain"),burn*4.31f*flicker);
+        EngineJets[i]->SetScalarParameterValue(TEXT("Gain"),burn*(dry?2.84f:4.31f)*flicker);
         for(int k=i*4;k<i*4+4;++k){
             Jets[k]->SetVisibility(burn>.006f);
-            Jets[k]->SetRelativeScale3D({.037+burn*(.96+.048*FMath::Sin(f*7.7+i)),1.,1.});
+            Jets[k]->SetRelativeScale3D({.037+burn*((dry?.68:.96)+.048*FMath::Sin(f*7.7+i)),1.,1.});
         }
     }
     for(int32 i=0;i<PP7::Prop::Count;++i){
-        const float duty=J.IsFlight()&&!J.Attempt?J.Rigid.Valve[i]:0.f;
+        const float duty=dry?J.Console.Jet(i):J.IsFlight()&&!J.Attempt?J.Rigid.Valve[i]:0.f;
         const bool lit=duty>.009f;
         const float length=FMath::Sqrt(duty);
-        TrimFlame[i]->SetScalarParameterValue(TEXT("Gain"),lit?5.94f*length:0.f);
-        TrimLamps[i]->SetIntensity(815000.f*duty);TrimLamps[i]->SetVisibility(lit);
+        TrimFlame[i]->SetScalarParameterValue(TEXT("Gain"),lit?(dry?8.2f:5.94f)*length:0.f);
+        TrimLamps[i]->SetIntensity((dry?3870000.f:815000.f)*duty);TrimLamps[i]->SetVisibility(lit);
         for(int32 k=0;k<4;++k){
             auto& mesh=TrimJets[i*4+k];
             mesh->SetVisibility(lit);
@@ -279,6 +282,7 @@ void APrismPawn::FlightTick(float dt){
     // The unpowered hulk inherits the damaged roll from the last shot.
     const FQuat pose=FRotator(J.Pitch,J.Yaw,dead?-.431f*f:J.Bank).Quaternion();
     Vessel->SetActorLocationAndRotation(centre-pose.RotateVector(pivot),pose);
+    if(checklist||GlassActive||ReliefBuilt)InspectionTick();
     TrackImpacts(centre,pose);
     ViewFromSensors(dt,centre,pose);
 }

@@ -3,7 +3,19 @@
 #include "MediaTexture.h"
 namespace P7Draw {
 void Frame::menu(){
-    rect(0,0,W,D,Black);img(TEXT("Home"),0,0,W,D,1,true);
+    // Keep the whole hull in the frame. A centre crop cut off the bow on
+    // tablets and placed the horizon directly behind the library links.
+    rect(0,0,W,D,Black);
+    const float imageWidth=FMath::Min(W,D*1.89f);
+    const float imageHeight=imageWidth*9.f/16.f;
+    const float edge=W-imageWidth,topMargin=Y-.5f*imageHeight;
+    img(TEXT("Home"),edge,topMargin,imageWidth,imageHeight,1,false);
+    if(edge>1.f)fade(edge,0,264,D,Black,true);
+    if(topMargin>1.f){
+        fade(0,topMargin,W,73,Black);
+        fade(0,D-topMargin-86,W,86,Black,false,true);
+    }
+    fade(.48f*W,0,W*.52f,139,A(Black,.88f));
     fade(0,0,W*.508f,D,A(C(.007f,.022f,.024f),.965f),true);
     fade(0,D-245,W,245,A(Navy,.89f),false,true);
     grain(0,0,W,D,.024f);
@@ -18,10 +30,21 @@ void Frame::menu(){
     // ASTERIA 07 is a hull number. Only the footer carries the build number.
     track(TEXT("ASTERIA"),x+63,38,16,5.2f,White,Strong);
     label(TEXT("07    /    MISSION CONTROL"),x+63,66,12.2f,Mute,315,Mono);
-    button(W-642,39,164,38,PP_WORD("系统剖视","Ship systems"),U::PickPage,U::Works,Gold);
-    button(W-465,39,152,38,PP_WORD("舰体图册","Deck plans"),U::PickPage,U::DeckRegister,Gold);
-    button(W-300,39,114,38,PP_WORD("制作人员","Credits"),U::PickPage,U::Credits,White);
-    button(W-174,39,102,38,En?TEXT("中文"):TEXT("ENGLISH"),U::ToggleLocale,0,White);
+    const TCHAR* library[]={PP_WORD("系统剖视","Ship systems"),PP_WORD("舰体图册","Deck plans"),PP_WORD("制作人员","Credits"),En?TEXT("中文"):TEXT("EN")};
+    const int pages[]={U::Works,U::DeckRegister,U::Credits,0};
+    const float widths[]={162.f,147.f,128.f,83.f};
+    float anchor=W-54;
+    for(int j=3;j>=0;--j){
+        const float width=widths[j],center=anchor-width*.5f;
+        const bool hover=hit(anchor-width,29,width,51,j==3?U::ToggleLocale:U::PickPage,pages[j]);
+        mid(library[j],center,43,16,hover?Gold:White,width-14,Book,true);
+        if(hover){
+            const float reach=Ease(Q.HoverAge/.175f)*width*.29f;
+            line(center-reach,74,center+reach,74,Gold,1.3f);
+        }
+        anchor-=width;
+        if(j>0)line(anchor,47,anchor,61,A(Ivory,.25f));
+    }
     const float top=Y-273;
     line(x,top+11,x+56*t,top+11,Gold,1.5f);
     diamond(x+60,top+11,3.5f,Gold);
@@ -104,11 +127,10 @@ void Frame::menu(){
         diamond(xx+51,by,hot?4.5f:2.5f,hot?Gold:Mute);
         mid(caption,xx+51,by+(hot?11:15),17,hot?Gold:Ivory,98,Strong);
     }
-    const float imageWidth=FMath::Max(W,D*(16.f/9.f));
-    const float fx=X+imageWidth*.223f,fy=Y-imageWidth*(.101f*9.f/16.f);
+    const float fx=edge+imageWidth*.717f,fy=Y-imageWidth*(.093f*9.f/16.f);
     // Fine altitude compass over the actual hand-lit orbital render.
     if(W/D<2.24f&&W/D>1.54f){
-        const float r=imageWidth*.213f;
+        const float r=imageWidth*.215f;
         for(int j=0;j<2;++j)arc(fx,fy,r+4*j,72.f+1.03f*j,157.f-8.f*j,A(Ivory,j?.24f:.44f),1.1f,65);
         for(int j=0;j<40;++j){
             float a=FMath::DegreesToRadians(76.f+j*1.913f);
@@ -133,8 +155,8 @@ void Frame::menu(){
     end(En?TEXT("EARTH    /    KEPLER YARD"):TEXT("地球同步轨道     /     开普勒船坞"),W-74,D-77,18,Ivory,361,Book);
     line(x-7,D-51,W-71,D-51,A(Gold,.36f));
     diamond(X,D-51,4.5f,A(Gold,.77f));
-    label(TEXT("PP  /  0.0.9   +   ECHO HD"),x-4,D-38,13,A(White,.72f),322,Mono);
-    end(PP_WORD("公开测试版","Public test"),W-72,D-41,14,Mute,411);
+    label(TEXT("PP  /  0.1.0    RELAY     HD"),x-4,D-38,13,A(White,.72f),322,Mono);
+    end(PP_WORD("本地预览","Local preview"),W-72,D-41,14,Mute,411);
 }
 void Frame::loading(int reel)const{
     // A rotating planisphere signals activity, not a fabricated percentage.
@@ -235,7 +257,7 @@ void Frame::movie(){
 }
 void Frame::sheets(){
     if(Q.Page!=U::Editorial&&Q.Page!=U::SwitchRoom&&Q.Page!=U::Crew){
-        rect(0,0,W,D,A(Black,In*(Q.Page==U::Router?.34f:.617f)));
+        rect(0,0,W,D,A(Black,In*(Q.Page==U::Router?.34f:(Q.Page==U::Pause||Q.Page==U::Directory)?.39f:.617f)));
         fade(0,0,W,134,A(Black,.59f*In));
     }
     Modal=true;
@@ -243,6 +265,7 @@ void Frame::sheets(){
         case U::DeckRegister:registry();break;
         case U::Credits:credits();break;
         case U::Pause:pause();break;
+        case U::Directory:directory();break;
         case U::Options:districts();break;
         case U::Settings:settings();break;
         case U::Save:case U::Load:files();break;
@@ -260,25 +283,57 @@ void Frame::sheets(){
         default:confirm();break;
     }
 }
+void Frame::directory(){
+    const float x=W-399+43*(1-In),y=Y-293;
+    rect(W-427,0,427,D,A(Navy,.931f));
+    fade(W-644,0,218,D,A(Navy,.93f),true,true);
+    fade(W-555,0,555,D,A(Navy,.84f),true,true);
+    heading(x,y,346,PP_WORD("值班手册","Watch desk"),TEXT("07    /    INDEX"),Gold);
+    const int pages[]={U::Inventory,U::Entries,U::Bill,U::Ending,U::Help};
+    const TCHAR* labels[]={PP_WORD("供热与收支","Heat and supply"),PP_WORD("航行日志","Watch log"),
+        PP_WORD("船员议事","Charter"),PP_WORD("去留决议","Fate"),PP_WORD("操作指引","Controls")};
+    for(int j=0;j<5;++j){
+        float pos=y+114+j*73;
+        const C tone=j==3?Gold:Jade;
+        const bool over=hit(x,pos,346,62,U::PickPage,pages[j]);
+        float u=over?Ease(Q.HoverAge/.18f):0.f;
+        if(over)fade(x,pos,346,62,A(tone,.096f),true);
+        label(Digits(j+1),x+6,pos+19,15,A(tone,.83f),40,Mono);
+        label(labels[j],x+62+u*8,pos+15,20,over?Ivory:White,272,over?Strong:Book);
+        line(x,pos+61,x+346,pos+61,A(tone,.22f));
+    }
+    label(PP_WORD("模拟时钟已暂停","Simulation paused"),x,y+516,15,Mute,338);
+}
 void Frame::pause(){
-    float x=X-231,y=Y-311+21*(1-In);
-    panel(x,y,462,622);
-    heading(x+31,y+27,400,PP_WORD("暂停指挥","Paused"),TEXT("07    /    HOLD"));
-    int32 ops[]={U::Resume,U::PickPage,U::PickPage,U::PickPage,U::PickPage,U::PickPage,U::Home,U::Quit};
-    int32 args[]={0,U::Save,U::Load,U::Settings,U::Help,U::DeckRegister,0,0};
+    const float x=82-23*(1-In),y=Y-343;
+    fade(0,0,789,D,A(Black,.99f),true);
+    fade(0,0,664,D,A(C(.005f,.013f,.022f),.93f),true);
+    heading(x,y+9,374,PP_WORD("暂停指挥","Paused"),TEXT("07    /    HOLD"),Gold);
+    const int ops[]={U::Resume,U::PickPage,U::PickPage,U::PickPage,U::PickPage,U::PickPage,U::Home,U::Quit};
+    const int args[]={0,U::Save,U::Load,U::Settings,U::Help,U::DeckRegister,0,0};
     const TCHAR* texts[]={PP_WORD("继续","Resume"),PP_WORD("保存记录","Save"),PP_WORD("读取记录","Load"),
-        PP_WORD("画质、声音与语言","Video, sound and language"),PP_WORD("操作指引","Controls"),PP_WORD("舰体图册","Deck plans"),
+        PP_WORD("设置","Settings"),PP_WORD("操作指引","Controls"),PP_WORD("舰体图册","Deck plans"),
         PP_WORD("返回主菜单","Main menu"),Q.Handheld?PP_WORD("退出游戏","Quit game"):PP_WORD("退出游戏","Quit to desktop")};
-    for(int i=0;i<8;++i)button(x+31,y+128+i*55,400,46,texts[i],i==1&&S.Finish?0:ops[i],args[i],i==7?Amber:Jade,i==0,0,i==0);
-    mid(PP_WORD("模拟时钟与航行记录均已暂停","Simulation and media paused"),X,y+579,15,Mute,417);
+    for(int i=0;i<8;++i){
+        const float step=y+115+58*i+(i>=6?29:0);
+        const C tone=i==7?Amber:i==0?Gold:Jade;
+        button(x,step,374,50,texts[i],i==1&&S.Finish?0:ops[i],args[i],tone,i==0,0,i==0);
+    }
+    label(PP_WORD("模拟时钟与航行记录均已暂停","Simulation and media paused"),x,y+649,15,Mute,392);
 }
 void Frame::settings(){
-    float x=X-432,y=Y-367+21*(1-In);
-    panel(x,y,864,734);
+    float x=X-432,y=Y-317+17*(1-In);
+    panel(x,y,864,634);
     x+=38;
-    heading(x,y+29,788,PP_WORD("系统设置","System settings"),TEXT("DISPLAY    /    AUDIO    /    INPUT"));
+    heading(x,y+29,788,PP_WORD("系统设置","System settings"),TEXT("07    /    PREFERENCES"),Gold);
+    const TCHAR* sections[]={PP_WORD("显示与语言","Display & language"),PP_WORD("声音","Audio"),PP_WORD("操控","Controls")};
+    for(int i=0;i<3;i++)
+        button(x+i*198,y+123,182,46,sections[i],U::SettingsTab,i,Gold,Q.SettingsGroup==i);
+    int lineIndex=0;
     for(int i=0;i<10;i++){
-        float row=y+124+54.f*i;
+        const int group=i==3||i==4?1:i>=5&&i<=7?2:0;
+        if(group!=Q.SettingsGroup)continue;
+        float row=y+210+64.f*lineIndex++;
         const TCHAR* texts[]={PP_WORD("语言与影片字幕","Language & captions"),PP_WORD("画质预设","Quality preset"),PP_WORD("帧率上限","Frame limit"),
             PP_WORD("总音量","Master level"),PP_WORD("游戏配乐","Score level"),PP_WORD("危险时暂停","Pause on hazards"),
             PP_WORD("辅助驾驶","Flight assist"),PP_WORD("开局指引","First-run guide"),PP_WORD("航行记录","Flight log"),PP_WORD("界面字号","Interface text")};
@@ -321,14 +376,18 @@ void Frame::settings(){
             button(x+603,row,185,42,checked?PP_WORD("开启","Enabled"):PP_WORD("关闭","Disabled"),i==5?U::ToggleAuto:i==6?U::FlightAid:U::Briefing,0,Jade,checked);
         }
     }
-    label(PP_WORD("影片含闪光和撞击声。选择文字记录可自行翻页，保留驾驶操作。","Movies contain flashes and impacts. Read at your own pace in text mode. Flight controls stay active."),x,y+667,15,White,785);
-    label(Q.Handheld?PP_WORD("播放方式从下一次读取记录起生效。轻触语言名称切换。","Mode applies when a reel opens. Tap the language to switch."):PP_WORD("播放方式从下一次读取记录起生效。按 L 切换语言。","Mode applies when a reel opens. L changes language."),x,y+694,14,Mute,785);
+    const TCHAR* hints[]={
+        PP_WORD("影片含闪光和撞击声。选择文字记录仍可参与驾驶。","Footage includes flashes and impacts. Text mode keeps manual flight."),
+        PP_WORD("总音量控制全部声音，配乐可单独调整。","Master level adjusts all audio. Score level trims the music separately."),
+        PP_WORD("辅助驾驶只接管对准和点火。手动输入可随时接管。","Assist controls aiming and ignition. Steer to take over.")};
+    label(hints[Q.SettingsGroup],x,y+552,16,White,785);
+    if(Q.SettingsGroup==0)label(Q.Handheld?PP_WORD("播放方式从下一次读取记录起生效。","Mode applies when a reel opens."):PP_WORD("播放方式从下一段记录起生效。按 L 切换语言。","Mode applies to the next reel. L changes language."),x,y+587,14,Mute,785);
 }
 void Frame::files(){
     bool save=Q.Page==U::Save;
     float x=X-408,y=Y-311+21*(1-In);
     panel(x,y,816,622);x+=38;
-    heading(x,y+26,740,save?PP_WORD("写入记录","Save voyage"):PP_WORD("读取记录","Load voyage"),TEXT("ECHO    /    009"));
+    heading(x,y+26,740,save?PP_WORD("写入记录","Save voyage"):PP_WORD("读取记录","Load voyage"),TEXT("RELAY    /    010"));
     for(int i=0;i<4;++i){
         float row=y+131+105.f*i;
         rect(x,row,740,92,A(White,.047f));

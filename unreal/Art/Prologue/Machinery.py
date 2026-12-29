@@ -77,7 +77,8 @@ def polyline(label,pts,r,mat,parent=None,closed=False):
     q=ob(label,d,parent);d.materials.append(mat);return q
 def ark(parent,damage=False):
     # Construct the film version from the flight silhouette rather than animated stills.
-    name='ArkGround' if damage else 'ArkFlight'
+    in_service=globals().get('shot') in ('burn','limb','wake','shield','graze','corehit','coast','bowshock','strikeice','marquee')
+    name='ArkGround' if damage else 'SiteRelay' if in_service else 'ArkFlight'
     f=root/'Content/Geometry'/(name+'.meshbin')
     a=np.fromfile(f,dtype=[('slot','<u4'),('xyz','<f4',(3,3))])
     load('SurfaceFinish')
@@ -176,7 +177,7 @@ def refit(parent,F,live=True,sails=True):
     if sails:
         for i in range(3):
             for j in range(i+1,8):
-                leaf=leaf_model(parent,F)
+                leaf=leaf_model(parent,F,j)
                 leaf.location=leaf_origin(i,j)
                 leaf.rotation_euler=(-LEAF_PITCH[i],0,0)
     # Narrow dish feed on a double gimbal. Repeated runs are routed beneath it.
@@ -251,8 +252,11 @@ def planet(p,r,tilt=.18,power=1.):
 
 def leaf_origin(lane,index):
     return V(leaf_station(lane,index))
-def leaf_model(parent,F):
-    f=root/'Content/Geometry/SiteSail.meshbin'
+def leaf_model(parent,F,index=None):
+    name='SiteSail'
+    if index is not None and globals().get('shot') in ('burn','limb','wake','shield','graze','corehit','coast','bowshock','strikeice','marquee'):
+        name={1:'SiteLeafRoot',4:'SiteLeafStripe',7:'SiteLeafCap'}.get(index,'SiteLeaf')
+    f=root/'Content/Geometry'/(name+'.meshbin')
     data=np.fromfile(f,dtype=[('slot','<u4'),('xyz','<f4',(3,3))])
     verts=np.ascontiguousarray(data['xyz'][:,::-1,:].reshape(-1,3)*.01)
     return mesh('Duplex radiator',verts,np.arange(len(verts)).reshape(-1,3),F,data['slot'].copy().astype(np.int32),parent)

@@ -1,4 +1,10 @@
-# 回声 · 0.0.9 Echo
+# 接力 · 0.1.0 Relay
+
+**应急供电和三项检查**　OpenAI Sound 新录制七句英文提示，经剪辑存为 [Reserve.flac](PrismStage/Reserve.flac)。三句验收读数和两句电池提示由游戏状态触发。越限和脉冲回执进入第三卷。三项设备测试用原始机械声重新剪辑，跟随检查时钟。19 个运行时信号由 [EchoMix.py](EchoMix.py) 制作，六卷 48 kHz 声带由 [KeplerMix.py](KeplerMix.py) 混合。已保留上一版的《光的龙骨》和现场拟音。
+
+**Emergency supply and commissioning**　The new [Reserve.flac](PrismStage/Reserve.flac) edit contains seven original English calls generated with OpenAI Sound. Three test confirmations and two battery calls follow live state. Threshold and wake acknowledgements are mixed into the third reel. Three new equipment stems edit the existing mechanical recordings to match test time. [EchoMix.py](EchoMix.py) prepares the nineteen runtime signals. [KeplerMix.py](KeplerMix.py) prints six stereo 48 kHz film masters. Keel of Light and the earlier effects remain in use.
+
+## 0.0.9 录音 / Earlier Echo recordings
 
 **回声新增录音**　《光的龙骨》40 秒，冲击和信号 21 秒，主控语音 28 秒。总装配乐跟随焊车、主机入座、舱段收紧与外壳封合。系统启动时让出空间给三句英文提示。六卷共 286 秒。[实机声音处理](EchoMix.py)导出 11 个声音，按扫描、受损、触地和供电状态触发。以下保留早期版本的配乐制作记录。
 

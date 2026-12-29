@@ -175,21 +175,16 @@ void Frame::icon(int id,float x,float y,float r,C c)const{
     }
 }
 void Frame::panel(float x,float y,float w,float h,C key,float opacity)const{
-    const float band=FMath::Min(86.f,h*.49f);
-    rect(x+3,y+5,w,h,A(Black,.23f*opacity));
-    rect(x,y,w,h,A(Navy,opacity));
-    fade(x,y,w,band,A(key,.063f*opacity),false,false,4);
-    fade(x,y+h-band,w,band,A(Gold,.021f*opacity),false,true,4);
-    if(w>346&&h>188)grain(x,y,w,h,.027f*opacity);
-    line(x,y,x+w,y,A(key,.51f));
-    line(x,y+h,x+w,y+h,A(Ivory,.26f));
-    line(x,y,x,y+h,A(key,.18f));line(x+w,y,x+w,y+h,A(Ivory,.11f));
-    if(w>106&&h>52){
-        const float tail=FMath::Min(w*.22f,112.f);
-        line(x+9,y+4,x+tail,y+4,A(key,.65f));
-        line(x+w-9,y+h-4,x+w-tail,y+h-4,A(Gold,.53f));
-        diamond(x+5,y+4,2.6f,key);diamond(x+w-5,y+h-4,2.6f,Gold);
-    }
+    // Soft contrast behind text. The fine rule carries the subsystem colour.
+    const float band=FMath::Min(126.f,h*.67f);
+    rect(x+1,y+4,w,h,A(Black,.18f*opacity));
+    rect(x,y,w,h,A(C(.0045f,.0101f,.0167f),opacity));
+    fade(x,y,w,band,A(key,.043f*opacity),false,false,4);
+    fade(x,y+h-band,w,band,A(Black,.27f*opacity),false,true,3);
+    if(w>346&&h>188)grain(x,y,w,h,.017f*opacity);
+    line(x,y,x+w,y,A(key,.25f*opacity));
+    line(x,y+h,x+w,y+h,A(Ivory,.146f*opacity));
+    if(w>106&&h>62)line(x,y,x+FMath::Min(w*.21f,72.f),y,A(key,.87f*opacity),1.62f);
 }
 void Frame::img(const TCHAR* key,float x,float y,float w,float h,float opacity,bool cover)const{
     if(auto* ptr=Q.Art.Find(FName(key));ptr&&*ptr){
@@ -375,71 +370,50 @@ bool Frame::button(float x,float y,float w,float h,FString text,int op,int arg,C
     float hover=hovered?Ease(Q.HoverAge/.158f):0;
     const float amount=pushed&&hold>0?Sat(Q.HoldTime/hold):0;
     const bool main=on&&op;
-    // Printed tickets. Active vellum has dark ink, even while pressed.
-    // The other states stay dark so a hover never passes through a frame
-    // of pale lettering on a pale ground. Keep the existing hit boxes.
-    const C ink=main?Navy:op?FMath::Lerp(White,Ivory,hover):Mute;
-    const C foil=main?Navy:op?FMath::Lerp(tone,Gold,hover):Mute;
-    const C stock=main?FMath::Lerp(tone,Ivory,.28f+.17f*hover):
-        op?C(.013f,.033f,.038f,.92f):C(.023f,.031f,.041f,.61f);
-    const bool ticket=(hold>0||key)&&w>235&&h>=42;
-    if(ticket){
-        // Two stocks separated at the key. Engrave the orbital track on the
-        // detachable end of the long ticket, behind the printed command.
-        const float stub=x+49.f,cy=y+h*.5f;
-        const C left=main?FMath::Lerp(Ivory,Gold,.41f):FMath::Lerp(stock,Navy,.38f);
-        const C right=main?FMath::Lerp(Ivory,stock,.36f+.11f*hover):stock;
-        const C rim=main?FMath::Lerp(Gold,stock,.41f):FMath::Lerp(stock,Navy,.54f);
-        Pen.Quad(V(x,y),V(x,y+h),V(stub,y+h),V(stub,y),left,left,left,left);
-        Pen.Quad(V(stub,y),V(stub,y+h),V(x+w,y+h),V(x+w,y),right,right,rim,rim);
-        Pen.Submit();
-        grain(x,y,w,h,.076f);
-        const float hub=x+w-35.f;
-        for(float radius:{.26f,.35f,.42f})
-            Pen.Orbit(V(hub,cy),h*radius*1.35f,h*radius,19,0,360,A(foil,.136f),.93f);
-        Pen.Orbit(V(hub,cy),h*.68f,h*.149f,-23,0,360,A(foil,.27f),1.16f);
-        diamond(hub,cy,3.7f,A(foil,.57f));
-        const C seam=A(foil,.38f);
-        for(float dy=7;dy<h-6;dy+=5.f)line(stub,y+dy,stub,y+dy+1.9f,seam);
-        line(x+8,cy,x+10,cy,A(foil,.82f));
-    }else{
-        rect(x,y,w,h,stock);
-        fade(x,y,w,h,A(main?Ivory:foil,main?.43f:op?.083f+.095f*hover:.027f),true,false,3);
+    const float down=pushed?1.f:0.f;
+    const bool action=hold>0||key;
+    const bool longRow=w>240&&h>=39;
+    const C accent=main?FMath::Lerp(tone,Ivory,.22f):op?FMath::Lerp(tone,Ivory,hover):Mute;
+    const C ink=main?Ivory:op?FMath::Lerp(White,Ivory,hover):A(Mute,.85f);
+    const float opacity=op?(main?.135f:.023f)+.093f*hover+.054f*down:.007f;
+    // All screens share a quiet baseline. Large actions read left-to-right,
+    // compact controls stay centred, and the entire target remains clickable.
+    if(main||hovered||action||longRow){
+        fade(x,y+1,w,h-2,A(Navy,.56f),true,false,3);
+        fade(x,y+1,w,h-2,A(accent,opacity),true,false,3);
+    }else if(w>=70)fade(x,y,w,h,A(Navy,.27f),false,true,2);
+    const float low=y+h-1;
+    line(x,low,x+w,low,A(accent,main?.48f:op?.235f:.085f));
+    if(main||hovered||amount>.0f){
+        const float width=w*(amount>0?amount:main?.29f+.71f*hover:hover);
+        line(x,low,x+width,low,accent,1.94f);
     }
-    if(pushed)fade(x,y,w,h,A(main?Navy:Black,.22f),false,false,3);
-    const float trim=main?3.f:0.f;
-    const float x0=x+trim,x1=x+w-trim,low=y+h-trim;
-    line(x0,low,x1,low,A(foil,main?.56f:op?.46f:.15f));
-    line(x0,y+trim,x1,y+trim,A(foil,main?.29f:op?.19f:.097f));
-    if(w>=64&&h>=27){
-        const float midY=y+h*.5f;
-        const float r=main||hovered?2.4f:1.75f;
-        const float notch=main?4.f:3.9f;
-        for(float sx:{x+notch,x+w-notch}){
-            const C edge=A(foil,main?.48f:op?.43f+hover*.48f:.19f);
-            line(sx,y+trim,sx,midY-r-2,edge);
-            line(sx,midY+r+2,sx,low,edge);
-            if(main||hovered)diamond(sx,midY,r,edge);
-        }
-    }
-    if(hovered)line(x0,y+trim,x0+(x1-x0)*hover,y+trim,foil,1.37f);
-    if(amount>0)rect(x,y+h-4,w*amount,4,main?Navy:tone);
     const float size=h>=54?19:h>=40?16:14;
-    if(hold>0||key){
-        const float r=FMath::Min(13.5f,h*.282f),sx=x+26.f,sy=y+h*.5f;
-        circle(sx,sy,r,A(ink,.41f),1.45f,32);
-        if(hold>0&&pushed)arc(sx,sy,r,0,360*amount,ink,2.91f);
+    const float y0=y+(h-size*1.38f)*.5f+down;
+    const float adj=2.8f*hover+1.3f*down;
+    if(action){
+        const float r=FMath::Min(14.f,h*.286f),sx=x+24.f+adj,sy=y+h*.5f+down;
+        circle(sx,sy,r,A(accent,.54f),1.3f,40);
+        if(hold>0&&pushed){
+            arc(sx,sy,r,-90,-90+360*amount,accent,2.87f,64);
+            circle(sx,sy,r+3+2*amount,A(accent,.24f),1.2f);
+        }
         if(Q.Handheld){
-            if(hold>0){
-                circle(sx,sy,r*(.44f+.19f*amount),ink,2.02f,20);
-                rect(sx-1.57f,sy-1.57f,3.14f,3.14f,ink);
-            }else{
-                line(sx-2.f,sy-4.33f,sx+2.21f,sy,ink,1.92f);
-                line(sx+2.21f,sy,sx-2.f,sy+4.33f,ink,1.92f);
+            if(hold>0)circle(sx,sy,r*(.31f+.27f*amount),ink,2.02f,24);
+            else{
+                line(sx-1.7f,sy-4.3f,sx+2.2f,sy,ink,1.74f);
+                line(sx+2.2f,sy,sx-1.7f,sy+4.3f,ink,1.74f);
             }
-        }else mid(key?TEXT("F"):TEXT("+"),sx,sy-9.f,14,ink,26,Strong);
-        label(text,x+(ticket?64.f:52.f),y+(h-size*1.38f)*.5f,size,ink,w-(ticket?84.f:61.f),ticket?Title:Strong);
-    }else mid(text,x+w*.5f,y+(h-size*1.38f)*.5f,size,ink,w-16.f,op?Strong:Book);
+        }else mid(key?TEXT("F"):TEXT("+"),sx,sy-9.f,14,ink,24,Strong);
+        label(text,x+49.f+adj,y0,size,ink,w-58.f,Strong);
+    }else if(longRow){
+        label(text,x+16.f+adj,y0,size,ink,w-47.f,main?Strong:Book);
+        const float dx=x+w-18+adj,dy=y+h*.5f+down;
+        if(main||hovered){
+            line(dx-5,dy-5,dx,dy,accent,1.48f);
+            line(dx,dy,dx-5,dy+5,accent,1.48f);
+        }
+    }else mid(text,x+w*.5f,y0,size,ink,w-12.f,main?Strong:Book);
     return hovered;
 }
 void Frame::bar(float x,float y,float w,float h,float f,C c,bool split)const{
@@ -470,8 +444,16 @@ void Frame::corner(bool dark)const{
     logo(53,46,16,col);
     track(TEXT("ASTERIA"),88,24,16,4.5f,White,Strong);
     label(TEXT("07   /   PRIMARY"),88,51,12,col,172,Mono);
-    button(W-196,24,87,39,En?TEXT("中文"):TEXT("EN"),U::ToggleLocale,0,col);
-    button(W-99,24,72,39,Q.Handheld?PP_WORD("菜单","Menu"):TEXT("ESC"),U::PickPage,U::Pause,col);
+    const bool lang=hit(W-204,18,87,49,U::ToggleLocale);
+    const bool pauseKey=hit(W-109,18,83,49,U::PickPage,U::Pause);
+    mid(En?TEXT("中文"):TEXT("EN"),W-160,32,16,lang?Gold:White,76,Strong,true);
+    line(W-111,34,W-111,51,A(White,.32f));
+    mid(Q.Handheld?PP_WORD("菜单","Menu"):TEXT("ESC"),W-68,32,16,pauseKey?Gold:White,71,Strong,true);
+    if(lang||pauseKey){
+        float center=lang?W-160:W-68;
+        const float hw=22.f*Ease(Q.HoverAge/.187f);
+        line(center-hw,62,center+hw,62,Gold,1.52f);
+    }
 }
 void Frame::paint(){
     if(Q.QuietHUD&&!Q.Page)return;
@@ -488,7 +470,7 @@ void Frame::paint(){
     else if(J.PhaseId==P::Field)map();
     else if(J.PhaseId==P::Lattice)space();
     else orbit();
-    if(!Q.Page&&(J.Emergency()||J.PhaseId==P::Safing))failures();
+    if(!Q.Page&&J.Emergency())failures();
     if(Q.Page&&Q.Page!=U::Works)sheets();
     if(Q.ToastTime>0&&!Q.Message.IsEmpty()&&(!Q.Page||Q.ShowFailure)){
         const C hue=Q.ShowFailure?Red:Jade;

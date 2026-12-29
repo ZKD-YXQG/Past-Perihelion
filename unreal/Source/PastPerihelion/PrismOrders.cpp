@@ -35,6 +35,7 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
     }
     InputPulse=Uptime;
     switch(op){
+        case U::SettingsTab:if(Page==U::Settings)SettingsGroup=FMath::Clamp(arg,0,2);break;
         case U::ToggleLocale:PPText::Toggle();RefreshFiles();ToastTime=0;break;
         case U::PickPage:if(arg!=U::Router||(InPrism()&&AtGate()&&s.LinkReady(Gate)==P::Accepted))Open(arg);break;
         case U::WorksLayer:
@@ -113,23 +114,25 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
             break;
         case U::Inspect:
             if(Detecting()){PhaseAge=8.81f;VoiceCues|=7;ClearEcho();}
-            if(arg>=0&&arg<=2&&J.PhaseId==P::Checklist){
-                J.Marks|=(1<<arg);J.Readout=arg;FeedbackTime=.73f;Sound(TEXT("P7_Scan"),.53f);
+            if(J.TestSystem(arg)){
+                FeedbackTime=.48f;
             }break;
         case U::Depart:
-            if(J.Marks==7&&J.PhaseId==P::Checklist)Go(P::Pilotage);
-            else Tell(PP_WORD("依次检查结构、推进、生命保障","Inspect hull, propulsion and life support."),true);
+            if(J.ReadyForDeparture())Go(P::Pilotage);
+            else Tell(PP_WORD("等待三项检查完成。","Wait for all three checks to complete."),true);
             break;
         case U::Chart:if(J.PhaseId==P::Destination)Go(P::Handoff);break;
         case U::Standby:if(J.PhaseId==P::Handoff)Go(P::RingFilm);break;
         case U::PilotCamera:if(J.IsFlight())PilotPlan=!PilotPlan;break;
         case U::RetryBurn:if(J.Emergency()){++J.Retries;J.Change(P::LastBurn);PhaseAge=0;ResetEcho(false);}break;
         case U::SetLatch:
-            if(J.PhaseId==P::Safing&&(arg==0||arg==1)){
-                J.Interlocks|=1<<arg;Sound(TEXT("P7_Lock"),.6f);FeedbackTime=.54f;
+            if(J.PhaseId==P::Safing&&!J.Console.Closing&&(arg==0||arg==1)&&!(J.Interlocks&(1<<arg))){
+                J.Interlocks|=1<<arg;Sound(TEXT("P7_Lock"),.6f);FeedbackTime=.54f;Stamp();
             }break;
         case U::Shutdown:
-            if(J.PhaseId==P::Safing&&J.Interlocks==3){Sound(TEXT("P7_Cut"),.73f);Go(P::DescentFilm);}
+            if(J.PhaseId==P::Safing&&J.Interlocks==3&&!J.Console.Closing){
+                J.Console.Close();ClearEcho();Sound(TEXT("P7_Cut"),.73f);
+            }
             break;
         case U::Boot:if(J.PhaseId==P::SelfCheck&&PhaseAge>4.31f){J.S.Start(J.Impact().Shelf(),J.Rank);Go(P::Field);}break;
         case U::FastForward:if(J.PhaseId==P::SelfCheck){PhaseAge=8.19f;VoiceCues|=16;}break;

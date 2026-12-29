@@ -30,7 +30,7 @@ def ablate8(m,slot):
     cooling=n('Value').outputs[0]
     heating=n('Value').outputs[0]
     for i in range(53):
-        age=clock8(i/52.,sec,fps)+(0. if shot=='bowshock' else 12. if shot=='strikeice' else 47.)
+        age=clock8(i/52.,sec,fps)+(-14. if shot=='coast' else 0. if shot=='bowshock' else 12. if shot=='strikeice' else 47.)
         growth=smooth((age-.738)/6.771)
         after=exp(-max(0.,age-6.88)*.278)
         q=(.0001+.9999*smooth((age-.41)/3.16))*after
@@ -63,7 +63,7 @@ for slot8 in (4,7,10):
 
 # Trailing coolant from the real puncture, growing optically thick in the
 # lower atmosphere. Flames stay at the broken supply, not in empty vacuum.
-if shot!='hush':
+if shot not in ('hush','coast'):
     entry8=shot=='bowshock'
     phase8=0 if entry8 else 12.
     load('Outflow')

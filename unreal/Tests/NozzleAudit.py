@@ -9,12 +9,15 @@ from Propulsion import *
 def triangles(key):
     records=np.fromfile(root/'Content/Geometry'/(key+'.meshbin'),dtype=[('slot','<u4'),('p','<f4',(3,3))])
     return records['p']*.01
-parts=[triangles(k) for k in ['ArkFlight','SitePumpFace','SiteTrim']]
-panels=triangles('SiteSail')
+classic='--classic' in sys.argv
+parts=[triangles(k) for k in ['ArkFlight' if classic else 'SiteRelay','SitePumpFace','SiteTrim']]
+leaves={1:'SiteLeafRoot',4:'SiteLeafStripe',7:'SiteLeafCap'}
 for i,roll in enumerate(LEAF_PITCH):
     s,c=np.sin(-roll),np.cos(-roll)
     r=[[1,0,0],[0,c,-s],[0,s,c]]
-    for j in range(i+1,8):parts.append(panels@np.transpose(r)+np.array(leaf_station(i,j)))
+    for j in range(i+1,8):
+        panels=triangles('SiteSail' if classic else leaves.get(j,'SiteLeaf'))
+        parts.append(panels@np.transpose(r)+np.array(leaf_station(i,j)))
 hull=np.concatenate(parts)
 ports=triangles('SiteRCS')
 allgeom=np.concatenate([hull,ports])

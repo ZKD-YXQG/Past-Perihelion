@@ -57,7 +57,7 @@ void APrismPawn::BeginPlay(){
     }
     // Keep the field suit parent resident with the other shared materials.
     // Otherwise the first crew member loads its package on the cut from Land.
-    for(const TCHAR* name:{TEXT("Echo"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")}){
+    for(const TCHAR* name:{TEXT("Echo"),TEXT("RelayCore"),TEXT("RelayShell"),TEXT("RelayField"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")}){
         const FString path=FString::Printf(TEXT("/Game/Prism/M_%s.M_%s"),name,name);
         if(auto* shader=LoadObject<UMaterialInterface>(nullptr,*path))Materials.Add(FName(name),shader);
     }
@@ -90,7 +90,7 @@ void APrismPawn::BeginPlay(){
     TouchTest=Capture&&FParse::Param(FCommandLine::Get(),TEXT("PrismTouch"));
     if(Capture)TickCount=-41;
 #endif
-    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.0.9 textures=%d"),Art.Num());
+    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.1.0 textures=%d"),Art.Num());
 }
 void APrismPawn::EndPlay(const EEndPlayReason::Type Reason){
     ClearEcho();CloseReel();CinemaMode(false);
@@ -126,6 +126,7 @@ void APrismPawn::Go(int32 phase,bool fromSave){
     CodaAge=0;
     if(FinaleRoot)FinaleRoot->SetActorHiddenInGame(true);
     Page=0;PageStack.Reset();Buttons.Reset();KeyButton={};Hover={};Down={};
+    LastReserveCue=-1;
     ControlAxis=FVector2D::ZeroVector;Inhibit=.198f;HoldTime=0;FeedbackTime=0;WasHeld=true;
     PhaseAge=0;PageAge=0;Blink=0;ToastTime=0;QuietHUD=false;TransitReady=false;
     if(!fromSave)J.Change(phase);
@@ -192,6 +193,7 @@ void APrismPawn::Open(int32 p){
     }
     if(Page==PrismUI::Load||Page==PrismUI::Save)RefreshFiles();
     if(Page==PrismUI::Entries)Sheet=0;
+    if(Page==PrismUI::Settings)SettingsGroup=0;
     if(Page==PrismUI::ForecastPanel)TestHeat=J.S.Heater;
     if(Page==PrismUI::Bill){Proposal=(J.S.Scheme+1)%PP7::Charters;Choice=0;}
     if(Page==PrismUI::Crew){
@@ -330,6 +332,10 @@ void APrismPawn::Advance(float dt){
 }
 void APrismPawn::Tick(float dt){
     Super::Tick(dt);if(!Ship)return;
+    // Physics is stepped separately. Long frames still drain the independent
+    // emergency battery, while pause and settings freeze the simulation.
+    const float wall=dt;
+    const bool drawingPower=!Page&&J.PhaseId==PP7::Safing;
     dt=FMath::Min(.25f,dt);
     Uptime+=dt;Ripple+=dt;PageAge+=dt;ActiveAge+=dt;
     ToastTime=FMath::Max(0.f,ToastTime-dt);Blink=FMath::Max(0.f,Blink-dt);
@@ -342,6 +348,7 @@ void APrismPawn::Tick(float dt){
     if(!Page){
         PhaseAge+=dt;
         if(InFilm())ReelTick(dt);
+        else if(J.PhaseId==PP7::Safing){if(drawingPower)TickReserve(wall);}
         else Activity(dt);
     }
     if(Scene>0)SceneTick(dt);

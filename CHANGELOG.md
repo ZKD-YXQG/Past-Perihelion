@@ -6,6 +6,11 @@
 
 Dates use China Standard Time (UTC+8). Public editions have Git tags. Local previews are marked separately.
 
+## [0.1.0 · 接力 / Relay](unreal/RELEASE-010.md) · 本地预览 / Local preview
+
+- 总装镜头重做 CP-171 接头和散热翼。离坞前能透视保压、试车、追踪维生回路。撞击触发单束光唤醒，电网过载后有 30 秒应急供电。新增无动力下降衔接，精简操控和地表菜单。
+- New CP-171 coupling and radiator motion, live preflight cutaways, opposed thrust tests, a single wake pulse, a 30-second reserve and a continuous coast into entry. Revised control and surface menus.
+
 ## [0.0.9 · 回声 / Echo](unreal/RELEASE-009.md) · 本地预览 / Local preview
 
 - 船坞缩至 36 秒，重做推进器工装、分段吊装和焊接节拍。进入主控后从回波重建开始，失推和撞击会破坏信号。船员合闸、棱镜供电和现场勘察决定可见范围。新版独立保存。

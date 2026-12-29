@@ -3,10 +3,8 @@ without transcoding. New shots keep one unique presentation timestamp per exposu
 from pathlib import Path
 from PrismReel import segments,length,times,new,flatten
 from PrismCompact import compact
-from FrameCut import span9,ship10
-# Reuse is allowed only with a previous 0.0.8 HD print with the updated
-# six-drive model. Never carry over the previous assembly camera negative.
-PICKUPS={'assembly'}
+from FrameCut import span9,RELAY_SHOTS
+from PrismReel import camera_source
 import argparse,subprocess,os,hashlib,shutil,av,time
 from scipy.io import wavfile
 import numpy as np
@@ -61,7 +59,7 @@ def study_roll(shot):
     if a.check:
         validate(target,True,seconds,False)
         return target
-    if a.reuse_hd and shot not in PICKUPS:
+    if a.reuse_hd and camera_source(shot)[0] not in RELAY_SHOTS:
         keep=a.reuse_hd.resolve()/(shot+'-HD.mp4')
         validate(keep,True,seconds,False)
         assert keep!=target
@@ -73,16 +71,17 @@ def study_roll(shot):
         if not target.is_file() or keep.read_bytes()!=target.read_bytes():
             shutil.copyfile(keep,target)
         return target
-    if shot in span9:
-        source=daily/shot
-        seq=[source/('%04d.jpg'%f) for f in range(1,seconds*60+1)]
+    roll,offset=camera_source(shot)
+    if roll in span9:
+        source=daily/roll
+        seq=[source/('%04d.jpg'%(f+offset)) for f in range(1,seconds*60+1)]
         if not all(x.is_file() for x in seq):
             if a.available:return
             raise ValueError('Missing frames: '+shot)
         for item in seq:
             with item.open('rb') as st:
                 assert st.seek(-2,2)>15000 and st.read()==b'\xff\xd9',item
-        src=['-framerate',60,'-start_number',1,'-i',source/'%04d.jpg']
+        src=['-framerate',60,'-start_number',1+offset,'-i',source/'%04d.jpg']
         scale='scale=1920:804:in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709'
     else:
         file=(a.archive/(shot+'-game.mp4')).resolve()
@@ -108,7 +107,8 @@ def study_roll(shot):
     return target
 
 def encode(shot):
-    seconds=length[shot];src=daily/shot;count=seconds*60
+    roll,offset=camera_source(shot)
+    seconds=length[shot];src=daily/roll;count=seconds*60
     kind='game'
     name=shot+'-'+kind+'.mp4'
     if shot not in new:
@@ -117,7 +117,7 @@ def encode(shot):
         return original
     target=reels/name
     if a.check:validate(target,False,seconds,False);return target
-    seq=[src/('%04d.jpg'%f) for f in range(1,count+1)]
+    seq=[src/('%04d.jpg'%(f+offset)) for f in range(1,count+1)]
     if not all(i.is_file() for i in seq):
         if a.available:return
         raise ValueError('Missing negative: '+shot)
@@ -129,7 +129,7 @@ def encode(shot):
     tmp=target.with_suffix('.part.mp4')
     size='3840:1608'
     filt='scale='+size+':in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709:flags=lanczos,format=yuv420p,setsar=1'
-    cmd=['-threads',3,'-framerate',60,'-start_number',1,'-i',src/'%04d.jpg','-an','-frames:v',count,
+    cmd=['-threads',3,'-framerate',60,'-start_number',1+offset,'-i',src/'%04d.jpg','-an','-frames:v',count,
          '-filter_threads',3,'-vf',filt,'-r',60,'-fps_mode','cfr']
     if a.software:cmd+=['-c:v','libx264','-threads',4,'-preset','fast','-crf',16]
     else:cmd+=['-c:v','h264_nvenc','-preset','p5','-tune','hq','-rc','vbr','-spatial-aq',1,'-aq-strength',7,'-rc-lookahead',12,'-bf',3,'-cq',16]
@@ -153,7 +153,7 @@ def mux(target,small,items,score,additional=(),showcase=False):
         args+=['-map','2:0','-map','3:0','-c:s','mov_text','-metadata:s:s:0','language=zho','-metadata:s:s:1','language=eng',
             '-disposition:s:0','0','-disposition:s:1','0','-map_metadata','0','-map_chapters','4']
     else:args+=['-map_metadata','-1','-map_chapters','-1']
-    args+=['-metadata','title=Past Perihelion  /  Echo','-metadata','artist=ZKD-YXQG',
+    args+=['-metadata','title=Past Perihelion  /  Relay','-metadata','artist=ZKD-YXQG',
            '-c:v','copy','-c:a','aac','-b:a','192k' if small else '320k','-ar',48000,'-ac',2,
            '-af',f'atrim=end_sample={seconds*48000},asetpts=PTS-STARTPTS','-t',seconds,
            '-movie_timescale',60000,'-video_track_timescale',60000,'-movflags','+faststart',tmp]
@@ -176,7 +176,7 @@ def subtitles():
             lines.extend([str(j+1),time7(offset+beg)+' --> '+time7(offset+end),word[i],''])
         text_dir=dest/'Captions' if a.study else dest
         text_dir.mkdir(exist_ok=True)
-        src=text_dir/(('Asteria-HD60.' if a.study else 'Echo-0.0.9.')+lang+'.srt')
+        src=text_dir/(('Asteria-HD60.' if a.study else 'Relay-0.1.0.')+lang+'.srt')
         src.write_text('\n'.join(lines),encoding='utf-8');files.extend(['-i',src])
     titles=['地球同步轨道  /  Kepler Yard','入眠  /  Last watch','埃吉尔  /  Aegir','断联  /  The front','最后航向  /  Last burn','曙光  /  Ground contact']
     meta=reels/'Prism.ffmeta'
@@ -212,7 +212,7 @@ for small in ((True,) if a.study else (False,True)):
             assert clip.stat().st_size<99_000_000
             if not target.is_file() or hashlib.sha256(target.read_bytes()).digest()!=hashlib.sha256(clip.read_bytes()).digest():shutil.copyfile(clip,target)
     if cutOK and a.screening:
-        target=dest/('Asteria-HD60.mp4' if a.study else 'Echo-0.0.9-'+('HD60' if small else '4K60')+'.mp4')
+        target=dest/('Asteria-HD60.mp4' if a.study else 'Relay-0.1.0-'+('HD60' if small else '4K60')+'.mp4')
         full=audio/'Prism.wav'
         if not a.check:
             if a.study or not small or not full.is_file():

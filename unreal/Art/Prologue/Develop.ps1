@@ -23,12 +23,17 @@ foreach($key in $List.Split(',')){
         continue
     }
     for($i=1;$i -le $n;$i+=$Block){
-        if(Test-Path -LiteralPath "$Studio/Frames/PAUSE"){return}
+        if((Test-Path -LiteralPath "$Studio/Frames/PAUSE") -or (Test-Path -LiteralPath "$root/$key/PAUSE")){
+            throw "Paused before $key frame $i. Resume when ready."
+        }
         $end=[math]::Min($i+$Block-1,$n)
         $missing=@($i..$end|Where-Object {!(Test-Path -LiteralPath ("$root/$key/{0:D4}.jpg" -f $_))})
         if(!$missing.Count){continue}
         & $Blender @args9 ("take{0}:{1}" -f $i,$end)
         if($LASTEXITCODE){throw "Inspect $key $i"}
+        if((Test-Path -LiteralPath "$Studio/Frames/PAUSE") -or (Test-Path -LiteralPath "$root/$key/PAUSE")){
+            throw "Paused during $key. Completed frames are safe."
+        }
         foreach($j in $i..$end){
             $file=("$root/$key/{0:D4}.jpg" -f $j)
             $st=[IO.File]::OpenRead($file)

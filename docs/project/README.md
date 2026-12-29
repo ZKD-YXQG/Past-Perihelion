@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-**当前里程碑　0.0.9「回声」本地预览。** [工作说明](../../unreal/RELEASE-009.md) · [验收方法](ECHO.md)　**已公开 0.0.8。** 第一次游玩推荐走完「新的远航」，从船坞到第三次寒潮后的抉择。复测调度可直接选「冰原开局」。旧版任务从「头盔记录」进入，使用独立存档。0.0.6 只在本地预览。
+**当前里程碑　0.1.0「接力」本地预览。** [工作说明](../../unreal/RELEASE-010.md) · [验收方法](RELAY.md)　**已公开 0.0.8。** 第一次游玩推荐走完「新的远航」，从船坞到第三次寒潮后的抉择。复测调度可直接选「冰原开局」。旧版任务从「头盔记录」进入，使用独立存档。0.0.6 只在本地预览。
 
 [版本沿革](../../CHANGELOG.md) · [版本和附件清单](releases.json) · [打包与验收](RELEASE.md) · [0.0.8 验收](VALIDATION-008.md) · [0.0.7 测试记录](VALIDATION-007.md) · [参与开发](../../CONTRIBUTING.md) · [授权范围](../../LICENSES/)
 
@@ -35,7 +35,7 @@
 
 ## English
 
-**Current milestone · 0.0.9 Echo local preview.** [Working notes](../../unreal/RELEASE-009.md#english) · [Acceptance](ECHO.md#english)　**Public baseline 0.0.8.** For a first run, choose **New voyage** and go from the shipyard to the choice after the third cold front. Start a management retest with **Cold start**. **Helmet archive** keeps the earlier missions in separate save slots. 0.0.6 was a local preview.
+**Current milestone · 0.1.0 Relay local preview.** [Working notes](../../unreal/RELEASE-010.md#english) · [Acceptance](RELAY.md#english)　**Public baseline 0.0.8.** For a first run, choose **New voyage** and go from the shipyard to the choice after the third cold front. Start a management retest with **Cold start**. **Helmet archive** keeps the earlier missions in separate save slots. 0.0.6 was a local preview.
 
 [History](../../CHANGELOG.md) · [Edition and file registry](releases.json) · [Build and verification](RELEASE.md#english) · [0.0.8 checks](VALIDATION-008.md#english) · [0.0.7 playtest report](VALIDATION-007.md#english) · [Contributing](../../CONTRIBUTING.md#english) · [Licensing](../../LICENSES/#english)
 

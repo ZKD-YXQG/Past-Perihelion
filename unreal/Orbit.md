@@ -1,6 +1,10 @@
-# 回声 · Echo    /    0.0.9
+# 接力 · Relay    /    0.1.0
 
-**0.0.9**　机动时 V 在舰背摄像头与短程测距图之间切换。遭到撞击后，各推进通道的剩余推力参与合力和力矩计算。应急画面会明显衰减，操作和剩余推力读数保留在独立界面上。
+离坞测试可按任意顺序运行，完成后可重看。主机低功率点火后，姿控喷口成对试喷，再检查偏转场。电网过载后，主计算机剩余 30 秒供电，可以按住 F 提前关机。
+
+Preflight checks can run in any order and be replayed. Low-power ignition leads to opposed trim pulses and a field sweep. After the overload the main computer has 30 seconds on emergency power. Hold F for early cutoff once both interlocks are armed.
+
+**0.1.0**　机动时 V 在舰背摄像头与短程测距图之间切换。遭到撞击后，各推进通道的剩余推力参与合力和力矩计算。应急画面会明显衰减，操作和剩余推力读数保留在独立界面上。
 
 In flight, V switches between the dorsal camera and a short-range reconstruction. After a strike, individual drive output affects both force and torque. Emergency sensor imagery deteriorates while the controls and thrust readouts remain on an independent display.
 

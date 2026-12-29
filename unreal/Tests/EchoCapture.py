@@ -7,10 +7,9 @@ from PIL import Image
 import numpy as np
 import pyloudnorm as pyln
 
-FRAMES, FPS, RATE = 4500, 60, 48000
+FRAMES, FPS, RATE = 7920, 60, 48000
 SECONDS = FRAMES // FPS
-POINTS = [47,102,213,419,570,765,975,1121,1149,1269,1392,1712,1915,2136,2554,
-          2733,2841,2921,3110,3224,3392,3524,3750,3901,4097,4372,4499]
+POINTS = [53, 192, 395, 541, 647, 763, 897, 983, 1142, 1251, 1365, 1482, 1597, 1736, 1857, 1937, 2073, 2170, 2330, 2509, 2662, 2835, 3059, 3266, 3449, 3503, 3700, 3891, 4353, 4749, 4979, 5177, 5248, 5324, 5530, 5834, 5941, 6045, 6200, 6344, 6500, 6614, 6928, 7001, 7214, 7402, 7517, 7659, 7829, 7919]
 
 def require(ok, msg):
     if not ok:raise ValueError(msg)
@@ -52,11 +51,14 @@ def verify(path,folder):
         require(abs(len(sound)-RATE*SECONDS)<=1024 and 0.01<np.max(abs(sound))<.993,'Decoded mixer')
         lufs=pyln.Meter(RATE).integrated_loudness(sound)
         require(-24.<lufs<-18.,'Presentation level')
-    print(f'ECHO_CAPTURE_OK {seen} frames / {len(errors)} source comparisons. Max RGB MAE {max(errors):.3f}. Audio {lufs:.2f} LUFS.')
+        for at,end in ((16.5,18.1),(35.6,37.6),(58.2,63.4),(83.,85.3),(91.52,94.5),(122.5,125.2)):
+            section=sound[round(at*RATE):round(end*RATE)]
+            require(np.sqrt(np.mean(section**2))>.009,('Missing spoken report',at,end))
+    print(f'RELAY_CAPTURE_OK {seen} frames / {len(errors)} source comparisons. Max RGB MAE {max(errors):.3f}. Audio {lufs:.2f} LUFS.')
 
 def pickup(folder,prior,count):
     if not count and not prior:return
-    require(prior and 0<count<=2190 and prior.resolve()!=folder.resolve(),'Invalid source range')
+    require(prior and 0<count<=3460 and prior.resolve()!=folder.resolve(),'Invalid source range')
     error=[]
     for n in range(count+12):
         name=f'E{n:04}.png'
@@ -96,9 +98,9 @@ def main():
               '-preset','fast','-crf','16','-g','60','-bf','3','-pix_fmt','yuv420p',
               '-vf','scale=in_range=full:out_range=tv:out_color_matrix=bt709,setsar=1',
               '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
-              '-af',f'volume={gain:.4f}dB,apad=pad_dur=0.05,atrim=duration={SECONDS},afade=t=out:st=74.35:d=0.65',
+              '-af',f'volume={gain:.4f}dB,apad=pad_dur=0.05,atrim=duration={SECONDS},afade=t=out:st={SECONDS-.65:.3f}:d=0.65',
               '-c:a','aac','-b:a','256k','-ar',str(RATE),'-movflags','+faststart',
-              '-metadata','title=Past Perihelion / Echo / Gameplay','-metadata','artist=ZKD-YXQG',str(pending)]
+              '-metadata','title=Past Perihelion / Relay / Gameplay','-metadata','artist=ZKD-YXQG',str(pending)]
         subprocess.run(args,check=True)
         verify(pending,folder)
         pending.rename(a.output)

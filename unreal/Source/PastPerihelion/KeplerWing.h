@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 // KeplerStations.py, centimetres. The UE rotator's roll is the negative of
-// Blender X rotation. The six non-breakaway roots are baked into ArkFlight.
+// Blender X rotation. The six non-breakaway roots are baked into SiteRelay.
 namespace KeplerWing {
     inline constexpr double Pitch[] = {.638,.428,.217};
     inline constexpr double Stride = 1355.9;

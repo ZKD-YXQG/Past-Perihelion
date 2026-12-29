@@ -45,6 +45,9 @@ def stream_volume8(kind,base8):
     info=n('VolumeInfo')
     rho=info.outputs['Density']
     if kind=='air':
+        onset=n('Value').outputs[0]
+        map7(onset,lambda t:smooth(t/.661))
+        rho=mul(rho,onset)
         # Grazing filaments are copper/red. Only the stagnation front
         # saturates towards cream. An absorbing component keeps a dark wake.
         heat=curve(rho,.019,1.168)

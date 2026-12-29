@@ -5,16 +5,16 @@ if(FParse::Param(FCommandLine::Get(),TEXT("EchoWitness"))){
     const bool sample=FParse::Param(FCommandLine::Get(),TEXT("EchoFramesOnly"));
     const bool captureSound=FParse::Param(FCommandLine::Get(),TEXT("DeterministicAudio"));
     const bool first=FParse::Param(FCommandLine::Get(),TEXT("EchoOpeningOnly"));
-    const int count=first?720:4500;
+    const int count=first?720:7920;
     const int f=TickCount-35;
     // Replay inputs and the mixer from tick zero. Only PNG writes are
-    // skipped. A pickup cannot cross the random landing at frame 2202.
+    // skipped. A pickup cannot cross the random landing at frame 5292.
     static const int32 firstImage=[](){
         int32 value=0;
         FParse::Value(FCommandLine::Get(),TEXT("EchoFirstImage="),value);
         return value;
     }();
-    if(firstImage<0||firstImage>2190||(firstImage&&(first||sample))){
+    if(firstImage<0||firstImage>3460||(firstImage&&(first||sample))){
         fail(TEXT("invalid pickup range"));return;
     }
     if(!sample&&f>=0&&f<count&&f%60==0){
@@ -62,52 +62,69 @@ if(FParse::Param(FCommandLine::Get(),TEXT("EchoWitness"))){
         }
         return;
     }
-    if(f==547||f==609||f==666)Act(U::Inspect,(f-540)/60);
-    if(f==720){Act(U::Depart);TapAssist=true;}
-    if(f==909)Act(U::PilotCamera);
-    if(f==1080){TapAssist=false;Go(P::LastBurn);}
-    if(f>=1080&&f<1788){
-        int d=f-1080;
+    // Let each check, coast-down and result run on the in-game clock.
+    if(f==550||f==1038||f==1665){
+        int row=f==550?0:f==1038?1:2;
+        if(J.Testing()||J.Marks!=((1<<row)-1)){fail(TEXT("early release"));return;}
+        Act(U::Inspect,row);
+        if(!J.Testing()){fail(TEXT("rejected dry run"));return;}
+    }
+    if(f==2210&&!J.ReadyForDeparture()){fail(TEXT("clearance"));return;}
+    if(f==2240){
+        Act(U::Depart);TapAssist=true;
+        if(J.PhaseId!=P::Pilotage){fail(TEXT("departure handoff"));return;}
+    }
+    if(f==2429)Act(U::PilotCamera);
+    if(f==2485&&(!PilotPlan||J.PhaseId!=P::Pilotage)){fail(TEXT("missing ranging view"));return;}
+    if(f==2600){TapAssist=false;Go(P::LastBurn);}
+    if(f>=2600&&f<3308){
+        int d=f-2600;
         if(d>42&&d<207)ControlAxis={-.39,-.42};
         if(d>148&&d<565)Down.Op=U::ManualBurn;
         if(d==293||d==533)Act(U::PilotCamera);
     }
     // A cut to the end of a failing run, then to the emergency shutdown
     // checkpoint. Neither jump is written to a normal game slot.
-    if(f==1788){J.Seconds=31.33f;LastCollision=6;SensorLoss=J.Distortion();}
-    if(f==1950)Go(P::Safing);
-    if(f==2010||f==2093)Act(U::SetLatch,f==2010?0:1);
-    if(f==2202){StartRun(true);Tutorial=false;}
-    if(f==2670)Act(U::Boot);
-    if(f==2790)Act(U::Wake,P::Mechanic);
-    if(f==2870)Act(U::SelectSite,P::Switchyard);
-    if(f==2940){
+    if(f==3308){J.Seconds=31.33f;LastCollision=6;SensorLoss=J.Distortion();}
+    if(f==3470)Go(P::Safing);
+    // Thirty seconds of uninterrupted emergency supply. Power loss must
+    // occur without a scripted shutdown or a forced time jump.
+    if(f==3910&&J.Interlocks!=3){fail(TEXT("hardware interlocks"));return;}
+    if(f==5269&&(J.PhaseId!=P::Safing||J.Console.Remaining()>.049f)){fail(TEXT("reserve clock"));return;}
+    if(f==5272&&J.PhaseId!=P::DescentFilm){fail(TEXT("shutdown did not happen"));return;}
+    if(f==5292){StartRun(true);Tutorial=false;}
+    if(f==5760)Act(U::Boot);
+    if(f==5880)Act(U::Wake,P::Mechanic);
+    if(f==5960)Act(U::SelectSite,P::Switchyard);
+    if(f==6030){
         Act(U::PickUnit,P::Mechanic);Act(U::Work,P::Build);Act(U::Speed,8);
     }
-    if(f==2994)Act(U::DismissSite);
-    if(f==3067)Act(U::SelectSite,P::Stores);
-    if(f==3146){
+    if(f==6084)Act(U::DismissSite);
+    if(f==6157)Act(U::SelectSite,P::Stores);
+    if(f==6236){
         Act(U::PickUnit,P::Rook);Act(U::ScanSector);Act(U::Speed,4);
     }
-    if(f==3195){Act(U::DismissSite);Act(U::FocusAgent,P::Rook);}
-    if(f==3281&&(!DirectSource||Follow!=P::Rook)){fail(TEXT("crawler feed missing"));return;}
-    if(f==3331)Act(U::ResetMap);
-    if(f==3410)Act(U::Speed,8);
-    if(f==3570)Act(U::ResetMap);
-    if(s.Command==P::Wires&&f>3580&&PageAge>1.2f){Act(U::Decide,0);Act(U::Speed,0);}
-    if(f==3802){
+    if(f==6285){Act(U::DismissSite);Act(U::FocusAgent,P::Rook);}
+    if(f==6371&&(!DirectSource||Follow!=P::Rook)){fail(TEXT("crawler feed missing"));return;}
+    if(f==6421)Act(U::ResetMap);
+    if(f==6500)Act(U::Speed,8);
+    if(f==6660)Act(U::ResetMap);
+    if(s.Command==P::Wires&&f>6670&&PageAge>1.2f){Act(U::Decide,0);Act(U::Speed,0);}
+    if(f==6892){
         if(!J.Optics.Current(s)||s.Command){fail(TEXT("crew did not close the breaker"));return;}
         Act(U::EnterCore,P::Power);
     }
-    if(f>=3912&&f<=4154&&f%31==0&&Page==U::Router&&!Grid.Ready())Act(U::TipNode);
-    if(f==4178){
+    if(f>=7002&&f<=7244&&(f-3090)%31==0&&Page==U::Router&&!Grid.Ready())Act(U::TipNode);
+    if(f==7268){
         if(!Grid.Ready()||Page!=U::Router){fail(TEXT("power chamber"));return;}
         Act(U::Rebuild);
     }
-    if(f==4232)Act(U::LeaveCore);
+    if(f==7322)Act(U::LeaveCore);
+    if(f==7584)Open(U::Directory);
+    if(f==7692){Open(0);Open(U::Pause);}
+    if(f==7795)Open(U::Settings);
     if(sample){
-        for(int k:{0,47,102,196,289,419,570,765,975,1121,1149,1269,1392,1712,1915,
-                   2136,2554,2733,2841,2921,3110,3224,3392,3524,3750,3901,4097,4372,4499})
+        for(int k:{0,53,192,395,541,647,763,897,983,1142,1251,1365,1482,1597,1736,1857,1937,2073,2170,2330,2509,2662,2835,3059,3266,3449,3503,3700,3891,4353,4749,4979,5177,5248,5324,5530,5834,5941,6045,6200,6344,6500,6614,6928,7001,7214,7402,7517,7659,7829,7919})
             if(f==k)still(*FString::Printf(TEXT("E%04d"),f));
     }else if(f>=firstImage)still(*FString::Printf(TEXT("E%04d"),f));
     return;

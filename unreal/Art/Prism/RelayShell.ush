@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MIT
+// A sector scan only uses an attitude-locked, vessel-centred coordinate frame.
+float3 p=(PosWS-PortOrigin)*.01;
+float edge=pow(saturate(1.-abs(dot(normalize(Nrm),Sight))),3.3);
+float3 r=p/float3(8.,8.,4.4);
+float3 d=abs(frac(r+.5)-.5)/max(fwidth(r),.0003);
+float crosshair=1.-smoothstep(.12,.84,min(d.x,min(d.z,d.y)));
+float curtain=exp2(-abs(p.x-Sweep)*.165);
+float stripe=exp2(-abs(p.x-Sweep)*.97);
+float g=.064+.242*edge+crosshair*.035+curtain*.166+stripe*.442;
+return float4(Ink*(.035+.31*edge+crosshair*.091+curtain*.542+stripe*1.17),saturate(g*Gain));

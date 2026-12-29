@@ -41,7 +41,7 @@ elif shot=='shield':
     sun((-.49,-.49,-.68),(.256,.52,1),.79,14.8)
     sun((-.76,-.69,.52),(.32,.51,.87),.39,17)
     belt(planet((17174,13734,4172),6434,.03,.49))
-    load('Vent');load('Inertia');ward7()
+    load('Vent');load('Inertia');load('Deflection');ward7()
     inertial7()
     s.render.motion_blur_shutter=.324
-    camera(lambda t:((-69+132*t,-108.-21*t,35.4+11.6*t),(30.+137*t,-37.,12.+6.7*t),26.8+4.3*t,6.51-8.34*t))
+    camera(lambda t:((-69+132*t,-118.-21*t,35.4+11.6*t),(30.+137*t,-54.,12.+6.7*t),28.7+4.3*t,5.8-7.45*t))

@@ -65,7 +65,7 @@ kcurve(signal,'rotation_euler',lambda t:(.179+.127*sin(t*4),.34*t,-pi/2+2.*t),39
 kcurve(inner,'rotation_euler',lambda t:(.61*t,.14,1.83*t))
 kcurve(halo,'rotation_euler',lambda t:(.41+.237*sin(5*t),.416,-2.18*t),36)
 pool=light('Aperture',(1.327,0.,2.247),None,(.176,.753,1.),0,.27,'POINT')
-kcurve(pool.data,'energy',lambda t:12.1*gate7(t)+2.1*gate7(t)*sin(13*t),62)
+kcurve(pool.data,'energy',lambda t:(12.1+2.1*sin(13*t))*gate7(t)*(1. if departing else .151-.126*smooth((t-.815)/.182)),104)
 # Data rising through the collimator is a stack of short visible filaments.
 g=Parts()
 for j in range(124):
@@ -92,12 +92,24 @@ elif physical:
 else:
     def resume7(t):
         f=t*sec
-        travel=1-(1.-clamp(f/7.4))**1.736
-        lift=smooth((f-5.01)/6.374)
+        travel=1-(1.-clamp(f/7.88))**1.736
+        lift=smooth((f-6.36)/5.76)
         inspection=smooth((f-10.21)/4.79)
         j=shock(f,49.)
         eye=(-2.944+2.731*travel-.138*inspection-.189*lift,.246-.572*t+.294*inspection,
-            1.84-.363*travel+.76*lift+.004*j)
+            1.84-.363*travel+.76*lift+.008*j)
         at=(1.212+.119*lift,.043-.086*t+.041*inspection,1.462-.054*travel+.806*lift+.056*inspection+.006*j)
         return eye,at,32.1-6.45*lift+1.473*inspection,.96-1.38*t+.36*j
+    # The physical emitter goes into standby. This is a diagnostic copy of
+    # the sleeping core. Power returns to the Prism on the next shot.
+    for m in (APRICOT,BEAM,AQUA,PURPLE):
+        em=emiss(m); normal=em.default_value
+        kcurve(em,'default_value',lambda t:normal*(.067+.137*smooth((t*sec-first)/2.1))*(1.-.917*smooth((t*sec-12.37)/2.49)),76)
+    for beam in (signal,stream):
+        # A terminal can display an inert shell. Do not reconstruct the AI
+        # from an empty centre while the watchdog is only opening its link.
+        for o in list(beam.children)+[beam]:
+            if o.name.startswith(('Signal origin','Computed edges','Waveguide')):
+                kv(o,'hide_render',True,1)
     camera(resume7,aperture=5.1)
+    load('RingGlass')

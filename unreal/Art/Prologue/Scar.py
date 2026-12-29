@@ -50,10 +50,5 @@ elif shot=='corehit':
 elif shot=='coast':
     port7(vessel,F)
     afterburn7(vessel,F,shot)
-    for slot in (4,7,10):emiss(F[slot]).default_value=.017 if slot==4 else .087
-    destination((7220,10500,-9480),11100,.583)
-    kcurve(vessel,'rotation_euler',lambda t:coast_bank(clock8(t,sec,fps)))
-    # Continue each lost panel on a single tangent away from its actual root.
-    exodus7(None,F,10.)
-    camera(lambda t:coast_eye(clock8(t,sec,fps)))
+    load('OrbitalEntry')
 inertial7()

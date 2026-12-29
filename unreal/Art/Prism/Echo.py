@@ -24,7 +24,7 @@ prop(shader((here/'Echo.ush').read_text('utf-8-sig'),values),'EMISSIVE_COLOR')
 save()
 root=here.parents[1]/'Saved/Echo/UE'
 index=json.loads((root/'index.json').read_text('utf8'))
-assert len(index)==11 and all(n.startswith('P9_') for n in index)
+assert len(index)==19 and all(n.startswith('P9_') for n in index)
 for name,info in index.items():
     f=root/(name+'.wav')
     assert info['sha256']==hashlib.sha256(f.read_bytes()).hexdigest()
@@ -41,4 +41,4 @@ for name,info in index.items():
     assert abs(item.get_editor_property('duration')-info['samples']/48000.)<.001
     set_portable_source(item,f)
     assert api.save_loaded_asset(item,False)
-u.log('ECHO_IMPORTED optical material and 11 sounds')
+u.log('ECHO_IMPORTED optical material and 19 sounds')

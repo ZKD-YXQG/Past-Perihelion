@@ -9,6 +9,9 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Art/Prologue'))
 from PassagePlan import REQUEST,SAFE,START,GO,PARK
 from Watchdog import RESUME,ONLINE
+# The archived six-reel dry mix predates the impact comparator. KeplerMix
+# binds the playable edit to the current Watchdog.RESUME independently.
+DRY_RESUME=5.+8./60.
 from Descent import GROUND_CUT
 from PrismStage import cut, fade, grade, normalize, balance, samples, peak, value
 from PrismStage import panin, np, METER, SR, db, write, json
@@ -128,7 +131,7 @@ def theatre(desk,records,legacy=False):
               [1.183,.762,.882,.937,1.031][j],3371 if j<2 else 2517,29,mark='bridge impact '+str(j+1))
         if j==1:s.put(hit+.064,'Ballistics',.151,3.307,-14.85,.18,1.076,1010,30)
         if j==3:s.put(hit+.087,'Stress',62.375,64.631,-21.6,.196,.847,1691)
-    s.put(39.933 if legacy else 37.+RESUME,'Contacts',7.999,8.306,-16.61,-.13,.683,7671,51,(.003,.043),mark='watchdog')
+    s.put(39.933 if legacy else 37.+DRY_RESUME,'Contacts',7.999,8.306,-16.61,-.13,.683,7671,51,(.003,.043),mark='watchdog')
     s.put(42.18,'Dock',19.193,25.16,-21.2,(-.139,.193),1.19,3398)
     s.put(43.198,'Contacts',21.974,22.73,-22.47,.178,.662,5124)
     s.put(46.923 if legacy else 37.+ONLINE,'Dock',6.581,8.843,-21.373,.03,1.29,3980,46,mark='primary online')

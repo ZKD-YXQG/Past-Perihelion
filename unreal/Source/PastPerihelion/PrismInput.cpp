@@ -235,6 +235,14 @@ void APrismPawn::Handle(float dt){
 }
 void APrismPawn::Activity(float dt){
     using PP7::Field;
+    if(J.Testing()){
+        const int done=J.TestTick(dt);
+        if(done>=0){
+            FeedbackTime=.61f;SequenceAudio(done);Stamp();
+            UE_LOG(LogTemp,Display,TEXT("RELAY_PASSED row=%d complete=%d"),done,J.Marks);
+        }
+        return;
+    }
     if(J.PhaseId==Field){
         if(Remote>=0){DriveStep(dt);return;}
         if(StageHint==2&&!J.S.Command){StageHint=0;Open(PrismUI::Editorial);Slide=1;return;}

@@ -3,6 +3,9 @@
 #include "PrismPawn.h"
 #if PLATFORM_WINDOWS
 #include "Engine/Texture2D.h"
+#include "Components/StaticMeshComponent.h"
+#include "ProceduralMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
@@ -29,15 +32,16 @@ void Tick(APrismPawn& game){
     // rendered by our own offscreen viewport go in the isolated report folder.
     namespace P=PP7;
     namespace U=PrismUI;
-    enum : int { Scan=2, Fly=3, Survivors=11, Unseen=12, Acquired=13, Lost=14 };
-    static constexpr int steps[]={P::Atrium,P::YardFilm,P::Checklist,P::Pilotage,P::SleepFilm,P::RingFilm,
-        P::FlareFilm,P::LastBurn,P::HullFilm,P::DescentFilm,P::SelfCheck,
-        P::Field,P::Field,P::Field,P::Field};
+    enum : int { Scan=2, Pressure, Main, Trim, Deflection, Breathing, Fly,
+        Reserve=14, LastSeconds, Descent, Survivors=18, Unseen, Acquired, Lost };
+    static constexpr int steps[]={P::Atrium,P::YardFilm,P::Checklist,P::Checklist,P::Checklist,P::Checklist,
+        P::Checklist,P::Checklist,P::Pilotage,P::SleepFilm,P::RingFilm,P::FlareFilm,P::LastBurn,P::HullFilm,
+        P::Safing,P::Safing,P::DescentFilm,P::SelfCheck,P::Field,P::Field,P::Field,P::Field};
     static_assert(UE_ARRAY_COUNT(steps)==Lost+1);
-    static const FString dir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Install009"));
+    static const FString dir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Install010"));
     static int stage=0,plate=0;
     static double start=FPlatformTime::Seconds();
-    static FString report=TEXT("Past Perihelion 0.0.9\n");
+    static FString report=TEXT("Past Perihelion 0.1.0\n");
     static FString picture;
     static bool stopped=false;
     if(stopped)return;
@@ -49,6 +53,15 @@ void Tick(APrismPawn& game){
         FFileHelper::SaveStringToFile(report,*(dir/TEXT("Check.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
         FPlatformMisc::RequestExitWithStatus(false,code);
     };
+    static double batteryStarted=0.;
+    if(stage==LastSeconds&&game.J.PhaseId==P::DescentFilm&&!picture.IsEmpty()){
+        const double spent=FPlatformTime::Seconds()-batteryStarted;
+        if(spent<29.50||spent>32.||disk.FileSize(*picture)<1){
+            finish(TEXT("Reserve timing outside bounds"),23);return;
+        }
+        report+=FString::Printf(TEXT("CUTOFF_OK elapsed=%.3f\n"),spent);
+        stage=Descent;picture.Reset();start=FPlatformTime::Seconds();
+    }
     if(stage<0||stage>=UE_ARRAY_COUNT(steps)||steps[stage]!=game.J.PhaseId){
         finish(TEXT("Unexpected handoff"),1);return;
     }
@@ -57,6 +70,9 @@ void Tick(APrismPawn& game){
     }
     if(!picture.IsEmpty()){
         if(FScreenshotRequest::IsScreenshotRequested()||disk.FileSize(*picture)<1)return;
+        if(stage==LastSeconds)return; // the hardware timer must end this phase
+        if((stage==Pressure||stage==Deflection||stage==Breathing)&&game.J.Testing())return;
+        if(stage==Scan&&game.Detecting())return;
         picture.Reset();
         if(!stage){
             ++plate;start=FPlatformTime::Seconds();
@@ -77,8 +93,17 @@ void Tick(APrismPawn& game){
         start=FPlatformTime::Seconds();
         // Use normal controls for the scan, a first awakening and a return
         // trip. These branches run only in the isolated offscreen probe.
+        if(stage==Reserve)batteryStarted=start;
+        if(stage==LastSeconds||stage==Trim||stage==Deflection)return;
+        if(stage==Pressure||stage==Main||stage==Breathing){
+            const int row=stage==Pressure?0:stage==Main?1:2;
+            if(game.J.Marks!=(1<<row)-1){finish(TEXT("Early completion"),19);return;}
+            game.Act(U::Inspect,row);
+            if(!game.J.Testing()){finish(TEXT("Inspection declined"),19);return;}
+            return;
+        }
         if(stage==Fly){
-            for(int i=0;i<3;++i)game.Act(U::Inspect,i);
+            if(!game.J.ReadyForDeparture()){finish(TEXT("Departure interlock"),19);return;}
             game.Act(U::Depart);return;
         }
         if(stage==Unseen){
@@ -125,7 +150,7 @@ void Tick(APrismPawn& game){
             TEXT("daymap"),TEXT("nightmap"),TEXT("clouds"),TEXT("Stars"),TEXT("Shear"),TEXT("Rifts")
         };
         constexpr const TCHAR* materials[]={
-            TEXT("Echo"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),
+            TEXT("Echo"),TEXT("RelayCore"),TEXT("RelayShell"),TEXT("RelayField"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),
             TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")
         };
         auto binding=[&](const UObject* value,const TCHAR* prefix,const TCHAR* key){
@@ -151,7 +176,9 @@ void Tick(APrismPawn& game){
             int32(UE_ARRAY_COUNT(textures)),int32(UE_ARRAY_COUNT(materials)));
         constexpr const TCHAR* signals[]={
             TEXT("Carrier"),TEXT("Failure"),TEXT("Fuse"),TEXT("Grit"),TEXT("Light"),
-            TEXT("Open"),TEXT("Scan"),TEXT("Shape"),TEXT("Stable"),TEXT("Strike"),TEXT("Vitals")
+            TEXT("Open"),TEXT("Scan"),TEXT("Shape"),TEXT("Stable"),TEXT("Strike"),TEXT("Vitals"),
+            TEXT("Overload"),TEXT("Five"),TEXT("Pressure"),TEXT("Deflector"),TEXT("Support"),
+            TEXT("SealRun"),TEXT("DriveRun"),TEXT("AirRun")
         };
         for(const TCHAR* signal:signals){
             const FString path=FString::Printf(TEXT("/Game/Prism/Signals/P9_%s.P9_%s"),signal,signal);
@@ -176,6 +203,36 @@ void Tick(APrismPawn& game){
     }else if(stage==Scan){
         if(!game.Optical||!game.Detecting()){finish(TEXT("Missing optical acquisition"),11);return;}
         info=TEXT(" ranging");
+    }else if(stage>=Pressure&&stage<=Breathing){
+        const float t=game.J.Console.Time();
+        const float offsets[]={3.5f,3.6f,5.37f,7.44f,4.13f};
+        int row=stage==Pressure?0:stage==Breathing?2:1;
+        if(!game.J.Testing()||game.J.Console.Running!=row||game.J.Marks!=(1<<row)-1){
+            finish(TEXT("Wrong or early result"),20);return;
+        }
+        if(t<offsets[stage-Pressure])return;
+        if(!game.ReliefBuilt||game.InspectionParts.Num()!=19||game.GlassActive!=(row!=1)){
+            finish(TEXT("Missing cutaway"),21);return;
+        }
+        if(stage==Main)for(int i=0;i<6;i++)if(!game.Jets[4*i]->IsVisible()){
+            finish(TEXT("Missing main exhaust"),21);return;
+        }
+        if(stage==Trim){
+            bool on=false;
+            for(auto& lamp:game.TrimLamps)on|=lamp->IsVisible();
+            if(!on){finish(TEXT("Missing trim exhaust"),21);return;}
+        }
+        if(stage==Deflection&&(!game.ShieldGlass||!game.ShieldGlass->IsVisible())){
+            finish(TEXT("Field did not deploy"),21);return;
+        }
+        info=FString::Printf(TEXT(" TEST_OK system=%d at=%.3f"),row,t);
+    }else if(stage==Reserve||stage==LastSeconds){
+        float left=game.J.Console.Remaining();
+        if(stage==LastSeconds&&left>2.46f)return;
+        if(game.J.Console.Closing||(stage==LastSeconds&&game.J.Interlocks!=3)){
+            finish(TEXT("Failsafe writes did not complete"),22);return;
+        }
+        info=FString::Printf(TEXT(" RESERVE_OK remaining=%.3f latch=%d"),left,game.J.Interlocks);
     }else if(stage>=Unseen){
         if(!game.Optical||!game.SightMap||game.Feeds<=0||!game.J.S.Started||game.J.Optics.Stable(game.J.S)){
             finish(TEXT("No degraded feed"),12);return;

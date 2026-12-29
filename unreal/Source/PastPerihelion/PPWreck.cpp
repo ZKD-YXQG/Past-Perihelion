@@ -242,7 +242,7 @@ UProceduralMeshComponent* APPShip::MountModel(AActor* Vehicle,FString Name,int32
         {4.f,.38f,.025f},{.78f,.91f,1.f},{.09f,.1f,.12f},{.22f,3.8f,5.f}};
     struct FBatch {TArray<FColor> Lighting;TArray<FVector> V,N;TArray<FVector2D> UV,Finish,RG,Blue;TArray<int32> Id;};
     FBatch Parts[12];
-    const bool flight=Name==TEXT("ArkFlight");
+    const bool flight=Name==TEXT("ArkFlight")||Name==TEXT("SiteRelay");
     const bool tower=bSurveyOnly&&SurveyTiles.Num()>1&&Name.StartsWith(TEXT("SiteQuarter"));
     UMaterialInterface* facade=nullptr;
     const FRegistryPlane mark(false);

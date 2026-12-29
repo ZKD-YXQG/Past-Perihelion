@@ -90,6 +90,12 @@ struct Frame {
     void transcript(int reel);
     void credits();
     void orbit();
+    void readiness();
+    void scans(int row);
+    void reservePower();
+    void orbitNotes();
+    void stationGlyph(int i,float x,float y,C ink,float a)const;
+    void rail(float x,float y,float w,FString text,int op,int arg,C ink,float hold=0.f,bool keyboard=true)const;
     void system();
     void space();
     void descent();
@@ -113,6 +119,7 @@ struct Frame {
     void coda();
     void guide();
     void pause();
+    void directory();
     void settings();
     void files();
     void confirm();

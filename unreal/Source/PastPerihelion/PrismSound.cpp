@@ -77,7 +77,16 @@ void APrismPawn::Mix(float dt){
     const float tension=FrontMix;
     float fade=FMath::SmoothStep(0.f,1.46f,TrackAge)*(Page==PrismUI::Pause||Page==PrismUI::Works?.45f:1.f);
     float output=VolumeLevel*.1f*fade;
-    const float music=MusicLevel*.1f*output;
+    float music=MusicLevel*.1f*output;
+    if(J.Testing()){
+        const float test=J.Console.Time();
+        music*=1.f-.43f*PP7::Commissioning::Envelope(test,.12f,
+            float(PP7::Commissioning::Duration[J.Console.Running]),.71f,.87f);
+    }
+    if(J.PhaseId==PP7::Safing){
+        const float left=J.Console.Remaining();
+        music*=FMath::SmoothStep(.41f,5.97f,left)*(.64f+.36f*FMath::SmoothStep(0.f,3.f,PhaseAge));
+    }
     for(int32 i=0;i<Music.Num();++i){
         auto* layer=Music[i].Get();if(!IsValid(layer))continue;
         float level=music*(ThemeId==3?.56f:.74f);
@@ -89,7 +98,8 @@ void APrismPawn::Mix(float dt){
         }else if(i==1){
             if(ThemeId==2)level=output*.229f;
             else{
-                const float drive=J.IsFlight()&&!J.Attempt?J.Throttle*J.AvailableThrust():0.f;
+                float drive=J.IsFlight()&&!J.Attempt?J.Throttle*J.AvailableThrust():0.f;
+                if(J.Testing()&&J.Readout==1)for(int n=0;n<6;++n)drive+=J.Console.Main(n)*.29f;
                 level=J.PhaseId==PP7::Safing?0.f:output*(.063f+.479f*drive);
                 layer->SetPitchMultiplier(.831f+.291f*drive);
             }
@@ -101,7 +111,8 @@ void APrismPawn::Mix(float dt){
 // position on the ship as the camera rises, including the *opposite* pulse
 // after release. No UI ticks or key-repeat events are used for this mix.
 void APrismPawn::ThrustSound(float dt){
-    const bool flying=Scene==1&&Vessel&&J.IsFlight()&&!J.Attempt;
+    const bool test=J.Testing()&&J.Readout==1;
+    const bool flying=Scene==1&&Vessel&&(test||J.IsFlight())&&!J.Attempt;
     const bool audible=flying&&VolumeLevel>0&&!Page&&GetWorld()->AllowAudioPlayback();
     EngineCooldown=FMath::Max(0.f,EngineCooldown-dt);
     if(audible&&J.Throttle>=.129f&&MainLast<.129f&&EngineCooldown<=0){
@@ -125,7 +136,7 @@ void APrismPawn::ThrustSound(float dt){
     }
     for(int i=0;i<PP7::Prop::Count;++i){
         const auto& jet=PP7::Prop::Trim[i];
-        const float duty=J.Rigid.Valve[i];
+        const float duty=test?J.Console.Jet(i):J.Rigid.Valve[i];
         auto& voice=NozzlePickups[i];
         if(duty<=.01f&&(!voice||!voice->IsPlaying()))continue;
         if(!voice){

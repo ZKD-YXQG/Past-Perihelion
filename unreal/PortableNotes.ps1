@@ -10,7 +10,7 @@ $rel=[IO.Path]::GetRelativePath($PSScriptRoot,$target).Replace('\','/')
 if($rel -notmatch '^(Saved|ReleaseBuild)/[^.].+'){throw 'Choose a build directory'}
 $files=[ordered]@{
     'Playtest.md'='README.md'
-    'RELEASE-009.md'='RELEASE-009.md'
+    'RELEASE-010.md'='RELEASE-010.md'
     '试玩说明.txt'='试玩说明.txt'
     'Controls.en.txt'='Controls.en.txt'
     'NOTICE.txt'='NOTICE.txt'

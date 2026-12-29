@@ -2,7 +2,11 @@
 
 ## 简体中文
 
-**0.0.9 回声 · 36 秒总装**　观察移动焊车、六台推进器托架和分段吊装。早期配图用于说明舱位。新版镜头见母工程和审片页。总装动画与舱内自检共 58 秒。
+**接头**　CP-171 的两端都有通孔。接头沿轴线前进，六个凸耳穿过相应槽口，锁圈才转到止挡。绿灯确认锁紧。近景可在总装第 1117 帧附近开始看。
+
+**散热翼**　六个固定轴承座连接两侧配管。每个转轴携带一列散热片和支承件。管道留在各自组件上，撞击后可分离。总装第 1851 帧附近可以看展开。检查脚本只覆盖指定运动副和帧区间，未验证全船每一对静态装饰件。
+
+**0.1.0 接力 · 36 秒总装**　观察移动焊车、六台推进器托架和分段吊装。早期配图用于说明舱位。新版镜头见母工程和审片页。总装动画与舱内自检共 58 秒。
 
 ![合壳前的两舷设备、龙骨与耐压舱](../../../docs/kepler/BeforeCloseout.jpg)
 
@@ -48,7 +52,11 @@
 
 ## English
 
-**0.0.9 Echo · 36-second assembly**　Look for the rail welder, six drive cradles and pressure drum lifts. Earlier stills illustrate the layout. Use the Blender master and viewer for the new shots. The first reel, including boot, runs 58 seconds.
+**Coupling**　Both ends of CP-171 have open bores. Six lugs travel through their slots before the collar turns to its stop. The green indicator confirms the lock. Start near assembly frame 1117.
+
+**Radiators**　Six bearings meet the coolant plumbing. Each shaft carries its own bank of tiles and fittings. Pipe segments belong to the appropriate detachable assembly. See the deployment around frame 1851. The checks cover selected moving pairs and intervals. Static trim throughout the entire vessel has not been exhaustively tested.
+
+**0.1.0 Relay · 36-second assembly**　Look for the rail welder, six drive cradles and pressure drum lifts. Earlier stills illustrate the layout. Use the Blender master and viewer for the new shots. The first reel, including boot, runs 58 seconds.
 
 ![Machinery, keel and pressure hulls before closeout](../../../docs/kepler/BeforeCloseout.jpg)
 
@@ -99,27 +107,32 @@ The planned destination is the temperate, ice-free equator. Each new voyage roll
 Run from `unreal` with PowerShell 7, Blender 5.1, FFmpeg and the project Python environment. Use a new studio directory. The example needs the 24 non-assembly HD camera clips from the 0.0.8 Work/Picture folder. The failure and disconnect clips are reprocessed. The game and source already contain the six finished reels.
 
 ```powershell
-$w='D:/Studio/Echo009'
+$w='D:/Studio/Relay010'
 $archive='D:/Studio/Kepler008'
 $master="$w/Review/Asteria-Assembly.blend"
 $blender='D:/Blender/blender.exe'
 python Art/Prologue/Propulsion.py
 python Art/Prologue/Chart.py
+python Art/Prologue/FieldLaw.py
 python Art/Prologue/CircuitBook.py
 python Art/Prologue/PrismReel.py
 python Art/Prism/TypeCase.py
 & $blender -b --factory-startup --disable-autoexec --offline-mode --python-exit-code 1 -P Art/Prologue/BuildPorts.py
 ./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List assembly -Proof study -Quality 10
-foreach ($check in 'Art/Prologue/VerifyWorks.py','Tests/KeplerLens.py','Tests/KeplerBulkheads.py','Tests/EchoFits.py','Art/Prologue/WorksExport.py') {
+foreach ($check in 'Art/Prologue/VerifyWorks.py','Tests/KeplerLens.py','Tests/KeplerBulkheads.py','Tests/EchoFits.py','Tests/RelayFits.py','Art/Prologue/WorksExport.py','Art/Prologue/RelayExport.py') {
     & $blender -b --factory-startup --disable-autoexec --offline-mode $master --python-exit-code 1 -P $check
     if ($LASTEXITCODE) { throw $check }
 }
 python Tests/KeplerServices.py --strict
 python Tests/KeplerFeeder.py
 python Tests/NozzleAudit.py
+python Tests/RelayEnvelope.py
 python Tests/KeplerContinuity.py
 ./Tests/PrismRules.ps1
-& $blender -b --factory-startup --disable-autoexec --offline-mode $master --python-exit-code 1 -P Art/Prologue/ExposeAssembly.py -- "$w/Frames/1920_60/assembly" 1 2160 10
+& $blender -b --factory-startup --disable-autoexec --offline-mode $master --python-exit-code 1 -P Art/Prologue/ExposeAssembly.py -- "$w/Frames/1920_60/assembly" 1 2160 14
+./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List 'interrupt' -Width 1920 -Quality 10
+./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List 'sentience,graze,corehit' -Width 1920 -Quality 12
+./Art/Prologue/Develop.ps1 -Studio $w -Archive $archive -List 'burn,wake,limb,shield,coast,bowshock,strikeice' -Width 1920 -Quality 10
 python Audio/KeplerMix.py "$w/Work/Mix"
 python Art/Prologue/PrismPrint.py $w --study --archive "$archive/Reels" --reuse-hd 'D:/Studio/Previous/Work/Picture' --sound-dir "$w/Work/Mix" --screening --deploy
 python Tests/PrismPresentation.py "$w/Review" --study --reels Content/Movies

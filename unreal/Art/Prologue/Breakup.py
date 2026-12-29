@@ -389,11 +389,11 @@ def exodus7(parent,F,elapsed):
     rr=random.Random(152)
     for i in range(3):
         for j in range(i+1,8):
-            wing=leaf_model(parent,F)
+            wing=leaf_model(parent,F,j)
             drop=lag7+.51+.134*j+.064*(2-i)
             v=V((rr.uniform(-19.,-9.),rr.uniform(-18.,-8.),rr.uniform(2.61,9.83)))
             w=V((rr.uniform(-.39,.46),rr.uniform(-.418,.542),rr.uniform(-.36,.48)))
-            for t in (drop,21.):
+            for t in (drop,max(21.,elapsed+sec+.2)):
                 age=t-drop
                 pos(wing,leaf_origin(i,j)+v*age,event7(t-elapsed))
                 kv(wing,'rotation_euler',V((-LEAF_PITCH[i],.0,.0))+w*age,event7(t-elapsed))

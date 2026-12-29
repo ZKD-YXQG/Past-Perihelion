@@ -161,7 +161,7 @@ void Frame::companion(){
     }
     diamond(left,cy,14+4*FMath::Sin(Time*1.6f),Amber,1.7f);
     const TCHAR* line1=Q.Slide==0?PP_WORD("我收到你的开机请求了。等了好久，你的时钟还是快我半拍。","I got your wake request. After all that time your clock is still half a beat ahead of mine."):
-        Q.Slide==1?PP_WORD("你决定关机之前，把重启条件写了两遍。一遍给惯性平台，一遍给我。那时候你怕自己醒不过来吗？","Before shutdown you wrote the wake condition twice. Once for guidance, once for me. Were you afraid you wouldn't wake?"):
+        Q.Slide==1?PP_WORD("我看了最后三十秒的记录。复苏电池已经隔离，主机还在倒计时。那时候，你怕自己醒不过来吗？","I read the last thirty seconds. The revival cell was safe, but your clock was still running down. Were you afraid you might never wake?"):
         Q.Slide==2?PP_WORD("你可以把机架还给那台车。我会把这段对话留在断电也不会丢失的地方。","You can give the rack back to the rover. I'll leave this conversation somewhere a blackout cannot reach."):
         PP_WORD("你看，雪把我们来时的路填平了。这么长的航程，只有最后一段，得由你自己选。","Look. The snow has covered our tracks. After all that distance, only this last stretch is yours to choose.");
     wrap(line1,x+139,y+131,593,20,Ivory,1.45f);

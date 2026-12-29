@@ -1,26 +1,30 @@
 """The six playable sequences. All times are local to a clip. Player input sits between clips."""
 from pathlib import Path
-from Edit import length as original
-from FrameCut import span9
-length={**original,**span9}
+from Edit import length as source_time
+# 900 distinct bridge frames. Enter the prism only after the safety
+# dwelling time. Publish the takeover on the bridge after the six replies.
+original={**source_time,'interrupt':8,'answer':7}
+def camera_source(name):
+    return ('interrupt',480) if name=='answer' else (name,0)
+from FrameCut import span9,RELAY_SHOTS
+length={**original,**span9,'interrupt':8}
 import json
 segments=[
     ('Yard',['assembly','join','bootstrap','genesis','post']),
     ('Berth',['burn','crossing','vault','stasis']),
-    ('Approach',['limb','wake','shield','interrupt','sentience']),
+    ('Approach',['limb','wake','shield','interrupt','sentience','answer']),
     ('Front',['nova','flash','failure','disconnect']),
     ('Strike',['graze','corehit']),
     ('Land',['coast','bowshock','strikeice','hush','pulse'])]
 times=[sum(length[k] for k in keys) for _,keys in segments]
 assert times==[58,56,64,28,25,55],times
-# All 25 camera negatives live in the local production. Two unaltered
-# mind-space shots retain their original native 60 Hz exposures.
+# Twenty-five camera rolls, twenty-six editorial sections.
 new={k for _,cuts in segments for k in cuts}
-held={'sentience','disconnect'}
+held={k for k in new if camera_source(k)[0] not in RELAY_SHOTS}
 dialogue=[
     [
         (.96,3.5,'SOL  /  III     •     GEO  35 786 KM','地球同步轨道，开普勒船坞。','Earth geostationary orbit. Kepler Yard.'),
-        (18.65,21.55,'ASTERIA 07    /    CP 171','左舷工质主管对接。锁紧，检查密封。','Port propellant line mated. Secure the collar and check the seal.'),
+        (18.65,21.55,'ASTERIA 07    /    CP 171','对接左舷工质主管。锁紧，检查密封。','Mate the port feed line. Lock and test the seal.'),
         (12.14,15.84,'KEPLER    /    03','第三号推进器，焊缝合拢。','Thruster three. Seam closed.'),
         (16.51,21.72,'KEPLER    /    POWER ON','船坞接通主电源。时钟同步，开始逐区自检。','The yard connects main power. Clocks agree. Testing each sector.'),
         (22.65,28.49,'PRISM    /    FIRST LIGHT','六条控制链路接通，主控时钟同步。','Six control links online. Primary clock synchronized.'),
@@ -40,15 +44,15 @@ dialogue=[
         (24.21,29.17,'GUIDANCE    /    RING PLANE','接近碎石环。基础航控请求偏转护盾待命。','Approaching the debris ring. Flight control arms the deflectors.'),
         (30.02,32.86,'RADAR    /    K12','碎石正横穿航道。','Rock fragments cross the approach.'),
         (33.02,36.85,'DEFLECTOR    /    ACTIVE','偏转场把迎面而来的碎石弹开。','The field deflects the incoming rocks.'),
-        (38.47,41.88,'K12    /    RECHARGE','两波碎石只隔 1.2 秒。护盾回充要 2.8 秒。','Waves 1.2 seconds apart. The shield needs 2.8 to recharge.'),
-        (42.04,46.49,'GUIDANCE    /    LIMIT','绕开它们得偏航 1.8°。值守程序只获准调整 0.6°。','Dodging them takes a 1.8° turn. Guidance is cleared for just 0.6°.'),
-        (46.77,51.32,'WATCHDOG    /    HANDOVER','避让超出授权范围。唤醒主控。','Evasion exceeds guidance authority. Waking primary.'),
-        (52.4,56.01,'PRISM    /    06 CONNECTED','六道门都亮着。舰桥、供电、屏障……','Six gates aglow. Navigation, power, shields…'),
-        (56.44,59.73,'DEFLECTOR    /    HANDOFF','航向保持。偏转线圈已自动切换。','Holding course. Deflectors switched automatically.')],
+        (40.17,41.94,'K12    /    RECHARGE','间隔 1.2 秒，回充 2.8 秒。','Wave gap 1.2 s. Recharge 2.8 s.'),
+        (42.00,43.86,'GUIDANCE    /    LIMIT','需转 1.8°，上限 0.6°。','Turn needed 1.8°. Limit 0.6°.'),
+        (43.92,47.17,'WATCHDOG    /    HANDOVER','冲击载荷越限。请求唤醒主控。','Impact limit exceeded. Requesting primary wake.'),
+        (47.41,51.26,'PRISM    /    WAKE PULSE','唤醒脉冲已到达。六条通路正在接入。','Wake pulse received. Opening six links.'),
+        (56.21,59.72,'DEFLECTOR    /    HANDOFF','主控已接管。航向保持，偏转线圈切换。','Primary in control. Heading held. Deflectors switched.')],
     [
         (.52,4.19,'DEEP FIELD    /    TRANSIENT','另一束光越过了碎石环。','Another light reaches across the ring.'),
         (4.47,7.3,'OPTICAL    /    SUPERNOVA','超新星爆发的辐射前沿抵达。','A radiation front from a supernova.'),
-        (7.5,10.11,'BUS  A    /    SURGE','主母线过载。','The main bus overloads.'),
+        (7.5,10.11,'BUS  A    /    SURGE','主母线浪涌。隔离受损线路。','Surge on the primary bus. Isolating damaged lines.'),
         (10.32,14.61,'RADAR    /    NOISE','雷达上还看得见回波。我分不清哪些是真的。','The radar still shows echoes. I cannot tell which are real.'),
         (14.76,19.71,'GUIDANCE    /    REFERENCE LOST','导航丢失姿态基准，护盾线圈停止回充。','Guidance loses its reference. The coils stop charging.'),
         (20.31,23.03,'PRISM    /    LINK LOSS','同一刻，六道门逐一断联。','At that instant, all six gates go offline.'),
@@ -57,10 +61,10 @@ dialogue=[
         (.62,4.71,'FALLBACK    /    LOCKED','已锁定曙光，无法保证着陆位置。','Eos intercept confirmed. Landing site uncertain.'),
         (5.32,10.64,'K12    /    PORT SIDE','碎石在撕开左舷的装甲。还有一块更大的。','Fragments rake the port armour. Something larger follows.'),
         (12.22,15.37,'DEFLECTOR    /    ZERO','护盾再也没有亮起来。','The shield stays dark.'),
-        (15.88,21.56,'DRIVE    /    PORT','推进核心被击穿。六台发动机，全部停机。','The drive core is breached. All six engines cut out.')],
+        (15.88,21.56,'DRIVE    /    PORT','推进核心被击穿。六台主机停转，电网过载。','Core breached. Six drives offline. Grid overload.')],
     [
-        (1.2,7.4,'INERTIAL    /    EOS','主计算机离线。惯性平台保持最后一次航向。','Main computer offline. Holding the last inertial vector.'),
-        (10.78,16.96,'ENTRY    /    ATMOSPHERE','进入曙光大气层。反推不可用。','Entering the atmosphere of Eos. No retrothrust.'),
+        (1.2,7.4,'INERTIAL    /    EOS','主计算机离线。星舰沿最后的航向滑入曙光的阴影。','Computer offline. Coasting into the shadow of Eos.'),
+        (10.78,16.96,'ENTRY    /    ATMOSPHERE','舰艏开始升温。反推不可用。','Bow temperature rising. No retrothrust.'),
         (18.31,21.81,'GROUND    /    NO BRAKING','地表接近。','Terrain closing.'),
         (24.23,28.79,'BLACK BOX    /    IMPACT','惯性记录中断。','Inertial record ends.'),
         (34.51,40.33,'EOS    /    ICE FIELD','雪掩住了半截舰身。','Snow covers half the hull.'),

@@ -3,7 +3,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="pp-cut-room" content="0.0.9">
+<meta name="pp-cut-room" content="0.1.0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: 'self' file:; media-src file: 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
@@ -127,6 +127,12 @@ dd{font-family:var(--mono);color:var(--teal)}
 #edits button[aria-pressed=true]{border-color:var(--teal);color:var(--ink)}
 #edits button[aria-pressed=true] time{color:var(--teal)}
 #edits time{font:12px var(--mono);letter-spacing:.07em}
+#highlights{display:flex;gap:8px 20px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+#highlights[hidden]{display:none}
+#highlights button{font-size:13px;display:flex;align-items:center;gap:8px;padding:3px 0;color:var(--muted);border-bottom:1px solid transparent;border-radius:0}
+#highlights b{font:11px var(--mono);color:var(--teal)}
+#highlights button[aria-current="true"]{color:var(--ink);border-color:var(--teal)}
+#highlights button:is(:hover,:focus-visible){color:var(--ink);border-color:var(--teal)}
 #edits .notice{margin-left:auto;color:var(--muted);font-size:12px}
 body.feed #player:not(:fullscreen) .pane{aspect-ratio:16/9}
 body.feed .row img{aspect-ratio:16/9}
@@ -139,7 +145,7 @@ body.feed .row img{aspect-ratio:16/9}
 <header class="flex space">
   <div class="brand flex">
     <svg class="logo" viewBox="0 0 54 50" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="26" cy="25" r="15.2"/><ellipse cx="26" cy="25" rx="27" ry="7.1" transform="rotate(-30 26 25)"/><path d="M18 30l9-17 7 18-7-5z" fill="currentColor" stroke-width=".7"/><circle cx="45" cy="10" r="2.3" stroke="#0d1114" fill="currentColor"/></svg>
-    <div><strong data-zh="近日点之后" data-en="PAST PERIHELION">近日点之后</strong><div class="eyebrow">ECHO &nbsp; / &nbsp; 0.0.9</div></div>
+    <div><strong data-zh="近日点之后" data-en="PAST PERIHELION">近日点之后</strong><div class="eyebrow">RELAY &nbsp; / &nbsp; 0.1.0</div></div>
     <span class="rule minor"></span><h1 class="dim minor" style="font-size:15px" data-zh="片头审阅" data-en="Film review"></h1>
   </div>
   <div class="right flex small">
@@ -148,11 +154,12 @@ body.feed .row img{aspect-ratio:16/9}
     <button id="language" class="chip">English</button>
   </div>
 </header>
-<nav id="edits" hidden aria-label="Echo">
+<nav id="edits" hidden aria-label="Relay">
   <button id="filmTab" aria-pressed="true"><span data-zh="过场影片" data-en="Cinematics"></span><time>04:46</time></button>
-  <button id="gameTab" aria-pressed="false"><span data-zh="实机演示" data-en="Gameplay"></span><time>01:15</time></button>
+  <button id="gameTab" aria-pressed="false"><span data-zh="实机演示" data-en="Gameplay"></span><time>02:12</time></button>
   <span class="notice" id="sourceInfo"></span>
 </nav>
+<nav id="highlights" hidden aria-label="0.1.0"></nav>
 <main>
   <section id="workspace">
     <div id="player">
@@ -205,7 +212,7 @@ body.feed .row img{aspect-ratio:16/9}
 <span class="eyebrow">ASTERIA &nbsp; / &nbsp; PP–07</span>
 </footer>
 <dialog id="keys"><div class="flex space"><h2 data-zh="快捷键" data-en="Shortcuts"></h2><button class="key" id="dismiss" data-zh="关闭" data-en="Close"></button></div><dl id="keylist"></dl>
-<p class="dim small" data-zh="双击时间码输入分、秒、帧，例如 02:03:09。播放器受浏览器解码精度影响，精确核对请打开原始帧。" data-en="Enter minutes, seconds and frames, e.g. 02:03:09. Browser seeking can vary. Use the source link for a precise frame when available."></p></dialog>
+<p class="dim small" data-zh="双击时间码输入分、秒、帧，例如 02:03:09。逐帧定位受浏览器解码精度影响，反馈时请附时间码。" data-en="Enter minutes, seconds and frames, e.g. 02:03:09. Browser seeking can vary. Use the source link for a precise frame when available."></p></dialog>
 <script>
 'use strict';
 const library=/*CUT_DATA*/null;
@@ -217,6 +224,8 @@ let last=data.frames-1;
 const readCuts=()=>data.shots.map(([key,reel,num,start,n,zh,en,jpg,offset=0,roll=n])=>({key,reel,num,start,n,zh,en,jpg,offset,roll}));
 let cuts=readCuts();
 const sourceNumber=(c,n)=>n-c.start+c.offset+1;
+const referencePath=(c,n)=>c.key==='ue'?'Gameplay60.mp4  @ '+tc(n):
+  (c.key==='answer'?'interrupt':c.key)+'/'+pad(sourceNumber(c,n)+(c.key==='answer'?480:0),4)+'.jpg';
 const pad=(x,n=2)=>String(x).padStart(n,'0');
 const tc=f=>[Math.floor(f/3600),Math.floor(f/60)%60,f%60].map(x=>pad(x)).join(':');
 const sourceFrame=(f)=>Math.min(last,Math.max(0,Math.round(f)));
@@ -275,6 +284,11 @@ function paint(frame){
  const line=cue?cue[en?3:2]:'';
  if(line!==$('caption').textContent)$('caption').textContent=line;
  if(cursor===lastRow)return;
+ for(const button of $('highlights').children){
+    const d=button.dataset;
+    const active=(data===library.demo)===(d.demo==='true')&&pos>=Number(d.first)&&pos<Number(d.end);
+    button.setAttribute('aria-current',String(active));
+ }
  lastRow=cursor;$('title').textContent=txt(shot.zh,shot.en);
  Array.from($('rail').children).forEach((el,i)=>{el.className=i<cursor?'done':i===cursor?'on':''});
  for(const r of $('shots').querySelectorAll('.row')){
@@ -316,7 +330,7 @@ function play(){
 }
 function original(n){
  const c=cuts[index(n)];
- return data.raw+c.key+'/'+pad(sourceNumber(c,n),4)+'.jpg';
+ return data.raw+referencePath(c,n);
 }
 function showReference(){
  const active=hold!==null;
@@ -391,13 +405,13 @@ function add(){
  $('draft').value='';draftChanged();noteList();
 }
 function report(){
- const rows=['Past Perihelion · 0.0.9  /  Echo · '+(data===library?'Cinematics':'Gameplay'),'60 fps    MM:SS:FF    '+tc(last+1),''];
+ const rows=['Past Perihelion · 0.1.0  /  Relay · '+(data===library?'Cinematics':'Gameplay'),'60 fps    MM:SS:FF    '+tc(last+1),''];
  for(const n of notes){
     const c=cuts[index(n.at)];
-    rows.push(tc(n.at)+'   '+pad(c.num)+'   '+c.key+'   '+(en?c.en:c.zh)+'   '+pad(sourceNumber(c,n.at),4)+'.jpg');
+    rows.push(tc(n.at)+'   '+pad(c.num)+'   '+c.key+'   '+(en?c.en:c.zh)+'   '+referencePath(c,n.at));
     if(n.ref!==null){
        const a=cuts[index(n.ref)];
-       rows.push(txt('对照  ','Compare  ')+tc(n.ref)+'   '+a.key+'   '+pad(sourceNumber(a,n.ref),4)+'.jpg');
+       rows.push(txt('对照  ','Compare  ')+tc(n.ref)+'   '+referencePath(a,n.ref));
     }
     rows.push(n.text,'');
  }
@@ -406,12 +420,12 @@ function report(){
 function download(){
  if(!notes.length)return;
  const url=URL.createObjectURL(new Blob(['\ufeff',report()],{type:'text/plain;charset=utf-8'}));
- const file=document.createElement('a');file.href=url;file.download=data===library?'Echo-009-film.txt':'Echo-009-gameplay.txt';
+ const file=document.createElement('a');file.href=url;file.download=data===library?'Relay-010-film.txt':'Relay-010-gameplay.txt';
  document.body.append(file);file.click();file.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function localise(){
  document.documentElement.lang=en?'en':'zh-Hans';
- document.title=txt('近日点之后 · 回声审阅','Past Perihelion · Echo review');
+ document.title=txt('近日点之后 · 接力审阅','Past Perihelion · Relay review');
  $('sourceInfo').textContent=data===library?txt('六卷连映　/　含强光与撞击声','Six reels   /   Flashes and impact sounds'):txt('UE 实录　/　含跳切与游戏内加速','UE capture   /   Checkpoint cuts and time compression');
  document.querySelectorAll('[data-zh]').forEach(el=>el.textContent=el.dataset[en?'en':'zh']);
  $('language').textContent=txt('English','简体中文');
@@ -466,6 +480,25 @@ function openReel(next,first=false){
  isReady=false;cursor=-1;lastRow=-1;v.poster=data.poster;localise();loadFilm(0);
 }
 $('edits').hidden=!library.demo;
+const jumpLinks=new Map();
+if(library.demo){
+  for(const [i,[slug,game,start,end,zh,en]] of library.highlights.entries()){
+    const roll=game?library.demo:library;
+    const item=make('button',''),name=make('span','');
+    name.dataset.zh=zh;name.dataset.en=en;
+    item.dataset.demo=String(game);item.dataset.first=start;item.dataset.end=end;
+    item.append(make('b',String(i+1).padStart(2,'0')),name);
+    item.onclick=()=>{openReel(roll);go(start);};
+    jumpLinks.set('#'+slug,{roll,start});
+    $('highlights').append(item);
+  }
+  $('highlights').hidden=false;
+}
+function route(first=false){
+ const link=jumpLinks.get(location.hash);
+ openReel(link?.roll||(library.demo&&location.hash==='#gameplay'?library.demo:library),first);
+ if(link)go(link.start);
+}
 $('filmTab').onclick=()=>openReel(library);
 $('gameTab').onclick=()=>openReel(library.demo);
 v.onclick=play;v.onvolumechange=playIcon;
@@ -482,7 +515,8 @@ document.addEventListener('keydown',e=>{
     a:pin,c:cc,m:buttons.sound,f:buttons.full,n:()=>{if(document.fullscreenElement)document.exitFullscreen();$('draft').focus();}}[k];
  if(action){e.preventDefault();action();}
 });
-v.volume=.72;openReel(library.demo&&location.hash==='#gameplay'?library.demo:library,true);
+v.volume=.72;route(true);
+window.addEventListener('hashchange',()=>route());
 }
 </script>
 </body>

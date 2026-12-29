@@ -27,14 +27,21 @@ static FLinearColor Point(FVector v){return FLinearColor(float(v.X),float(v.Y),f
 static uint8 Byte(float value){return uint8(FMath::Clamp(FMath::RoundToInt(value*255.f),0,255));}
 }
 
-void APrismPawn::ClearEcho(){
-    for(UAudioComponent* audio:{CarrierNoise.Get(),EchoVoice.Get(),EchoPing.Get()})
+void APrismPawn::ClearEcho(bool finishReport){
+    for(UAudioComponent* audio:{CarrierNoise.Get(),EchoPing.Get(),CheckSound.Get()})
         if(IsValid(audio))audio->Stop();
-    CarrierNoise=nullptr;EchoVoice=nullptr;EchoPing=nullptr;
+    if(!finishReport){
+        if(IsValid(EchoVoice))EchoVoice->Stop();
+        EchoVoice=nullptr;
+    }
+    SoundRow=-1;
+    CarrierNoise=nullptr;EchoPing=nullptr;CheckSound=nullptr;
     if(Optical)Optical->SetScalarParameterValue(TEXT("Mode"),0.f);
 }
 void APrismPawn::ResetEcho(bool resume){
-    ClearEcho();
+    // A pilot may take over on the same frame as the third seal. Allow
+    // the final spoken result to finish over the transition to flight.
+    ClearEcho(!resume&&J.PhaseId==PP7::Pilotage&&J.Marks==7);
     VoiceCues=LiveSites=Feeds=0;SensorFlash=PlaneAge=ScanInterval=FeedbackStatic=0;
     LastCollision=-1;ImpactAge=100;SensorLoss=J.Distortion();
     // Preserve the previous loss while returning from the power router:
@@ -43,7 +50,13 @@ void APrismPawn::ResetEcho(bool resume){
     EchoReady=!connect&&J.Optics.Stable(J.S);
     if(connect)SensorLoss=.44f;
     if(J.PhaseId==PP7::SelfCheck)SensorLoss=.852f;
-    if(resume&&J.PhaseId==PP7::Checklist&&J.Marks){PhaseAge=8.9f;VoiceCues=7;}
+    if(resume&&J.PhaseId==PP7::Checklist&&(J.Marks||J.Testing())){PhaseAge=9.6f;VoiceCues=7;}
+    if(J.PhaseId==PP7::Safing){
+        PhaseAge=float(J.Console.ReserveUsed);
+        if(resume&&PhaseAge>.51f)VoiceCues|=64;
+        if(resume&&PhaseAge>=25.12f)VoiceCues|=128;
+        SensorLoss=.583f;
+    }
     if(resume&&J.Emergency()){
         for(int i=0;i<EchoBus::Hits;++i)if(J.Seconds>=EchoBus::Delay[i])LastCollision=i;
         if(J.Seconds>3.51f)VoiceCues|=8;
@@ -56,8 +69,49 @@ void APrismPawn::PlaySignal(const TCHAR* name,float gain,bool line){
     if(IsValid(target)&&target->IsPlaying())target->FadeOut(.095f,0.f);
     target=UGameplayStatics::SpawnSound2D(this,wave,.104f*gain*VolumeLevel,1.f,0.f,nullptr,false,true);
 }
+void APrismPawn::SequenceAudio(int32 row){
+    const TCHAR* clips[]={TEXT("P9_Pressure"),TEXT("P9_Deflector"),TEXT("P9_Support")};
+    if(row>=0&&row<3)PlaySignal(clips[row],.87f,true);
+}
+void APrismPawn::TickReserve(float dt){
+    // Consume the frame first. Every latch checkpoint carries its actual
+    // timestamp, even if both writes land in a single long frame.
+    const double before=J.Console.ReserveUsed;
+    if(J.SafingTick(dt)){
+        const bool hard=!J.Console.Closing;
+        if(hard){ClearEcho();Sound(TEXT("P7_Cut"),.76f);}
+        UE_LOG(LogTemp,Display,TEXT("RELAY_CUTOFF automatic=%d interlock=%d"),int(hard),J.Interlocks);
+        Go(PP7::DescentFilm);return;
+    }
+    if(!J.Console.Closing){
+        const int prior=J.Interlocks;
+        for(int i=0;i<2;++i)if(!(J.Interlocks&(1<<i))&&J.Console.ReserveUsed>=(i?5.47:2.66))
+            Act(PrismUI::SetLatch,i);
+        if(prior==J.Interlocks&&J.Console.ReserveUsed>=10.&&
+           int(before/5.)!=int(J.Console.ReserveUsed/5.))Stamp();
+    }
+    const int whole=FMath::CeilToInt(J.Console.Remaining());
+    if(!J.Console.Closing&&whole!=LastReserveCue){
+        LastReserveCue=whole;
+        if(whole<=3)PlaySignal(TEXT("P9_Fuse"),.22f);
+    }
+}
 void APrismPawn::EchoAudio(float dt){
     const bool held=Page!=PrismUI::Closed;
+    const int row=J.Testing()?J.Console.Running:-1;
+    if(row!=SoundRow){
+        if(IsValid(CheckSound))CheckSound->FadeOut(.085f,0.f);
+        SoundRow=row;CheckSound=nullptr;
+        if(row>=0){
+            const TCHAR* takes[]={TEXT("P9_SealRun"),TEXT("P9_DriveRun"),TEXT("P9_AirRun")};
+            if(auto* wave=PrismAudio::Lookup(this,takes[row]))
+                CheckSound=UGameplayStatics::SpawnSound2D(this,wave,.078f*VolumeLevel,1.f,J.Console.Time(),nullptr,false,true);
+        }
+    }
+    if(IsValid(CheckSound)){
+        CheckSound->SetPaused(held);
+        CheckSound->SetVolumeMultiplier(.078f*VolumeLevel);
+    }
     if(IsValid(EchoVoice))EchoVoice->SetPaused(held);
     if(IsValid(EchoPing))EchoPing->SetPaused(held);
     if(IsValid(CarrierNoise))CarrierNoise->SetPaused(held);
@@ -71,6 +125,9 @@ void APrismPawn::EchoAudio(float dt){
         line(1,true,TEXT("P9_Open"));
         line(2,PhaseAge>=3.37f,TEXT("P9_Shape"));
         line(4,PhaseAge>=6.41f,TEXT("P9_Light"));
+    }else if(J.PhaseId==PP7::Safing&&!J.Console.Closing){
+        line(64,J.Console.ReserveUsed>.11,TEXT("P9_Overload"));
+        line(128,J.Console.ReserveUsed>=25.,TEXT("P9_Five"));
     }else if(J.Emergency())line(8,J.Seconds>=3.86f,TEXT("P9_Failure"));
     else if(J.PhaseId==PP7::SelfCheck)line(16,PhaseAge>=3.16f,TEXT("P9_Vitals"));
     if(J.PhaseId==PP7::Field){
@@ -219,10 +276,10 @@ void APrismPawn::UpdateEcho(float dt){
     if(!Page&&active)PlaneAge+=dt;
     float loss=J.Distortion();
     if(J.PhaseId==P::SelfCheck)loss=FMath::Lerp(.961f,.692f,FMath::Clamp(PhaseAge/6.1f,0.f,1.f));
-    if(J.PhaseId==P::Safing)loss=FMath::Clamp(.667f+PhaseAge*.057f,0.f,.998f);
+    if(J.PhaseId==P::Safing)loss=J.Console.Closing?1.f:.566f+.433f*FMath::SmoothStep(.0f,28.6f,float(J.Console.ReserveUsed));
     if(J.Emergency())loss=FMath::Min(.98f,loss+.163f*SensorFlash);
     SensorLoss=FMath::FInterpTo(SensorLoss,loss,dt,emergency?6.3f:1.91f);
-    if(ground||emergency||boot||CarrierNoise||EchoVoice||EchoPing)EchoAudio(dt);
+    if(ground||emergency||boot||CarrierNoise||EchoVoice||EchoPing||J.Testing()||SoundRow>=0)EchoAudio(dt);
     if(!active){
         if(Optical)Optical->SetScalarParameterValue(TEXT("Mode"),0.f);
         return;
@@ -401,11 +458,38 @@ void APrismPawn::ViewFromSensors(float dt,const FVector& centre,const FQuat& pos
     const auto at=Vessel->GetActorLocation();
     const double t=PhaseAge;
     if(J.PhaseId==PP7::Checklist){
-        // A ship-space projection held on the IMU axes. Subsequent panels
-        // share the exact pose with the end of the sweep.
-        const double v=FMath::SmoothStep(6.72,9.36,t);
-        const FVector eye=centre+FVector(-41780.,-62700.,19750.);
-        Look(eye,centre+FVector(6500*v,-6610*v,850.+340.*v),62.2f,-6.f);
+        // This camera is the shipyard telemetry reconstruction. Anchor its
+        // focal plane to the vessel centreline, including on ultrawide monitors.
+        const auto& test=J.Console;
+        double width=Screen.Y>0?FMath::Max(1600.,900.*Screen.X/Screen.Y):1600.;
+        double ratio=width/1600.;
+        double ramp=FMath::SmoothStep(6.76,9.12,t);
+        double toView=test.Window();
+        FVector idle(-410.,-612.,163.),look(13.,0.,12.);
+        FVector frame=idle,subject=look;
+        float fov=59.5f;float bank=-3.7f;
+        if(test.Running==0){
+            frame={-43.,-786.,155.};subject={3.,0.,4.6};fov=54.f;bank=-.7f;
+        }else if(test.Running==1){
+            const double leave=PP7::Commissioning::Step(3.48f,4.91f,test.Time());
+            frame=FMath::Lerp(FVector(-258.,-94.,40.),FVector(-132.,-749.,133.),leave);
+            subject=FMath::Lerp(FVector(-217.,0.,1.),FVector(-7.,0.,4.),leave);
+            fov=float(50.+10.*leave);bank=float(2.4-3.*leave);
+        }else if(test.Running==2){
+            const double flow=PP7::Commissioning::Step(1.28f,5.88f,test.Time());
+            frame=FMath::Lerp(FVector(-52.,-223.,109.),FVector(21.,-238.,109.),flow);
+            subject=FMath::Lerp(FVector(49.,0.,-2.),FVector(76.,0.,1.),flow);
+            fov=48.f;bank=-1.7f;
+        }
+        FVector ray=FMath::Lerp(idle,frame,toView)*ratio;
+        float lens=FMath::Lerp(59.5f,fov,float(toView));
+        const auto basis=FRotationMatrix((-ray).Rotation());
+        const double span=ray.Size()*2.*FMath::Tan(FMath::DegreesToRadians(.5*lens));
+        FVector point=at+100.*(FMath::Lerp(look,subject,toView)
+             -basis.GetUnitAxis(EAxis::Y)*(198.*span/width)-basis.GetUnitAxis(EAxis::Z)*(19.*span/width));
+        FVector start=centre+FVector(-41780.,-62700.,19750.)*ratio;
+        Look(FMath::Lerp(start,point+100.*ray,ramp),FMath::Lerp(centre+FVector(0.,0.,850.),point,ramp),
+            FMath::Lerp(62.2f,lens,float(ramp)),FMath::Lerp(-6.f,FMath::Lerp(-3.7f,bank,float(toView)),float(ramp)));
     }else if(J.IsFlight()&&PilotPlan){
         Look(centre+FVector(-62300.,-41400.,38700.),centre+FVector(-5100.,0.,600.),53.4f);
     }else{
