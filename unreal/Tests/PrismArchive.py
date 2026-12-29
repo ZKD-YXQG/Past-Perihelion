@@ -4,7 +4,7 @@ On Android also run apksigner verify and aapt dump badging on the outer APK.
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 from argparse import ArgumentParser
-import hashlib,posixpath,re,struct,sys
+import hashlib,json,posixpath,re,struct,sys
 from urllib.parse import unquote,urlsplit
 
 root=Path(__file__).resolve().parents[1]
@@ -52,6 +52,14 @@ def portable_notes(z,names):
     # land in the playtest guide and be able to read all local attributions.
     docs=('README.md','ART.md','Orbit.md','RELEASE-010.md','STORY.md',
           'Audio/README.md','LICENSES/README.md')
+    version=json.loads((root.parent/'docs/project/releases.json').read_text('utf8'))['current']
+    release='RELEASE-'+version.replace('.','')+'.md'
+    cover=z.read('README.md').decode('utf-8-sig')
+    require(cover.splitlines()[0]==(root/release).read_text('utf-8-sig').splitlines()[0],
+            'Portable guide title differs from the current release')
+    require(version in cover.splitlines()[0] and f']({release})' in cover and
+            set(re.findall(r'RELEASE-[0-9]+\.md',cover))=={release},
+            'Portable guide points at a different edition')
     checked=0
     for page in docs:
         require(page in names,page)

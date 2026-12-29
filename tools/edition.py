@@ -83,6 +83,7 @@ def check():
     for path, checks in {
         ROOT / "harmony/ConfigureExport.cjs": [f"versionName: '{VERSION}'", f"versionCode: {code},",
                                                f"bundleName = '{DATA['bundle']}'"],
+        GAME / "Playtest.md": [VERSION, "](RELEASE-"+VERSION.replace(".", "")+".md)"],
         GAME / ("RELEASE-"+VERSION.replace(".", "")+".md"): [FILES["windows"], FILES.get("shipyard",FILES.get("upgrade"))],
         GAME / "NOTICE.txt": [VERSION],
         GAME / "Source/PastPerihelion/PrismMenu.cpp": [VERSION],
