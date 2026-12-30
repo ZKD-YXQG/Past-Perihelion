@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "ZKD-YXQG/Past-Perihelion",
-  "current": "0.1.0",
-  "store_version": 10,
+  "current": "0.1.1",
+  "store_version": 11,
   "bundle": "com.pastperihelion.firstlight",
   "engine": "5.8",
   "editions": [
@@ -82,6 +82,13 @@
       "tag": null,
       "zh": "接力",
       "en": "Relay"
+    },
+    {
+      "version": "0.1.1",
+      "stage": "local",
+      "tag": null,
+      "zh": "子午线",
+      "en": "Meridian"
     }
   ],
   "reels_seconds": {
@@ -93,14 +100,14 @@
     "Land": 55
   },
   "assets": {
-    "windows": "PastPerihelion-0.1.0-Win64-HD.zip",
-    "hd": "Relay-0.1.0-HD60.mp4",
-    "zh": "Relay-0.1.0.zh.srt",
-    "en": "Relay-0.1.0.en.srt",
-    "source": "PastPerihelion-0.1.0-Source.zip",
-    "shipyard": "Relay-0.1.0-Shipyard.zip",
-    "viewer": "Relay-0.1.0-Review.html",
-    "demo": "Relay-0.1.0-Gameplay60.mp4"
+    "windows": "PastPerihelion-0.1.1-Win64-HD.zip",
+    "hd": "Meridian-0.1.1-HD60.mp4",
+    "zh": "Meridian-0.1.1.zh.srt",
+    "en": "Meridian-0.1.1.en.srt",
+    "source": "PastPerihelion-0.1.1-Source.zip",
+    "shipyard": "Meridian-0.1.1-Shipyard.zip",
+    "viewer": "Meridian-0.1.1-Review.html",
+    "demo": "Meridian-0.1.1-Gameplay60.mp4"
   },
-  "checksum": "SHA256SUMS-v0.1.0.txt"
+  "checksum": "SHA256SUMS-v0.1.1.txt"
 }

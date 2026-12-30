@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MIT
+float2 p=UV-.5;
+float a=saturate(1.-4.*dot(p,p));
+float2 uv=float2(UV.x*.22-Clock*.034,UV.y*.107+Clock*.003+Style.x);
+float4 q=Texture2DSample(Grain,GrainSampler,uv).rgba;
+float3 c=Colour.rgb;
+float opacity=a*a*(.471+.53*q.a);
+if(Mode<.5){
+    float fire=saturate(1.-pow(abs(p.y*2.),1.673));
+    float shock=.671+.283*sin(UV.x*34.-Clock*6.72+q.x*3.);
+    float core=pow(fire,3.54)*pow(saturate(1.-UV.x),1.31);
+    opacity=fire*(1.-smoothstep(.042,1.,UV.x))*(.57+.41*shock);
+    c=c*(.821+1.91*shock)+core*float3(1.781,2.336,2.536);
+}else if(Mode<1.5){
+    opacity=pow(a,1.691)*(.41+.67*q.a);
+}else if(Mode<2.5){
+    opacity=pow(a,1.821)*(.61+q.b);c*=1.6;
+}else if(Mode<3.5){
+    opacity=pow(a,4.)+.627*pow(a,16.);c*=2.;
+}else{
+    opacity=pow(a,1.14)*(.327+q.a)*(.67+q.g);c*=.65+.62*q.b;
+}
+return float4(c,saturate(opacity*Strength*max(.0001,Style.y)));

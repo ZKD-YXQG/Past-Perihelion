@@ -1,0 +1,104 @@
+[
+  {
+    "file": "rocks_ground_04_diff_2k.jpg",
+    "artist": "Rob Tuytel",
+    "meters": 2,
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/rocks_ground_04",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_04/rocks_ground_04_diff_2k.jpg",
+    "sha256": "df2cba7e35e3686891081ee7d24866e124c6b7723428bed490667f34d9c6bc9f"
+  },
+  {
+    "file": "rocks_ground_04_nor_dx_2k.jpg",
+    "artist": "Rob Tuytel",
+    "meters": 2,
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/rocks_ground_04",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_04/rocks_ground_04_nor_dx_2k.jpg",
+    "sha256": "21e1ab6fac263f03aae67797c977e5183365c7f7f5bc2b712e80f35d7e87a8b1"
+  },
+  {
+    "file": "grass_path_2_diff_2k.jpg",
+    "artist": "Rob Tuytel",
+    "meters": 1,
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/grass_path_2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_path_2/grass_path_2_diff_2k.jpg",
+    "sha256": "e6b353085d0fc0062832e70cfdf1b77f8b886a1fbb303541479e4f99a3b3ee79"
+  },
+  {
+    "file": "grass_path_2_nor_dx_2k.jpg",
+    "artist": "Rob Tuytel",
+    "meters": 1,
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/grass_path_2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_path_2/grass_path_2_nor_dx_2k.jpg",
+    "sha256": "99acd4e9e6e42a5c15a6753c9d07c5e3380461efcd44934d3adab7830d4a7cfe"
+  },
+  {
+    "file": "coast_sand_01_diff_2k.jpg",
+    "artist": "Rob Tuytel",
+    "meters": 15,
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/coast_sand_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_diff_2k.jpg",
+    "sha256": "e1c37ea8b4282fda612b0584d864ca4eef2da28c2fa9f3930cad9209414eb979"
+  },
+  {
+    "file": "coast_sand_01_nor_dx_2k.jpg",
+    "artist": "Rob Tuytel",
+    "meters": 15,
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/coast_sand_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_nor_dx_2k.jpg",
+    "sha256": "c0cdddb10542448d04f520691e32754c3a6f3c8c98ae374bb4b3dbbaf20cfaac"
+  },
+  {
+    "file": "fir_tree_01_twig_diff_1k.jpg",
+    "artist": "Rico Cilliers and Rob Tuytel",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_diff_1k.jpg",
+    "sha256": "8c0833a10e4fd44498d848cf9e659fe250a3813984cbd679f42430eb98c61fb8"
+  },
+  {
+    "file": "fir_tree_01_twig_alpha_1k.jpg",
+    "artist": "Rico Cilliers and Rob Tuytel",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/fir_tree_01",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_tree_01/fir_tree_01_twig_alpha_1k.jpg",
+    "sha256": "1f0607dd457c32406717daffe5049b1d2248c497589c83795c623c5e8b03e542"
+  },
+  {
+    "file": "grass_medium_02_diff_1k.jpg",
+    "artist": "Rico Cilliers",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/grass_medium_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg",
+    "sha256": "91ae99005b449011aceb207a68a937258fd9bfd66ff367d344c50398b1df389c"
+  },
+  {
+    "file": "grass_medium_02_alpha_1k.jpg",
+    "artist": "Rico Cilliers",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/grass_medium_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_alpha_1k.jpg",
+    "sha256": "5d832bb55433c8f401b314d5b7676b427e86ed74f4feb124bfae1581e38a772c"
+  },
+  {
+    "file": "tree_small_02_leaves_diff_1k.jpg",
+    "artist": "Rico Cilliers",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/tree_small_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_diff_1k.jpg",
+    "sha256": "261e7d7a5ac7d2e16ea8823ff8510be8f3f615999724232994039ad2885e5c36"
+  },
+  {
+    "file": "tree_small_02_leaves_alpha_1k.jpg",
+    "artist": "Rico Cilliers",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/tree_small_02",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_alpha_1k.jpg",
+    "sha256": "66d49e18d043c483d0f4a8638f379ec164e30a61e9c10e60384e72815ca0bb40"
+  }
+]

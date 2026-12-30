@@ -1,4 +1,10 @@
-# 接力 · Relay    /    0.1.0
+# 子午线 · Meridian    /    0.1.1
+
+画面沿用 0.1.0 的六卷剪辑。声音制作请用 [MeridianMix](../../Audio/MeridianMix.py) 和 [导入说明](../../Audio/README.md)。重建旧版剪辑后还需重新分离音乐。直接用当前源码生成试玩版可跳过此步骤。
+
+The image cut is unchanged from Relay. Use [MeridianMix](../../Audio/MeridianMix.py) and the [import notes](../../Audio/README.md) after rebuilding older picture prints. A checkout already has the game reels and music layers.
+
+## 接力 · Relay    /    0.1.0
 
 [游戏美术 / Game art](../Prism/README.md) · [镜头表 / Edit](PrismReel.py) · [音轨 / Audio](../../Audio/README.md) · [素材 / Credits](../../ART.md)
 

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MIT
+// The fabrication coordinates, not the ship's world position, drive wear.
+float3 c=pow(abs(Pigment.rgb),2.19);
+float kind=Coat.x;
+float3 grain=Texture2DSample(Grain,GrainSampler,UV*.345).rgb;
+float3 grit=Texture2DSample(Detail,DetailSampler,UV*.1691).rgb;
+float mottling=saturate(.39+grit.r*1.51+(grain.r-.9)*1.37+(grain.g-.47)*.312);
+float finish=lerp(.71,1.07,mottling);
+float rough=clamp(Coat.y+.16*(grain.g-.47)+.28*(.6-mottling),.075,.91);
+if(kind>7.5)return float4((.419+grit)*c*(1.28+grain.r*.51),.86);
+if(kind>6.5)return float4(c*(.53+.81*grit.g),.82);
+if(kind>4.5)c*=.61+.333*smoothstep(.25,.36,frac((UV.x+UV.y)*57));
+if(abs(kind-3.)<.12)return float4(c*.67,.14);
+if(abs(kind-4.)<.12)return float4(c,.31);
+float streak=saturate(.214-grit.g)*.49*grain.g;
+c=lerp(c,c*.47+float3(.107,.076,.053),streak);
+return float4(c*finish,rough);

@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: MIT
+// Analytic giant against a moving atmosphere. View rays are camera-relative,
+// so the sky stays at infinity even on a low, fast crossing.
+float3 d=normalize(-EyeDir);
+float3 s=normalize(Sun.rgb);
+float3 giant=normalize(Planet.rgb);
+float h=Leg.x*.001;
+float cold=SkyData.y;
+float moist=SkyData.x;
+float weather=SkyData.z;
+float orbit=smoothstep(13.,82.,h);
+float air=exp(-max(0.,h)*.062);
+float2 uv=float2(.5+atan2(d.y,d.x)*.159154943,.5-asin(clamp(d.z,-.99999,.99999))*.318309886);
+float3 stars=Texture2DSampleLevel(Star,StarSampler,uv,0.).rgb;
+float sun=saturate(dot(d,s));
+float disc=pow(sun,55000.);
+float light=pow(sun,5.);
+float3 dusk=lerp(float3(.611,.797,.953),float3(.951,.748,.459),light*.72);
+float3 zenith=lerp(float3(.024,.138,.374),float3(.033,.082,.146),cold);
+float haze=smoothstep(-.111,1.,d.z);
+float3 sky=lerp(dusk,zenith,pow(haze,.452));
+sky+=float3(.956,.711,.416)*(pow(sun,17.)*.317+pow(sun,326.)*.677);
+sky=lerp(sky,sky.bbb*float3(.686,.766,.841),weather*.56);
+sky=lerp(stars*1.41+float3(.0008,.0022,.004),sky,air);
+float mu=dot(d,giant);
+float angular=lerp(.293,.226,cold);
+float limb=length(cross(d,giant))/angular;
+if(mu>0.){
+    float atmo=exp(-max(0.,limb-1.)*39.)*.103;
+    sky+=float3(.179,.523,.916)*atmo;
+    if(limb<1.003){
+        float3 right=normalize(cross(float3(.37,.04,.96),giant));
+        float3 north=cross(giant,right);
+        float2 p=float2(dot(right,d),dot(north,d))/angular;
+        float z=sqrt(saturate(1-dot(p,p)));
+        float3 n=p.x*right+p.y*north-z*giant;
+        float2 gm=float2(atan2(p.x,z)*.15915494+.5+Clock*.00016,.5-asin(clamp(p.y,-.9999,.9999))*.3183099);
+        float3 clouds=Texture2DSampleLevel(Weather,WeatherSampler,gm,.03).rgb;
+        float q=Texture2DSampleLevel(Weather,WeatherSampler,gm*float2(3.1,5.7)+clouds.bg*.026,.3).g-.45;
+        float jet=clouds.x+.22*clouds.y+.22*q;
+        float3 gas=lerp(float3(.039,.127,.287),float3(.383,.688,.728),smoothstep(.07,.716,jet));
+        gas=lerp(gas,float3(.832,.866,.811),smoothstep(.603,.989,jet));
+        gas=lerp(gas,float3(.821,.509,.253),smoothstep(.56,.948,clouds.b+.264*q)*.74);
+        float bright=saturate(.17+.878*dot(n,s));
+        float3 body=gas*(.093+1.174*bright)+float3(.143,.439,.691)*pow(1.-z,3.63)*(.19+bright);
+        float blend=(1.-smoothstep(.991,1.002,limb))*(.944-air*.146);
+        sky=lerp(sky,body+sky*air*(.535+.36*exp(-abs(d.z)*6)),blend);
+    }
+}
+sky+=float3(1.,.803,.534)*(18.*disc+.74*pow(sun,1497.));
+if(orbit<1.&&d.z>-.02){
+    float2 p=d.xy/(max(d.z,.025)+.111);
+    float2 cu=p*float2(.053,.137)+float2(.163+Clock*.000387,.646+Clock*.000293);
+    float4 lump=Texture2DSampleLevel(Topo,TopoSampler,cu,1.06);
+    float2 detailUV=cu*float2(2.469,3.14)+lump.rg*.113;
+    float4 scud=Texture2DSampleLevel(Topo,TopoSampler,detailUV,.84);
+    float4 shadow=Texture2DSampleLevel(Topo,TopoSampler,cu+s.xy*.012+scud.bb*.004,.77);
+    float density=lump.a*.74+scud.a*.273+.21*lump.b+.137*weather;
+    float alpha=smoothstep(.486-.099*moist,.871-.08*moist,density);
+    alpha*=smoothstep(-.006,.12,d.z)*(1.-smoothstep(1.7,9.,h));
+    float sunward=saturate(.41+2.317*(density-shadow.a*.76-.16));
+    float3 cloud=lerp(float3(.251,.349,.422),float3(1.213,1.136,.979),sunward);
+    cloud+=light*pow(1.-alpha,1.74)*1.321;
+    sky=lerp(sky,cloud,alpha*.946);
+}
+// An actual curved horizon at altitude, using the data set shown again
+// when the network grants full planetary access. No yaw jump at apogee.
+if(h>1.1){
+    float R=1.+h/5386.;
+    float delta=1.-R*R*(1.-d.z*d.z);
+    float edge=d.z+sqrt(max(0.,1.-1./(R*R)));
+    float thin=exp(-abs(edge)*44.);
+    float3 tint=float3(.076,.347,.744)*thin*1.1;
+    sky+=tint*smoothstep(2.,23.,h);
+    if(d.z<0.&&delta>=0.){
+        float3 earth=float3(0,0,R)+d*(-R*d.z-sqrt(delta));
+        float a=Leg.y,b=Leg.z;
+        float3 radial=float3(cos(a)*cos(b),cos(a)*sin(b),sin(a));
+        float3 east=float3(-sin(b),cos(b),0);
+        float3 n=normalize(radial*earth.z-cross(radial,east)*earth.x+east*earth.y);
+        float2 st=float2(.5+atan2(n.y,n.x)*.15915494,.5-asin(clamp(n.z,-.99999,.99999))*.318309886);
+        float4 f=Texture2DSampleLevel(Topo,TopoSampler,st,.1);
+        float4 top=Texture2DSampleLevel(Topo,TopoSampler,st*float2(7.,6.),0.);
+        float cap=smoothstep(.517,.851,abs(n.z)+.19*(f.b-.37));
+        float3 ground=lerp(float3(.029,.159,.174),float3(.254,.299,.134),f.g);
+        ground=lerp(float3(.012,.072,.141),ground,smoothstep(.486,.51,f.r));
+        ground=lerp(ground,float3(.58,.724,.826)*(.539+.63*f.b),cap);
+        float4 vapour=Texture2DSampleLevel(Topo,TopoSampler,st+float2(Clock*.000031,.0),.47);
+        float cloud=saturate(smoothstep(.386,.88,vapour.a+.276*top.b));
+        ground=lerp(ground*(.67+.56*top.b),float3(.785,.858,.889),cloud);
+        ground+=.711*tint+float3(.041,.15,.29)*pow(saturate(1.-sqrt(delta)),2.036);
+        sky=lerp(sky,ground,smoothstep(1.1,7.8,h));
+    }
+}
+return max(.00001,sky);

@@ -211,7 +211,7 @@ def approach(s):
 def front(s):
     # A single English status call, followed by unstable radio noise as the
     # reference clock falls out of step. Times are local to the edited reel.
-    Stage.put(s,10.789,'Perception',9.64,12.11,-15.4,-.045,1.,9410,82,(.026,.114),mark='radiation warning')
+    Stage.put(s,10.789,'Perception',9.64,12.11,-10.6,-.045,1.,9410,82,(.026,.114),mark='radiation warning')
     for t,dx,rate,gain,pan in [(11.31,5.02,.84,-32.,-.34),(15.5,4.71,.94,-29.,.31),
                                (19.28,5.84,.88,-25.8,-.04),(22.9,4.76,.96,-21.9,.12)]:
         Stage.put(s,t,'TraceSignals',dx,9.42,gain,(pan,-pan),rate,5840,162,(.43,.29),mark='receiver drift')

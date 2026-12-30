@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MIT
+float3 c=pow(abs(Pigment.rgb),2.2);
+float3 n=normalize(Norm);
+float3 v=normalize(Eye);
+float3 r=reflect(-v,n);
+float fres=1.-saturate(abs(dot(n,v)));
+float3 glint=lerp(float3(.034,.068,.083),float3(.44,.673,.912),smoothstep(-.18,.57,r.z));
+float rim=pow(fres,4.7);
+float spec=pow(saturate(dot(r,normalize(Sun.rgb))),79.);
+if(abs(Coat.x-3.)<.14){
+    float horizon=.453*exp(-abs(r.z+.023)*17.2);
+    return (.22+.62*rim)*glint+float3(.16,.239,.26)*horizon+Tint.rgb*.007+1.82*spec;
+}
+if(abs(Coat.x-4.)<.14)return c*Tint.rgb*(2.04+.333*sin(Clock*2.774+UV.x*2));
+if(Coat.x>6.5){
+    float k=saturate(dot(n,normalize(Sun.rgb)));
+    return c*float3(.214,.286,.321)*(.783+.441*k);
+}
+return c*float3(.112,.158,.205)*(.784+.33*n.z)+glint*Props.x*(.13+.56*rim)*(.94-Coat.y)+spec*.47*(1.-Coat.y);

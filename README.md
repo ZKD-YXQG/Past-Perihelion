@@ -4,9 +4,19 @@
 
 ## 简体中文
 
-**0.1.0「接力」· 本地预览**　[试玩说明](unreal/RELEASE-010.md)　[版本清单](docs/project/releases.json)
+**0.1.1「子午线」· 本地预览**　[试玩说明](unreal/RELEASE-011.md)　[版本清单](docs/project/releases.json)
 
-![离坞前的分段保压。左侧是检查单，舰体剖面上方是九区压力读数。](docs/relay/Pressure.png)
+![初阳港接入时的曙光与六站网络](docs/meridian/Desk.jpg)
+
+让七号舰的主控智能听见曙光上的第一声回电。先遣船早到了十一年。恒星风暴过后，六座前哨的钟再也对不上。两艘工程拖船从赤道出发，想请你把舰钟带回去。
+
+**直接试玩**　主菜单选「子午线」。也可以从冰原留守和南下的结局继续，沿用船员选择和迫降坐标。三道抢修工序之后，把仅剩两台主机的星舰飞到温暖的初阳港。开岩獾把时钟送到交换机，减速后按住 **F**。**G** 引导，**V** 换镜头，**Tab** 在行星调度和现场之间切换，**F1** 查看操作。
+
+**我教会了车队一条路**　你开过的弯会留在航路图里。给它一条专线，车队就能每天运货。接入正在复航的镜头，打方向就能接管，停下用 **E** 扫描。两处前哨的野外记录能合成联合工程，在星图上接出一条能绕开故障的新线路。六站的 469 名居民有自己的诉求。你决定谁来安排值班、潮水用来养殖还是发电，以及轨道船厂的去向。
+
+**片头配乐**　《子午线》贯穿六卷过场。进入试航或检查时，音乐会等你操作，碎石环和冲击波之间共用一段连续演奏。影片保留原有对白、机械声和环境声。
+
+[岩獾与复航](docs/meridian/Convoy.jpg) · [白鹭](docs/meridian/Heron.jpg) · [海燕](docs/meridian/Petrel.jpg) · [联合工程](docs/meridian/Direct.jpg) · [制作与验收](docs/project/MERIDIAN.md)
 
 在开普勒船坞，星舰将最后三项验收交给你。挑一项开始。你可以透过外壳看九个耐压区逐个保压，看六台主机低功率试车，再沿循环水路找到维生舱的净化泵。三项完成后，按 **F** 接管试航。试航时按 **V** 切换舰背镜头和测距重建。
 
@@ -14,19 +24,19 @@
 
 [六机试车](docs/relay/Drive.png) · [偏转场](docs/relay/Field.png) · [维生回路](docs/relay/Life.png) · [应急供电](docs/relay/Reserve.png) · [工程与验收](docs/project/RELAY.md)
 
-**本地预览文件**　完整解压后双击 **Start-HD.cmd**，使用独立进度。把两段影片和审片页放在同一目录即可离线对照。演示包含检查点跳切和地表模拟加速，三项检查及 30 秒应急供电按游戏时间完整播放。当前试玩包仅适用于 Windows。
+**本地预览文件**　完整解压后双击 **Start-HD.cmd**。远航和子午线各有一个自动档。把两段影片和审片页放在一起就能离线对照。演示是编辑器固定步长的连续操作记录，使用游戏内混音。当前试玩包适用于 Windows。
 
 | 用途 | 文件名 |
 | --- | --- |
-| Windows 高清试玩 | `PastPerihelion-0.1.0-Win64-HD.zip` |
-| 132 秒 UE 实机演示 | `Relay-0.1.0-Gameplay60.mp4` |
-| 六卷过场连映 | `Relay-0.1.0-HD60.mp4` |
-| 双语审片页 | `Relay-0.1.0-Review.html` |
-| 可编辑船坞与设备清单 | `Relay-0.1.0-Shipyard.zip` |
-| 本地源码快照 | `PastPerihelion-0.1.0-Source.zip` |
-| 中文字幕 | `Relay-0.1.0.zh.srt` |
-| 英文字幕 | `Relay-0.1.0.en.srt` |
-| SHA-256 清单 | `SHA256SUMS-v0.1.0.txt` |
+| Windows 高清试玩 | `PastPerihelion-0.1.1-Win64-HD.zip` |
+| 5 分钟 UE 实机连录 | `Meridian-0.1.1-Gameplay60.mp4` |
+| 六卷过场连映 | `Meridian-0.1.1-HD60.mp4` |
+| 双语审片页 | `Meridian-0.1.1-Review.html` |
+| 可编辑船坞、载具与设备清单 | `Meridian-0.1.1-Shipyard.zip` |
+| 本地源码快照 | `PastPerihelion-0.1.1-Source.zip` |
+| 中文字幕 | `Meridian-0.1.1.zh.srt` |
+| 英文字幕 | `Meridian-0.1.1.en.srt` |
+| SHA-256 清单 | `SHA256SUMS-v0.1.1.txt` |
 
 ### 上一公开版本
 
@@ -126,9 +136,19 @@
 
 ## English
 
-**0.1.0 Relay · Local preview**　[Playtest notes](unreal/RELEASE-010.md#english)　[File registry](docs/project/releases.json)
+**0.1.1 Meridian · Local preview**　[Playtest notes](unreal/RELEASE-011.md#english)　[File registry](docs/project/releases.json)
 
-![Nine pressure holds. The checklist sits beside a cutaway of the ship and the nine sensor readouts.](docs/relay/Pressure.png)
+![Eos and its six stations when Morrow joins the network](docs/meridian/Desk-en.jpg)
+
+As Seven’s primary AI, hear a voice answer from Eos. The pioneers arrived eleven years before you. A stellar storm left six outposts with clocks that disagree. Two tugs have set out from the equator to bring your clock home.
+
+**Play now**　Choose Meridian or continue from either successful ice campaign with the same crew choices and crash coordinates. Refit three ship systems and fly to temperate Morrow on the two surviving drives. Take Badger to the exchange, brake and hold **F**. **G** guides you. **V** changes camera. **Tab** switches between the field and planet desk. **F1** opens the guide.
+
+**Teach the fleet a route**　The turns you drive appear on your chart. Give that course a priority link and another vehicle repeats it every day. Join the onboard camera, steer to take the wheel, then stop and scan with **E**. Pair field notes from two outposts to build an alternative path around a broken relay. The 469 residents of the six stations have their own priorities. Decide who sets the watch, whether the tide feeds a hatchery or a generator, and how to use the orbital yard.
+
+**Overture**　Meridian spans the six opening films. Music adapts to time spent flying or running checks. The debris ring and shock front use one continuous performance. Dialogue, machinery and environmental effects remain in the mix.
+
+[Badger on a fleet run](docs/meridian/Convoy.jpg) · [Heron](docs/meridian/Heron.jpg) · [Petrel](docs/meridian/Petrel.jpg) · [Joint works](docs/meridian/Direct-en.jpg) · [Making and testing](docs/project/MERIDIAN.md#english)
 
 Kepler Yard leaves the last three acceptance checks to you. Pick any one. Watch nine pressure zones hold in turn, run six main drives at low power, or trace the water loop to the filters in life support. Press **F** for the flight trials once all three pass. During the trials, **V** switches between the dorsal camera and ranging view.
 
@@ -136,19 +156,19 @@ After impact, watch the top bar during diagnostics. Send an awakened crew member
 
 [Drive test](docs/relay/Drive.png) · [Deflection field](docs/relay/Field.png) · [Life support](docs/relay/Life.png) · [Emergency supply](docs/relay/Reserve.png) · [Engineering and tests](docs/project/RELAY.md#english)
 
-**Local preview files**　Extract the entire archive and launch **Start-HD.cmd** for an independent save profile. Keep both videos and the viewer together for offline review. The gameplay reel cuts between checkpoints and accelerates the surface simulation. All three checks and the 30-second power reserve run in full. The current playtest targets Windows only.
+**Local preview files**　Extract the entire archive and launch **Start-HD.cmd**. Voyage and Meridian have separate autosaves. Keep the two videos and viewer together for offline review. The continuous gameplay take uses fixed editor steps and the game mix. The current playtest targets Windows.
 
 | Purpose | Filename |
 | --- | --- |
-| Windows HD playtest | `PastPerihelion-0.1.0-Win64-HD.zip` |
-| 132 s UE gameplay reel | `Relay-0.1.0-Gameplay60.mp4` |
-| Six cinematics | `Relay-0.1.0-HD60.mp4` |
-| Bilingual viewer | `Relay-0.1.0-Review.html` |
-| Editable shipyard and inventories | `Relay-0.1.0-Shipyard.zip` |
-| Local source snapshot | `PastPerihelion-0.1.0-Source.zip` |
-| Chinese subtitles | `Relay-0.1.0.zh.srt` |
-| English subtitles | `Relay-0.1.0.en.srt` |
-| SHA-256 manifest | `SHA256SUMS-v0.1.0.txt` |
+| Windows HD playtest | `PastPerihelion-0.1.1-Win64-HD.zip` |
+| Five minutes of continuous UE gameplay | `Meridian-0.1.1-Gameplay60.mp4` |
+| Six cinematics | `Meridian-0.1.1-HD60.mp4` |
+| Bilingual viewer | `Meridian-0.1.1-Review.html` |
+| Editable yard, vehicles and inventory | `Meridian-0.1.1-Shipyard.zip` |
+| Local source snapshot | `PastPerihelion-0.1.1-Source.zip` |
+| Chinese subtitles | `Meridian-0.1.1.zh.srt` |
+| English subtitles | `Meridian-0.1.1.en.srt` |
+| SHA-256 manifest | `SHA256SUMS-v0.1.1.txt` |
 
 ### Latest public release
 

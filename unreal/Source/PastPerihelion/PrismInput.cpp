@@ -95,7 +95,7 @@ void APrismPawn::Handle(float dt){
         return;
     }
     if(Inhibit>0)return;
-    if(!Page&&tap(EKeys::Tab)&&!InFilm()&&Campaign()){QuietHUD=!QuietHUD;Hover={};return;}
+    if(!Page&&!J.Planet.Active()&&tap(EKeys::Tab)&&!InFilm()&&Campaign()){QuietHUD=!QuietHUD;Hover={};return;}
     if(QuietHUD&&touch&&edge){QuietHUD=false;return;}
     if(!Page&&InFilm()&&!Reading&&!MediaBad&&edge)CaptionToolsUntil=Uptime+3.f;
     if(edge&&cursor){
@@ -111,7 +111,7 @@ void APrismPawn::Handle(float dt){
         if((active||edge)&&!(Down==Hover)&&Down.Op!=U::NavPad&&Down.Op!=U::Engage){
             Down={};HoldTime=0;WasHeld=true;
         }else if(Down.Op==U::NavPad)ControlAxis=FVector2D(Down.Arg,Down.Aux);
-        else if(Down.Op!=U::Engage&&Down.Op!=U::ManualBurn){
+        else if(Down.Op!=U::Engage&&Down.Op!=U::ManualBurn&&Down.Op!=U::MeridianTouch){
             const bool done=WasHeld;Hold(Down.Op,Down.Arg,Down.Aux,Down.Hold,dt);
             if(!done&&WasHeld)return;
         }
@@ -179,8 +179,9 @@ void APrismPawn::Handle(float dt){
         return;
     }
     if(!Campaign())return;
-    if(tap(EKeys::F5)&&!J.S.Finish){StoreSlot(1);return;}
+    if(tap(EKeys::F5)&&!J.S.Finish){if(Occupied[1]){Slot=1;Open(U::Overwrite);}else StoreSlot(1);return;}
     if(tap(EKeys::F9)){if(Occupied[1])ReadSlot(1);else Open(U::Load);return;}
+    if(J.Planet.Active()){MeridianInput(dt,n,active,drag,delta);return;}
     if(n>=0){
         if(J.PhaseId==PP7::Checklist&&n<3)Act(U::Inspect,n);
         if(J.PhaseId==PP7::Safing&&n<2)Act(U::SetLatch,n);
@@ -235,6 +236,7 @@ void APrismPawn::Handle(float dt){
 }
 void APrismPawn::Activity(float dt){
     using PP7::Field;
+    if(J.Planet.Active()){MeridianStep(dt);return;}
     if(J.Testing()){
         const int done=J.TestTick(dt);
         if(done>=0){

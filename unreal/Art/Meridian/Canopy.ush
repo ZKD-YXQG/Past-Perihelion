@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: MIT
+float wave=sin(Clock*1.424+Phase.x)+.61*sin(2.51*Clock+.47*Phase.x);
+float weight=Phase.y;
+return float3(wave*weight,weight*cos(Clock*.84+Phase.x)*.51,0);

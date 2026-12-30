@@ -30,7 +30,9 @@ USoundBase* Lookup(APrismPawn* p,const TCHAR* name){
     };
     // A missing voice must remain silent. A button chime is not a line of dialogue.
     const bool bus=FCString::Strncmp(name,TEXT("P9_"),3)==0;
-    USoundBase* asset=load(bus?TEXT("/Game/Prism/Signals/"):TEXT("/Game/Acoustics/"),name);
+    const bool movement=FCString::Strncmp(name,TEXT("M11_"),4)==0;
+    auto* asset=load(movement?TEXT("/Game/Prism/Meridian/"):bus?TEXT("/Game/Prism/Signals/"):TEXT("/Game/Acoustics/"),name);
+    if(movement&&!asset)return nullptr;
     if(bus&&!asset)return nullptr;
     if(!asset){
         // A source-only build can still give feedback before the score is printed.
@@ -50,10 +52,13 @@ void APrismPawn::Theme(int32 state){
     if(ThemeId==state)return;
     ThemeId=state;TrackAge=0;
     if(state==3)FrontMix=J.S.Flow().Storm;
-    for(UAudioComponent* audio:Music)if(IsValid(audio)&&audio->IsPlaying())audio->FadeOut(.89f,0.f);
+    for(UAudioComponent* audio:Music)if(IsValid(audio)&&audio->IsPlaying())audio->FadeOut(1.42f,0.f);
     Music.Reset();
     if(state<0)return;
-    const TCHAR* themes[]={TEXT("P7_MusicOrbit"),TEXT("P7_MusicNavigation"),TEXT("P7_MusicGlass"),TEXT("P7_MusicSnow"),TEXT("P7_MusicFail"),TEXT("P7_MusicHome")};
+    const TCHAR* themes[]={TEXT("P7_MusicOrbit"),TEXT("M11_Watch"),TEXT("P7_MusicGlass"),
+        TEXT("P7_MusicSnow"),TEXT("M11_Course"),TEXT("P7_MusicHome"),TEXT("M11_Dream"),
+        TEXT("M11_Drift"),TEXT("M11_Table"),TEXT("M11_Flight"),TEXT("M11_Tideglass")};
+    if(!ensure(state<UE_ARRAY_COUNT(themes)))return;
     auto place=[&](const TCHAR* name){
         auto* wave=PrismAudio::Lookup(this,name);
         auto* layer=wave?UGameplayStatics::SpawnSound2D(this,wave,.0001f,1.f,0.f,nullptr,false,true):nullptr;
@@ -64,10 +69,104 @@ void APrismPawn::Theme(int32 state){
     else if(state==1||state==4)place(TEXT("P7_Drive"));
     else if(state==2)place(TEXT("P7_Mind"));
 }
+// Continuous microphone feeds. Keep one copy per sound and slew gains
+// instead of restarting the song or the entire soundscape on a view change.
+void APrismPawn::MeridianBroadcast(){
+    if(!J.Planet.Answered()||VolumeLevel<=0)return;
+    if(IsValid(Daybreak))Daybreak->FadeOut(.208f,0);
+    const auto* label=J.Planet.Answer(M11::ReplyAtDawn)==1?TEXT("M11_Rain"):TEXT("M11_Marsh");
+    if(auto* audio=PrismAudio::Lookup(this,label))
+        Daybreak=UGameplayStatics::SpawnSound2D(this,audio,.102f*VolumeLevel,1.f,0.f,nullptr,false,true);
+}
+void APrismPawn::EndMeridianSounds(){
+    if(IsValid(Daybreak))Daybreak->FadeOut(.577f,0);
+    Daybreak=nullptr;ReplyDip=1.f;
+    for(UAudioComponent* track:PortLoops)if(IsValid(track))track->FadeOut(.621f,0);
+    PortLoops.Reset();
+}
+void APrismPawn::MeridianSounds(float dt){
+    const auto& n=J.Planet;
+    if(!GetWorld()->AllowAudioPlayback())return;
+    const TCHAR* names[]={TEXT("M11_Surf"),TEXT("M11_Truck"),TEXT("M11_Fan"),TEXT("M11_Wake"),TEXT("P7_Drive")};
+    if(PortLoops.IsEmpty())PortLoops.SetNum(UE_ARRAY_COUNT(names));
+    const bool playing=IsValid(Daybreak)&&Daybreak->IsPlaying();
+    if(playing)Daybreak->SetVolumeMultiplier(.102f*VolumeLevel*(Page?.37f:1.f));
+    ReplyDip=FMath::FInterpTo(ReplyDip,playing?.276f:1.f,dt,playing?2.261f:.79f);
+    const float amount=FMath::Abs(n.Car.Speed)/n.Car.Limit();
+    const float coastal=FMath::Clamp(1.f-FMath::Abs(n.Car.Y)/760.f,.139f,1.f);
+    const float gain=.1f*VolumeLevel*(Page?.26f:1.f);
+    for(int i=0;i<PortLoops.Num();++i){
+        auto& channel=PortLoops[i];
+        float mix=0,ratio=1;
+        if(!i){
+            if(n.InPort())mix=.51f*coastal;
+            if(n.Stage==M11::Transfer)mix=.43f*FMath::SmoothStep(48.f,53.f,n.Hop.Seconds);
+        }else if(i==4&&(n.Stage==M11::Workshop||(n.Stage==M11::Hail&&n.Page==2))){
+            mix=.175f;ratio=.721f;
+        }else if(i==4&&n.Stage==M11::Transfer){
+            mix=.06f+n.Hop.Engine*.47f;ratio=.8f+n.Hop.Engine*.174f;
+        }else if(i==1+n.Car.Frame&&n.Driving()){
+            ratio=.75f+.52f*amount+.117f*FMath::Abs(n.Car.LiftRate)/32.f;
+            mix=.14f+amount*.43f;
+        }
+        if(!IsValid(channel)&&mix>0.f){
+            auto* wave=PrismAudio::Lookup(this,names[i]);
+            channel=wave?UGameplayStatics::SpawnSound2D(this,wave,.0001f,ratio,0,nullptr,false,true):nullptr;
+        }
+        if(!IsValid(channel))continue;
+        channel->SetVolumeMultiplier(FMath::FInterpTo(channel->VolumeMultiplier,FMath::Max(.00001f,gain*mix),dt,i==0?1.26f:3.03f));
+        channel->SetPitchMultiplier(FMath::FInterpTo(channel->PitchMultiplier,ratio,dt,4.68f));
+        if(mix==0.f&&channel->VolumeMultiplier<.0003f){channel->Stop();channel=nullptr;}
+    }
+}
 void APrismPawn::SetSound(){
-    if(Score)Score->SetVolumeMultiplier(.113f*VolumeLevel);
+    if(Score)Score->SetVolumeMultiplier(.108f*VolumeLevel);
+    for(UAudioComponent* layer:{Orchestra.Get(),RingOut.Get()})
+        if(IsValid(layer))layer->SetVolumeMultiplier(.0119f*MusicLevel*VolumeLevel);
+}
+// The MP4 contains the bridge, machinery and dialogue. Cue music at the
+// first displayed frame (also on restore), never on an asynchronous OpenFile.
+// Each movement has a real post-roll, so a player can stay on a task forever.
+void APrismPawn::ReleaseMusic(float tail){
+    PlayingMovement=-1;OffCue=0;ScorePause=-1.;
+    if(!IsValid(Orchestra))return;
+    if(IsValid(RingOut))RingOut->FadeOut(.108f,0.f);
+    RingOut=Orchestra;Orchestra=nullptr;
+    RingOut->SetPaused(false);
+    RingOut->FadeOut(tail,0.f);
+}
+void APrismPawn::FollowPicture(float dt){
+    const int id=PP7::ReelOf(J.PhaseId);
+    if(id<0||!FrameLive||Page||Reading||MediaBad)return;
+    if(!GetWorld()->AllowAudioPlayback()){if(ThemeId>=0)Theme(-1);return;}
+    const double now=FPlatformTime::Seconds();
+    if(PlayingMovement==id){
+        const double drift=now-ScoreOrigin-MediaTime;
+        OffCue=FMath::Abs(drift)>.28?OffCue+dt:0.f;
+        if(Buffer>.035f||OffCue<.46f||MediaTime>PP7::ClipDuration[id]-.66f)return;
+        UE_LOG(LogTemp,Display,TEXT("MERIDIAN_RESYNC movement=%d delta=%.3f"),id,drift);
+        ReleaseMusic(.211f);
+    }
+    const TCHAR* pools[]={TEXT("M11_Yard"),TEXT("M11_Berth"),TEXT("M11_Approach"),
+        TEXT("M11_Front"),TEXT("M11_Strike"),TEXT("M11_Land")};
+    PlayingMovement=id;
+    ScoreOrigin=now-MediaTime;
+    if(auto* wave=PrismAudio::Lookup(this,pools[id])){
+        Orchestra=UGameplayStatics::CreateSound2D(this,wave,.0119f*MusicLevel*VolumeLevel,1.f,0.f,nullptr,false,true);
+        if(Orchestra){
+            Orchestra->FadeIn(id==3||SeekDone?.179f:.973f,1.f,MediaTime);
+            Theme(-1);
+            UE_LOG(LogTemp,Display,TEXT("MERIDIAN_CUE movement=%d at=%.3f"),id,MediaTime);
+            return;
+        }
+    }
+    // Uncooked test projects retain a complete interactive music bed.
+    UE_LOG(LogTemp,Warning,TEXT("MERIDIAN_MISSING_SCORE %d"),id);
+    Theme(id<2?1:id<5?4:3);
 }
 void APrismPawn::Mix(float dt){
+    FollowPicture(dt);
+    if(J.Planet.Active())MeridianSounds(dt);
     ThrustSound(dt);
     SyncSpatial(dt);
     TrackAge+=dt;
@@ -77,7 +176,7 @@ void APrismPawn::Mix(float dt){
     const float tension=FrontMix;
     float fade=FMath::SmoothStep(0.f,1.46f,TrackAge)*(Page==PrismUI::Pause||Page==PrismUI::Works?.45f:1.f);
     float output=VolumeLevel*.1f*fade;
-    float music=MusicLevel*.1f*output;
+    float music=MusicLevel*.1f*output*ReplyDip;
     if(J.Testing()){
         const float test=J.Console.Time();
         music*=1.f-.43f*PP7::Commissioning::Envelope(test,.12f,
@@ -85,7 +184,7 @@ void APrismPawn::Mix(float dt){
     }
     if(J.PhaseId==PP7::Safing){
         const float left=J.Console.Remaining();
-        music*=FMath::SmoothStep(.41f,5.97f,left)*(.64f+.36f*FMath::SmoothStep(0.f,3.f,PhaseAge));
+        music*=(.214f+.786f*FMath::SmoothStep(.11f,3.75f,left))*(.64f+.36f*FMath::SmoothStep(0.f,3.f,PhaseAge));
     }
     for(int32 i=0;i<Music.Num();++i){
         auto* layer=Music[i].Get();if(!IsValid(layer))continue;
@@ -243,6 +342,7 @@ void APrismPawn::BeginReel(bool compact,bool alternate){
 #endif
 }
 void APrismPawn::CloseReel(){
+    if(!CarryMovement)ReleaseMusic(1.84f);
 #if defined(PLATFORM_OHOS) && PLATFORM_OHOS
     if(NativeReel){PPFilm::Close(NativeReel);NativeReel=0;}
 #endif
@@ -258,9 +358,25 @@ void APrismPawn::CloseReel(){
 void APrismPawn::EndReel(){
     const int32 id=PP7::ReelOf(J.PhaseId);if(id<0)return;
     UE_LOG(LogTemp,Display,TEXT("PRISM_CUT %d t=%.2f"),id,MediaTime);
-    CloseReel();Go(PP7::NextAfterReel[id]);
+    // The two picture reels share a single musical take. Only a natural
+    // transition can carry its play head; a skip or a save seek must re-cue.
+    const bool bridge=id==2&&PlayingMovement==2&&IsValid(Orchestra)&&
+        FrameLive&&!Reading&&MediaTime>=PP7::ClipDuration[2]-.17f;
+    TGuardValue<bool> transition(CarryMovement,bridge);
+    if(bridge){
+        PlayingMovement=3;ScoreOrigin+=PP7::ClipDuration[2];OffCue=0;
+        UE_LOG(LogTemp,Display,TEXT("MERIDIAN_LEGATO ring-to-front"));
+    }
+    Go(PP7::NextAfterReel[id]);
+    if(bridge&&(Reading||MediaBad))ReleaseMusic(.68f);
 }
 void APrismPawn::HoldReel(bool hold){
+    if(IsValid(Orchestra)){
+        const double now=FPlatformTime::Seconds();
+        if(hold&&ScorePause<0)ScorePause=now;
+        if(!hold&&ScorePause>=0){ScoreOrigin+=now-ScorePause;ScorePause=-1.;}
+        Orchestra->SetPaused(hold);
+    }
 #if defined(PLATFORM_OHOS) && PLATFORM_OHOS
     if(NativeReel)PPFilm::Hold(NativeReel,hold);
 #endif

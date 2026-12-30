@@ -4,11 +4,12 @@
 #include "PrismInertia.h"
 #include "PrismPerception.h"
 #include "RelayFlight.h"
+#include "Meridian.h"
 
 namespace PP7 {
 enum Phase : Int {
     Atrium, YardFilm, Checklist, Pilotage, SleepFilm, Destination, Handoff, RingFilm,
-    LegacyIntercept, FlareFilm, LastBurn, HullFilm, Safing, DescentFilm, SelfCheck, Field, Lattice, Phases
+    LegacyIntercept, FlareFilm, LastBurn, HullFilm, Safing, DescentFilm, SelfCheck, Field, Lattice, Meridian, Phases
 };
 constexpr Int ReelOf(Int phase){
     return phase==YardFilm?0:phase==SleepFilm?1:phase==RingFilm?2:phase==FlareFilm?3:
@@ -43,6 +44,7 @@ struct Journey {
     Prop::Motion Rigid;
     Atlas Optics;
     Commissioning::Check Console;
+    M11::Network Planet;
     bool Testing()const{return PhaseId==Checklist&&Console.Busy();}
     bool ReadyForDeparture()const{return PhaseId==Checklist&&Marks==7&&!Console.Busy();}
     bool TestSystem(Int id){
@@ -91,18 +93,20 @@ struct Journey {
         if(IsSurface())return Optics.Stable(S)?.0f:Optics.Current(S)?.286f:.713f;
         return 0;
     }
-    template<class F> void Fields(F& v,bool extended=true,bool withOptics=false,bool withConsole=false){
+    template<class F> void Fields(F& v,bool extended=true,bool withOptics=false,bool withConsole=false,bool withPlanet=false){
         v(PhaseId,Readout,Marks,Shore,Rank,Track,SpareA,SpareB,Attempt,Interlocks,Retries,
             Yaw,Pitch,YawSpeed,PitchSpeed,Lock,Seconds,Throttle,Bank,Distance);
         S.Fields(v);
         if(extended)Rigid.Fields(v);
         if(withOptics)Optics.Fields(v);
         if(withConsole)Console.Fields(v);
+        if(withPlanet)Planet.Fields(v);
     }
     bool IsFlight()const{return PhaseId==Pilotage||PhaseId==LastBurn;}
     bool IsSurface()const{return PhaseId==Field||PhaseId==Lattice;}
     bool Emergency()const{return PhaseId==LastBurn;}
     bool Valid()const{
+        if(Planet.Active()!=(PhaseId==Meridian)||!Planet.Valid())return false;
         if(!Console.Valid(PhaseId==Checklist,PhaseId==Safing)||(Console.Busy()&&Console.Running!=Readout))return false;
         if(PhaseId<0||PhaseId>=Phases||Marks<0||Marks>7||Shore<0||Shore>=ImpactSite::Count+2||Rank<0||Rank>3||Track<0||Track>3
            ||SpareA<0||SpareA>2||SpareB<0||SpareB>4||Interlocks<0||Interlocks>3||Readout<0||Readout>=3

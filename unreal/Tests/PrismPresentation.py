@@ -104,6 +104,8 @@ if __name__=='__main__':
     a=p.parse_args()
     kinds=('HD',) if a.study else ('4K','HD')
     items=[a.deliverables/'Asteria-HD60.mp4'] if a.study else [a.deliverables/f'Relay-0.1.0-{key}60.mp4' for key in kinds]
+    if (a.deliverables/'Meridian-0.1.1-HD60.mp4').is_file():
+        items=[a.deliverables/f'Meridian-0.1.1-{key}60.mp4' for key in kinds]
     for film in items:
         subtitles(film)
     if a.reels is not None:

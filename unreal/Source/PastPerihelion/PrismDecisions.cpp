@@ -201,10 +201,12 @@ void Frame::win(){
             if(id<=P::PassageSouth)label(epilogue,x,y+293,16,Jade,686);
             label(PP_FORMAT("同行 %d 人   /   %.1f 小时   /   %d 道通道   /   信任 %.0f",
                 "Crew %d    /    %.1f hours    /    %d links    /    Trust %.0f",S.AwakeCount(),S.Hour(),P::Bits(S.Attuned),S.Trust),x,y+337,16,Mute,686);
-            button(x,y+394,347,51,PP_WORD("读取记录","Load saved record"),U::PickPage,U::Load);
-            button(x+362,y+394,328,51,PP_WORD("返回主菜单","Main menu"),U::AcceptRetire,0,White,true,0,true);
+            const bool won=id==P::Shelter||id==P::PassageSouth;
+            button(x,y+394,won?185:347,51,PP_WORD("读取记录","Load"),U::PickPage,U::Load);
+            button(x+(won?197:362),y+394,won?185:328,51,PP_WORD("返回主菜单","Main menu"),U::AcceptRetire,0,White,!won,0,!won);
+            if(won)button(x+395,y+394,295,51,PP_WORD("接听前哨来电","Answer the hail"),U::NextMeridian,0,Jade,true,0,true);
         }else{
-            wrap(id==P::Shelter?PP_WORD("留在雪地，持续广播坐标。舰体会成为曙光上的第一座固定居住站。","Stay and keep the beacon alive. Asteria will become the first permanent station on Eos."):
+            wrap(id==P::Shelter?PP_WORD("留在雪地，持续广播坐标。把留守舱改成北方冰原的永久信标站。","Stay and keep the beacon alive. Turn our shelter into a permanent beacon on the northern shelf."):
                 PP_WORD("卸下主机，随队南下。风暴结束后的这条路只会开放几天。","Disconnect the mainframe and head south. The pass will only stay open for a few days."),x,y+171,666,20);
             label(PP_WORD("确认前的进度会保存在自动槽位。","The pre-decision checkpoint will be preserved."),x,y+313,16,Mute,673);
             button(x,y+386,220,55,PP_WORD("再想想","Go back"),U::Close);

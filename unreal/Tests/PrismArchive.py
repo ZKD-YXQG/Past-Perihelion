@@ -47,10 +47,14 @@ def verify(zipfile,names,uhd):
             while src.read(1024*1024):pass
     print('GAME_ARCHIVE_OK',len(names),'items,',len(movies),'movie hashes match')
 
+def same_text(a,b):
+    # Compare text in the Windows package and LF-only source archive.
+    return a.replace(b"\r\n", b"\n")==b.replace(b"\r\n", b"\n")
+
 def portable_notes(z,names):
     # The source repository also has a README. A portable player should
     # land in the playtest guide and be able to read all local attributions.
-    docs=('README.md','ART.md','Orbit.md','RELEASE-010.md','STORY.md',
+    docs=('README.md','ART.md','Orbit.md','RELEASE-011.md','STORY.md',
           'Audio/README.md','LICENSES/README.md')
     version=json.loads((root.parent/'docs/project/releases.json').read_text('utf8'))['current']
     release='RELEASE-'+version.replace('.','')+'.md'
@@ -71,15 +75,18 @@ def portable_notes(z,names):
             checked+=1
     for name,source in [('LICENSE',root.parent/'LICENSE'),('LICENSES/MIT.txt',root.parent/'LICENSES/MIT.txt'),
                         ('LICENSES/OFL.txt',root/'Content/Typography/OFL.txt')]:
-        require(z.read(name)==source.read_bytes(),name)
+        require(same_text(z.read(name),source.read_bytes()),name)
     print('PLAYTEST_GUIDE_OK',len(docs),'guides,',checked,'local links')
 
 def windows(z,names,uhd):
     portable_notes(z,names)
     for key in ('PastPerihelion.exe','试玩说明.txt','Controls.en.txt','NOTICE.txt','ART.md','Orbit.md',
-                'RELEASE-010.md','STORY.md','LICENSES/MIT.txt','LICENSES/OFL.txt'):
+                'RELEASE-011.md','STORY.md','Art/Meridian/Samples/sources.json','LICENSES/MIT.txt','LICENSES/OFL.txt'):
         require(key in names and z.getinfo(key).file_size>200,key)
-    require(z.read('NOTICE.txt')==(root/'NOTICE.txt').read_bytes(), 'Stale attribution')
+    if 'Start-HD.cmd' in names:
+        for file in ('Start-HD.cmd','Import-010.cmd','Import-010.ps1','SHIPYARD.txt'):
+            require(same_text(z.read(file),(root/'Art/Prologue'/file).read_bytes()), 'Mismatch in '+file)
+    require(same_text(z.read('NOTICE.txt'),(root/'NOTICE.txt').read_bytes()), 'Stale attribution')
     require(len([k for k in names if k.startswith('LICENSES/kenney-')])==3,'Archive sound licenses')
     exe='PastPerihelion/Binaries/Win64/PastPerihelion-Win64-Shipping.exe'
     with z.open(exe) as src:

@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: MIT
+float t=Clock;
+float2 p=XY;
+float h=.16*sin(p.x*.098+p.y*.031+t*1.19+Wind)+.072*sin(p.y*.263-p.x*.152+t*2.02);
+return float3(0.,0.,100.*h);

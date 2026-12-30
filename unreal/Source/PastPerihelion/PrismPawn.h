@@ -39,7 +39,8 @@ enum Action : int32 {
     PickVote, ConfirmVote, Override, AcceptOrder, Offer, AssignLina, LinaOff, AutoPolicy, Chat, Decide,
     Destination, CommitEnding, OpenEnding, FocusHome, Zoom, Visibility, View, PageLog, Fold, NavPad, Zero,
     SetAudio, SetQuality, ToggleAuto, IntroNext, Rewind, InspectWork, RestartChapter, SwitchAgent, Hint, ReadCover, TimeAdjust, SetAutoLina, SectorPage, ResetMap, FlightAid, Briefing, ToggleFeed, ViewCrew, SoundCheck, LoadAuto, Triage, Project, GoLina, JackIn, JackOut, ConnectTool, FlightCam,
-    PickCell, RouteCell, FlipContact, CloseBus, TrialHeat, AdoptHeat, ManualBurn, EndShot, ReplayShot, VideoMode, ReadLog, LogAdvance, TextPreset, ToggleCaptions, PickDeck, PilotCamera, WorksLayer, WorksMark, WorksAdjust, ScanSector, SkipEcho, SettingsTab
+    PickCell, RouteCell, FlipContact, CloseBus, TrialHeat, AdoptHeat, ManualBurn, EndShot, ReplayShot, VideoMode, ReadLog, LogAdvance, TextPreset, ToggleCaptions, PickDeck, PilotCamera, WorksLayer, WorksMark, WorksAdjust, ScanSector, SkipEcho, SettingsTab,
+    QuickMeridian, NextMeridian, MeridianAct, MeridianControl, MeridianTouch
 };
 struct Button {
     FBox2D Rect;
@@ -85,6 +86,29 @@ public:
     void Tell(FString Value,bool Error=false,float Time=3.24f);
     bool Feedback(PP7::Result Value);
     void StartRun(bool Direct);
+    void BeginMeridian(bool quick);
+    void MeridianCommand(int32 op,int32 arg=0);
+    void MeridianInput(float dt,int32 digit,bool active,bool drag,FVector2D delta);
+    void MeridianStep(float dt);
+    void MeridianChanged(int32 before,bool save);
+    void MeridianScene(float dt);
+    void ClearMeridian();
+    void MeridianSounds(float dt);
+    void EndMeridianSounds();
+    void MeridianBroadcast();
+    UPROPERTY() TObjectPtr<UAudioComponent> Daybreak;
+    float ReplyDip=1.f;
+    int32 MeridianTheme()const;
+    TSharedPtr<struct FMeridianStage> MeridianArt;
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> MeridianPaint;
+    UPROPERTY() TArray<TObjectPtr<UAudioComponent>> PortLoops;
+    bool NextSignal=false,MeridianSeat=false,MeridianHold=false;
+    float PlanetAge=0,SwitchAge=0,MapYaw=0,MapTilt=0,MapRange=1,MapPan=0;
+    float EyeOffset=0,EyeTilt=0,MapScale=1,DailyAge=0,DriveLatch=0,MeridianCue=0;
+    int32 FocusTab=0,ChartEntry=-1,ActiveTech=0,AimDistrict=-1,ScanKey=0,FeedbackCode=0;
+    M11::Control DriveKeys;
+    FVector2D ScreenPins[M11::Sites]={};
+    float PinDepth[M11::Sites]={};
     void RefreshFiles();
     bool StoreSlot(int32 slot,bool quiet=false);
     bool ReadSlot(int32 slot);
@@ -287,8 +311,8 @@ public:
     int32 Pace=0,LastPace=1,Highlight=-1,Task=0,DayReport=-1,CurrentCue=0;
     PP7::Journey J;
     PP7::Router Grid;
-    FString Message,Files[4];
-    bool Occupied[4]={};
+    FString Message,Files[5];
+    bool Occupied[5]={};
     TArray<int32> PageStack;
     TArray<PrismUI::Button> Buttons;
     PrismUI::Button Hover,Down,KeyButton;
@@ -300,6 +324,14 @@ public:
     UPROPERTY() TObjectPtr<UMediaPlayer> Film;
     UPROPERTY() TObjectPtr<UMediaTexture> Picture;
     UPROPERTY() TObjectPtr<UMediaSoundComponent> Score;
+    UPROPERTY() TObjectPtr<UAudioComponent> Orchestra;
+    UPROPERTY() TObjectPtr<UAudioComponent> RingOut;
+    double ScoreOrigin=0.,ScorePause=-1.;
+    float OffCue=0.f;
+    int32 PlayingMovement=-1;
+    bool CarryMovement=false;
+    void FollowPicture(float Dt);
+    void ReleaseMusic(float Tail);
     UPROPERTY() TMap<FName,TObjectPtr<USoundBase>> Waves;
     UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Music;
     UPROPERTY() TMap<FName,TObjectPtr<UTexture2D>> Art;

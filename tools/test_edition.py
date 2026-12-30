@@ -40,15 +40,22 @@ class EditionTests(unittest.TestCase):
         zipped(self.full, (self.base | self.upgrade).items())
         if "shipyard" in self.files:
             kit={k:b"file" for k in ("Asteria-Assembly.blend","Decks.json","Services.json","Propulsion.json","NOTICE.txt","Shipyard.md")}
+            kit["NOTICE.txt"]=self.base["NOTICE.txt"]
+            for filename in ("Flotilla.blend","Flotilla.json","Samples/sources.json"):
+                kit["Meridian/"+filename]=filename.encode()
             zipped(self.files["shipyard"],kit.items())
-            self.files["viewer"].write_text(e.FILES["hd"],"utf8")
+            self.files["viewer"].write_text(e.FILES["hd"]+" "+e.FILES["demo"],"utf8")
         for f in self.files.values():
             if not f.exists():
                 f.write_bytes(b"example")
         # Use tiny film fixtures, preserving real digest checks for the package and manifest.
         real=e.digest
         def read_digest(path):
-            if path.parent==e.GAME/"Content"/"Movies":
+            if path==e.GAME/"NOTICE.txt":
+                return __import__("hashlib").sha256(self.base["NOTICE.txt"]).hexdigest()
+            if path==e.GAME/"Art/Meridian/Samples/sources.json":
+                return __import__("hashlib").sha256(b"Samples/sources.json").hexdigest()
+            if path.parent==e.GAME/"Content"/"Movies" or path.name in ("Flotilla.blend","Flotilla.json"):
                 return __import__("hashlib").sha256(path.name.encode()).hexdigest()
             return real(path)
         self.enterContext(patch.object(e,"digest",read_digest))
@@ -58,6 +65,32 @@ class EditionTests(unittest.TestCase):
         for item in (e.MOVIES+"Yard_HD.mp4",e.MOVIES+"Yard_4K.mp4",e.MOVIES+"Vigil.mp4"):
             zipped(self.files["windows"],{**self.base,item:b"old"}.items())
             with self.assertRaises(ValueError):e.verify_pair(self.root)
+
+    def test_text_newlines_only(self):
+        archive=self.root/"notes.zip"
+        note=self.root/"note.json"
+        note.write_bytes(b"regional surveys\n")
+        zipped(archive,[("note.json",b"regional surveys\r\n")])
+        member=e.inventory(archive)["note.json"]
+        self.assertTrue(e.same_source(archive,"note.json",member,note))
+        note.write_bytes(b"other surveys\n")
+        self.assertFalse(e.same_source(archive,"note.json",member,note))
+
+    def test_no_obsolete_viewer(self):
+        if "shipyard" not in self.files:self.skipTest("No viewer in this edition")
+        self.files["viewer"].write_text(e.FILES["hd"],"utf8")
+        with self.assertRaisesRegex(ValueError,"both films"):
+            e.verify_pair(self.root)
+
+    def test_no_stale_fleet(self):
+        if "Meridian" not in e.FILES.get("shipyard",""):self.skipTest("No fleet")
+        kit=self.files["shipyard"]
+        with zipfile.ZipFile(kit) as z:
+            data={n:z.read(n) for n in z.namelist()}
+        data["Meridian/Flotilla.blend"]=b"old"
+        zipped(kit,data.items())
+        with self.assertRaisesRegex(ValueError,"Wrong fleet"):
+            e.verify_pair(self.root)
 
     def test_same_tree_and_seal(self):
         with redirect_stdout(io.StringIO()):

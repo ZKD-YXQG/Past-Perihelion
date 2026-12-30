@@ -8,9 +8,11 @@
 #include "Misc/Paths.h"
 bool UPrismSourceTools::UsePortableImport(UTexture2D* Texture,const FString& Filename){
     if(!IsRunningCommandlet()||!FParse::Param(FCommandLine::Get(),TEXT("RiftAuthor")))return false;
-    if(!Texture||!Texture->GetPathName().StartsWith(TEXT("/Game/Prism/T_P7_")))return false;
+    if(!Texture)return false;
+    const bool meridian=Texture->GetPathName().StartsWith(TEXT("/Game/Prism/T_M11_"));
+    if(!meridian&&!Texture->GetPathName().StartsWith(TEXT("/Game/Prism/T_P7_")))return false;
     const FString file=FPaths::ConvertRelativePathToFull(Filename);
-    const FString bank=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("PrismIn"));
+    const FString bank=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/(meridian?TEXT("MeridianIn"):TEXT("PrismIn")));
     if(!FPaths::FileExists(file)||FPaths::GetBaseFilename(file)!=Texture->GetName()||!FPaths::IsUnderDirectory(file,bank))return false;
     Texture->Modify();
     auto* data=NewObject<UAssetImportData>(Texture);

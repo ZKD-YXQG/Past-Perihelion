@@ -59,18 +59,38 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
         case U::Archive:
             CloseReel();CinemaMode(false);
             UGameplayStatics::OpenLevel(this,TEXT("/Engine/Maps/Entry"),true,TEXT("Helmet"));break;
+        case U::QuickMeridian:
+            if(!Campaign()){
+                if(Occupied[4]&&!arg)ReadSlot(4);
+                else if(Occupied[4]){NextSignal=true;Open(U::Fresh);}
+                else BeginMeridian(true);
+            }
+            break;
+        case U::NextMeridian:
+            if(s.Finish==P::Shelter||s.Finish==P::PassageSouth){
+                if(Occupied[4]){NextSignal=true;Open(U::Fresh);}
+                else BeginMeridian(false);
+            }
+            break;
+        case U::MeridianAct:
+            if(!Page&&J.Planet.Active())MeridianCommand(arg,aux);
+            break;
+        case U::MeridianControl:
+            if(!Page&&J.Planet.Active())MeridianCommand(M11::Orders+arg,aux);
+            break;
         case U::NewStory:case U::Landing:case U::RestartChapter:
+            NextSignal=false;
             DirectStart=op!=U::NewStory;
             if(Occupied[0])Open(U::Fresh);else StartRun(DirectStart);
             break;
-        case U::AcceptFresh:StartRun(DirectStart);break;
+        case U::AcceptFresh:if(NextSignal)BeginMeridian(!Campaign());else StartRun(DirectStart);break;
         case U::Home:Open(U::Retire);break;
         case U::AcceptRetire:if(!s.Finish)Stamp();Go(P::Atrium);break;
         case U::PickLoad:case U::ContinueSlot:ReadSlot(op==U::ContinueSlot?0:arg);break;
         case U::PickSave:
             Slot=arg;if(Slot<1||Slot>3)break;
             if(Occupied[Slot])Open(U::Overwrite);else if(StoreSlot(Slot))Back();break;
-        case U::ConfirmSave:if(StoreSlot(Slot)){Back();Back();}break;
+        case U::ConfirmSave:if(StoreSlot(Slot)){Back();if(Page==U::Save)Back();}break;
         case U::SetPreset:
             Quality=FMath::Clamp(arg,0,3);
             if(auto* settings=UGameUserSettings::GetGameUserSettings()){

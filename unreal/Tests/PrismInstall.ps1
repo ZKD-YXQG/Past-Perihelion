@@ -2,7 +2,7 @@
 # A self-test of a Windows build. Runs its own offscreen render and creates
 # a fresh profile. No keyboard events, real save slots, desktop or mic access.
 [CmdletBinding()]
-param([string]$Root="$PSScriptRoot/../ReleaseBuild/0.1.0/Win64",
+param([string]$Root="$PSScriptRoot/../ReleaseBuild/0.1.1/Win64",
       [string]$Engine,[switch]$Compact,[switch]$English,[switch]$RequireMaster)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/.."
@@ -27,7 +27,7 @@ if(!$task.WaitForExit(284000)){
     if(!$task.WaitForExit(12000)){$task.Kill($true)}
     throw 'Offscreen test timed out'
 }
-$r=@(Get-ChildItem -LiteralPath $path -Filter 'Check.txt' -File -Recurse|Where-Object {$_.Directory.Name -eq 'Install010'})
+$r=@(Get-ChildItem -LiteralPath $path -Filter 'Check.txt' -File -Recurse|Where-Object {$_.Directory.Name -eq 'Install011'})
 if($r.Count -ne 1){throw "Install report not found. Exit $($task.ExitCode)"}
 $report=Get-Content $r[0].FullName
 $report
@@ -52,8 +52,10 @@ if(@($report|Where-Object {$_ -like 'ROOM_OK circuit=*'}).Count -ne 3){throw 'Ch
 foreach($marker in @(' ranging$',' unknown$',' camera$',' stored=[1-9]')) {
     if(!($report -match $marker)){throw "Missing receiver stage $marker"}
 }
-for($n=0;$n -lt 28;++$n){
-    $name=if($n -lt 22){'Frame-{0:d2}.png' -f $n}else{'Plate-{0:d2}.png' -f ($n-21)}
+if($report -notcontains 'MERIDIAN_AUDIO_OK layers=19'){throw 'Missing cooked orchestra or field recordings'}
+if(@($report|Where-Object {$_ -like 'SHORE_OK*'}).Count -ne 8 -or $report -notcontains 'FLEET_OK live handoff'){throw 'Missing coastal scenes or fleet handoff'}
+for($n=0;$n -lt 36;++$n){
+    $name=if($n -lt 22){'Frame-{0:d2}.png' -f $n}elseif($n -lt 28){'Plate-{0:d2}.png' -f ($n-21)}else{'Shore-{0:d2}.png' -f ($n-28)}
     $picture=Join-Path $r[0].DirectoryName $name
     $full=[Drawing.Image]::FromFile($picture)
     try{

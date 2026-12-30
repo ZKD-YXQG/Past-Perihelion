@@ -8,9 +8,9 @@
 
 本分支的系统预览请用 **Start-HD.cmd** 单独启动。主菜单「系统剖视」可旋转查看机电管路和六层舱室。试航按 V 切换舰背镜头和测距重建，D 令艏左、艉右喷口同时工作，放手后由另外两个喷口制动。碎石环事件自动衔接辐射前沿。高清序章长 4 分 46 秒，字幕默认关闭。
 
-**[0.1.0「接力」· 本地预览](RELEASE-010.md)**　玩家扮演星舰主控智能。首轮建议从「新的远航」进入，想直接调度资源可选「冰原开局」。按 **L** 切换语言。原来的第一人称任务保留在「头盔记录」。两种玩法分开保存进度。
+**[0.1.1「子午线」· 本地预览](RELEASE-011.md)**　「新的远航」从装配和序曲开始。「冰原开局」直接复苏船员。「子午线」从先遣船回电开始。远航和子午线分别自动保存。按 L 切换语言。「头盔记录」保留第一人称旧版。
 
-[值班手册](试玩说明.txt) · [当前版本](RELEASE-010.md) · [故事](STORY.md) · [美术](ART.md) · [声音](Audio/README.md) · [鸿蒙移植](../harmony/Port.md)
+[值班手册](试玩说明.txt) · [当前版本](RELEASE-011.md) · [故事](STORY.md) · [美术](ART.md) · [声音](Audio/README.md) · [鸿蒙移植](../harmony/Port.md)
 
 ![星舰主控接入应急电池舱](../docs/kepler/Power-zh.png)
 
@@ -30,7 +30,7 @@
 
 Windows 使用 PowerShell 7、Visual Studio 2022 C++ 工具链和 UE 5.8。按下方 [Build](#build) 执行，将 `$ue` 设为本机引擎目录。Android 另需对应的 JDK、SDK 和 NDK。横屏 ARM64、ASTC 测试 APK 使用开发环境的测试签名。鸿蒙版本采用独立工程和原生播放器，详见[移植文档](../harmony/)。请保留 Geometry、Typography 的 UFS 目录以及 Acoustics、Prism 的 Cook 设置。
 
-源码自带六段 1920 × 804 的 `*_HD.mp4` 和旧版 `Vigil.mp4`。预览只使用本次 HD 剪辑，不加载旧版 4K 包。高清预览在 Windows 上优先使用系统播放器，解码失败时可自动尝试一次 Electra。使用 `-PPElectra` 可直接指定 Electra。「设置 → 显示与语言 → 航行记录」可在自动、高清与文字之间选择。文字模式可自由翻页，在当前页存档后能从该页继续。完整版本运行时可加 `-PPCompact` 强制使用高清版。`-PPSystemVideo` 选择 Windows 系统播放器，供排障使用。输出在 `ReleaseBuild/0.1.0`，便携压缩包位于本目录。[打包脚本](PortableNotes.ps1)将[试玩指南](Playtest.md)放在解压目录最外层，保留离线署名和许可。
+源码自带六段 1920 × 804 的 `*_HD.mp4` 和旧版 `Vigil.mp4`。预览只使用本次 HD 剪辑，不加载旧版 4K 包。高清预览在 Windows 上优先使用系统播放器，解码失败时可自动尝试一次 Electra。使用 `-PPElectra` 可直接指定 Electra。「设置 → 显示与语言 → 航行记录」可在自动、高清与文字之间选择。文字模式可自由翻页，在当前页存档后能从该页继续。完整版本运行时可加 `-PPCompact` 强制使用高清版。`-PPSystemVideo` 选择 Windows 系统播放器，供排障使用。输出在 `ReleaseBuild/0.1.1`，便携压缩包位于本目录。[打包脚本](PortableNotes.ps1)将[试玩指南](Playtest.md)放在解压目录最外层，保留离线署名和许可。
 
 [Checks](#checks) 给出规则、工地、整局、触控、影片和画面验证命令。`PrismPhoto` 后期机位使用隔离的示例进度。`PrismWatch` 通过实际游戏指令从自检推进，分别尝试独自留守和唤醒林娜后南下。`PrismMedia` 逐段播放，`PrismTransport` 检查读档续播及手动试航。`PrismMeeting` 用预先修通的走廊，实际接通供电和生命维持、复苏后两名船员，抓取两次见面和南侧冰裂缝。触控检查使用投影后的按钮坐标，在编辑器内模拟接触，移动设备仍需单独验收。截图保存在 `Saved/Screenshots`。
 
@@ -42,9 +42,9 @@ Windows 使用 PowerShell 7、Visual Studio 2022 C++ 工具链和 UE 5.8。按�
 
 Launch **Start-HD.cmd** for this study's independent profile. Open **Ship systems** to inspect the installed machinery, service circuits and six decks. V alternates between the dorsal lens and range reconstruction. D fires bow port and aft starboard, then the opposite pair fires on release. Debris handling leads directly into the radiation front. The HD prologue runs 4 min 46 s with captions off by default.
 
-**[0.1.0 Relay · Local preview](RELEASE-010.md#english)**　Play as the primary AI of a starship. Choose **New voyage** for the story or **Cold start** to command the crash site immediately. **L** switches language. **Helmet archive** keeps the original first-person campaign in separate save slots.
+**[0.1.1 Meridian · Local preview](RELEASE-011.md#english)**　New voyage starts with assembly and the overture. Cold start opens crew revival. Meridian opens the pioneers’ call. Voyage and Meridian have independent autosaves. L changes language. Helmet archive retains the earlier first-person mode.
 
-[Watch manual](Controls.en.txt) · [Release notes](RELEASE-010.md) · [Story](STORY.md) · [Art](ART.md) · [Sound](Audio/README.md) · [HarmonyOS](../harmony/README.md)
+[Watch manual](Controls.en.txt) · [Release notes](RELEASE-011.md) · [Story](STORY.md) · [Art](ART.md) · [Sound](Audio/README.md) · [HarmonyOS](../harmony/README.md)
 
 ![The AI routes a reserve bank to cabin heat](../docs/kepler/Power-en.png)
 
@@ -64,7 +64,7 @@ Launch **Start-HD.cmd** for this study's independent profile. Open **Ship system
 
 Use PowerShell 7, the Visual Studio 2022 C++ toolchain and UE 5.8 on Windows. Set `$ue` to your engine folder in [Build](#build). Android also requires compatible JDK, SDK and NDK installations. The landscape ARM64 ASTC preview APK uses a development test signature. [HarmonyOS](../harmony/) uses a separate project and native player. Keep Geometry and Typography staged as UFS and include Acoustics and Prism in the cook.
 
-The source tree includes six 1920 × 804 `*_HD.mp4` reels plus `Vigil.mp4` for the archive. This preview uses the new HD cut. Keep old UHD packs separate. Windows uses Media Foundation for HD with a single fallback to Electra. Use `-PPElectra` to force Electra. Settings → Flight log lets you choose automatic, HD or text playback. The reader bookmarks the current page when you save. Use `-PPCompact` to force HD playback. `-PPSystemVideo` requests the Windows system backend for troubleshooting. The archive target is `ReleaseBuild/0.1.0`. The portable zip is written here. [Portable notes](PortableNotes.ps1) put the [playtest guide](Playtest.md) at the root of each archive with offline credits and licenses.
+The source tree includes six 1920 × 804 `*_HD.mp4` reels plus `Vigil.mp4` for the archive. This preview uses the new HD cut. Keep old UHD packs separate. Windows uses Media Foundation for HD with a single fallback to Electra. Use `-PPElectra` to force Electra. Settings → Flight log lets you choose automatic, HD or text playback. The reader bookmarks the current page when you save. Use `-PPCompact` to force HD playback. `-PPSystemVideo` requests the Windows system backend for troubleshooting. The archive target is `ReleaseBuild/0.1.1`. The portable zip is written here. [Portable notes](PortableNotes.ps1) put the [playtest guide](Playtest.md) at the root of each archive with offline credits and licenses.
 
 [Checks](#checks) covers the rules, worksites, complete campaigns, touch, playback and image checks. Late-game `PrismPhoto` shots use isolated fixtures. `PrismWatch` drives normal game orders from diagnostics, trying the solo outpost and a trek with Lina. `PrismMedia` plays all reels. `PrismTransport` checks resume and manual flight. `PrismMeeting` starts with a repaired corridor and connects Power and Life Support to wake the remaining crew. It captures both greetings and the southern ice fault. Touch checks exercise projected button positions in the editor. Physical device testing is separate. Screenshots go to `Saved/Screenshots`.
 
@@ -77,23 +77,27 @@ Directed by ZKD-YXQG with development assistance from OpenAI GPT (Codex). [Licen
 ```powershell
 $ue = 'D:/Unreal/UE_5.8'
 ./Compile.ps1 -Engine $ue
-# Current local Windows preview.
+# 本地高清试玩输出 / Windows HD preview in ReleaseBuild/0.1.1/Win64
 ./Package.ps1 -Platform Win64 -Engine $ue -HDOnly
 ./Bundle.ps1 -HD
-./Package.ps1 -Platform Android -Engine $ue
+# Android is an experimental build target only.
+# ./Package.ps1 -Platform Android -Engine $ue
 ```
 
 ## Checks
 
-[接力专项验收 / Relay acceptance](../docs/project/RELAY.md) · [镜头和装配 / Shot and assembly checks](Art/Prologue/Shipyard.md)
+[子午线制作与验收 / Meridian checks](../docs/project/MERIDIAN.md) · [接力验收 / Relay](../docs/project/RELAY.md) · [镜头和装配 / Shot and assembly checks](Art/Prologue/Shipyard.md)
 
 
-[资源检查](Tests/PrismAssets.py) 会核对两端字幕、几何文件、声效素材和高清片段。加 `--plates D:/Prism/External` 可校验外部美术输入。Windows [成品检查](Tests/PrismInstall.ps1) 从压缩包的实际启动器进入，检查 11 个离屏画面与媒体轨。加 `-Root` 可指定解压目录。脚本新建测试目录，停用存档读取和写入。工程自带高清片段。仅完整版需要 `-RequireMaster` 及 `--master`。
+[资源检查](Tests/PrismAssets.py) 会核对两端字幕、几何文件、声效素材和高清片段。加 `--plates D:/Prism/External` 可校验外部美术输入。Windows [成品检查](Tests/PrismInstall.ps1) 从压缩包的实际启动器进入，检查 36 个离屏画面与媒体轨。加 `-Root` 可指定解压目录。脚本新建测试目录，停用存档读取和写入。工程自带高清片段。仅完整版需要 `-RequireMaster` 及 `--master`。
 
-[Asset checks](Tests/PrismAssets.py) verify subtitles on both platforms, geometry, effect sources and compact reels. Use `--plates D:/Prism/External` for the optional original art inputs. The [Windows installation check](Tests/PrismInstall.ps1) exercises the real launcher, eleven offscreen views and all six streams. Pass `-Root` for an extracted build. This check uses a fresh profile with save slots disabled. Use `-RequireMaster` and `--master` only for the full version.
+[Asset checks](Tests/PrismAssets.py) verify subtitles on both platforms, geometry, effect sources and compact reels. Use `--plates D:/Prism/External` for the optional original art inputs. The [Windows installation check](Tests/PrismInstall.ps1) exercises the real launcher, 36 offscreen views and all six streams. Pass `-Root` for an extracted build. This check uses a fresh profile with save slots disabled. Use `-RequireMaster` and `--master` only for the full version.
 
 ```powershell
 python Tests/PrismAssets.py
+python Tests/MeridianAssets.py
+./Tests/MeridianPlay.ps1 -Engine $ue -Mode Proof
+./Tests/MeridianPlay.ps1 -Engine $ue -Mode Branches
 python Tests/KeplerContinuity.py
 ./Tests/PrismPlay.ps1 -Mode PrismPhoto -Gallery Cabin -Width 1280 -Height 720 -Ink -Large
 python Tests/KeplerTypeAudit.py Saved/Cabin.log --strict
@@ -124,9 +128,9 @@ python Audio/CheckPrismStereo.py
 ./Tests/PrismPlay.ps1 -Engine $ue -Mode PrismMedia -Gallery CueSheet -Width 3840 -Height 2160 -MediaRate 60 -Large -Ink
 ./Tests/PrismPlay.ps1 -Engine $ue -Mode PrismMedia -Gallery Playback -Width 3840 -Height 2160 -MediaRate 60 -Large -Timing
 ./Tests/PrismPlay.ps1 -Engine $ue -Mode PrismMedia -Gallery HandheldTiming -Compact -English -Width 1280 -Height 720 -MediaRate 60 -Large -Timing
-./Tests/PrismInstall.ps1 -RequireMaster
+./Tests/PrismInstall.ps1 -Compact
 ./Tests/PrismInstall.ps1 -Compact -English
-python Tests/PrismArchive.py PastPerihelion-0.1.0-Win64-HD.zip
+python Tests/PrismArchive.py PastPerihelion-0.1.1-Win64-HD.zip
 ./EquatorCheck.ps1 -Engine $ue
 ./Traverse.ps1 -Engine $ue
 ```

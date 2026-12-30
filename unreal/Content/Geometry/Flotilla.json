@@ -1,0 +1,578 @@
+[
+  {
+    "part": "Badger",
+    "group": "01  /  RM-36 Badger",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 52290,
+    "triangles": 38540,
+    "objects": 7
+  },
+  {
+    "part": "BadgerEye",
+    "group": "01  /  RM-36 Badger",
+    "hinge": [
+      -0.7300000190734863,
+      0.0,
+      4.4679999351501465
+    ],
+    "vertices": 4628,
+    "triangles": 4460,
+    "objects": 1
+  },
+  {
+    "part": "Wheel0",
+    "group": "01  /  RM-36 Badger",
+    "hinge": [
+      2.943000078201294,
+      -1.9930000305175781,
+      0.7599999904632568
+    ],
+    "vertices": 12296,
+    "triangles": 8304,
+    "objects": 1
+  },
+  {
+    "part": "Wheel1",
+    "group": "01  /  RM-36 Badger",
+    "hinge": [
+      2.943000078201294,
+      1.9930000305175781,
+      0.7599999904632568
+    ],
+    "vertices": 12296,
+    "triangles": 8304,
+    "objects": 1
+  },
+  {
+    "part": "Heron",
+    "group": "02  /  E-14 Heron",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 23045,
+    "triangles": 20256,
+    "objects": 4
+  },
+  {
+    "part": "Duct0",
+    "group": "02  /  E-14 Heron",
+    "hinge": [
+      0.5299999713897705,
+      -4.184000015258789,
+      2.11299991607666
+    ],
+    "vertices": 7136,
+    "triangles": 5636,
+    "objects": 2
+  },
+  {
+    "part": "Fan0",
+    "group": "02  /  E-14 Heron",
+    "hinge": [
+      0.5299999713897705,
+      -4.184000015258789,
+      2.11299991607666
+    ],
+    "vertices": 1530,
+    "triangles": 900,
+    "objects": 1
+  },
+  {
+    "part": "Duct1",
+    "group": "02  /  E-14 Heron",
+    "hinge": [
+      0.5299999713897705,
+      4.184000015258789,
+      2.11299991607666
+    ],
+    "vertices": 7136,
+    "triangles": 5636,
+    "objects": 2
+  },
+  {
+    "part": "Fan1",
+    "group": "02  /  E-14 Heron",
+    "hinge": [
+      0.5299999713897705,
+      4.184000015258789,
+      2.11299991607666
+    ],
+    "vertices": 1530,
+    "triangles": 900,
+    "objects": 1
+  },
+  {
+    "part": "Petrel",
+    "group": "03  /  C-08 Petrel",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 35226,
+    "triangles": 27592,
+    "objects": 5
+  },
+  {
+    "part": "Scanner",
+    "group": "03  /  C-08 Petrel",
+    "hinge": [
+      0.03700000047683716,
+      0.0,
+      4.171999931335449
+    ],
+    "vertices": 464,
+    "triangles": 268,
+    "objects": 1
+  },
+  {
+    "part": "Exchange",
+    "group": "04  /  Morrow central",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 29367,
+    "triangles": 17596,
+    "objects": 4
+  },
+  {
+    "part": "Habitat",
+    "group": "05  /  Housing",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 19409,
+    "triangles": 10664,
+    "objects": 1
+  },
+  {
+    "part": "Conduit",
+    "group": "06  /  Pressure passage",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1016,
+    "triangles": 600,
+    "objects": 1
+  },
+  {
+    "part": "TidePier",
+    "group": "07  /  Fishing quay",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 10688,
+    "triangles": 6316,
+    "objects": 1
+  },
+  {
+    "part": "Hoist",
+    "group": "08  /  Tidal crane",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 3336,
+    "triangles": 2000,
+    "objects": 1
+  },
+  {
+    "part": "WindPost",
+    "group": "09  /  Cape Auster",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1254,
+    "triangles": 924,
+    "objects": 1
+  },
+  {
+    "part": "Turbine",
+    "group": "09  /  Cape Auster",
+    "hinge": [
+      4.78000020980835,
+      0.0,
+      58.013999938964844
+    ],
+    "vertices": 984,
+    "triangles": 816,
+    "objects": 1
+  },
+  {
+    "part": "Lifter",
+    "group": "10  /  Rescue gantry",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 24528,
+    "triangles": 22084,
+    "objects": 3
+  },
+  {
+    "part": "Foot",
+    "group": "11  /  Load bearing shoes",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 6080,
+    "triangles": 4912,
+    "objects": 1
+  },
+  {
+    "part": "Armour",
+    "group": "12  /  Supplemental shielding",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 5472,
+    "triangles": 2936,
+    "objects": 1
+  },
+  {
+    "part": "AuxFeed",
+    "group": "13  /  Service feed",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 2960,
+    "triangles": 1932,
+    "objects": 1
+  },
+  {
+    "part": "Clock",
+    "group": "14  /  Continental exchange",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 4852,
+    "triangles": 2956,
+    "objects": 2
+  },
+  {
+    "part": "Array",
+    "group": "15  /  Interferometer",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 4812,
+    "triangles": 3312,
+    "objects": 1
+  },
+  {
+    "part": "Buoy",
+    "group": "16  /  Drifter",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1474,
+    "triangles": 1192,
+    "objects": 1
+  },
+  {
+    "part": "Cache",
+    "group": "17  /  Field kit",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1336,
+    "triangles": 724,
+    "objects": 1
+  },
+  {
+    "part": "Tor",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 136,
+    "triangles": 68,
+    "objects": 1
+  },
+  {
+    "part": "Flint",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 102,
+    "triangles": 52,
+    "objects": 1
+  },
+  {
+    "part": "Sandstone",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 126,
+    "triangles": 60,
+    "objects": 1
+  },
+  {
+    "part": "Spire",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      5.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 606,
+    "triangles": 308,
+    "objects": 1
+  },
+  {
+    "part": "Rush",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      -10.388434410095215,
+      0.0,
+      0.0
+    ],
+    "vertices": 103,
+    "triangles": 68,
+    "objects": 1
+  },
+  {
+    "part": "Firegrass",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      -7.729467868804932,
+      0.0,
+      0.0
+    ],
+    "vertices": 102,
+    "triangles": 60,
+    "objects": 1
+  },
+  {
+    "part": "Straw",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      -2.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 24,
+    "triangles": 8,
+    "objects": 1
+  },
+  {
+    "part": "Agave",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      -8.0,
+      3.0,
+      0.0
+    ],
+    "vertices": 375,
+    "triangles": 212,
+    "objects": 1
+  },
+  {
+    "part": "Fir",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      12.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1543,
+    "triangles": 555,
+    "objects": 1
+  },
+  {
+    "part": "Grove",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      22.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 3892,
+    "triangles": 1492,
+    "objects": 1
+  },
+  {
+    "part": "Copse",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      30.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 470,
+    "triangles": 246,
+    "objects": 1
+  },
+  {
+    "part": "Sprig",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      0.0,
+      6.0,
+      0.0
+    ],
+    "vertices": 317,
+    "triangles": 240,
+    "objects": 1
+  },
+  {
+    "part": "KiteBird",
+    "group": "18  /  Herbarium",
+    "hinge": [
+      3.0,
+      6.0,
+      6.0
+    ],
+    "vertices": 108,
+    "triangles": 52,
+    "objects": 1
+  },
+  {
+    "part": "Rescue",
+    "group": "19  /  Solace tow launch",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 26916,
+    "triangles": 22704,
+    "objects": 2
+  },
+  {
+    "part": "LampPost",
+    "group": "20  /  Taxi lane",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 504,
+    "triangles": 328,
+    "objects": 1
+  },
+  {
+    "part": "Marker",
+    "group": "21  /  Delineator",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 186,
+    "triangles": 108,
+    "objects": 1
+  },
+  {
+    "part": "Slip",
+    "group": "22  /  Road checkpoint",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1952,
+    "triangles": 1032,
+    "objects": 1
+  },
+  {
+    "part": "Mooring",
+    "group": "23  /  Beacon net",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 468,
+    "triangles": 460,
+    "objects": 1
+  },
+  {
+    "part": "Seaclock",
+    "group": "19  /  Seaclock",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 33633,
+    "triangles": 28784,
+    "objects": 4
+  },
+  {
+    "part": "WindHouse",
+    "group": "20  /  Brinewind",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 9652,
+    "triangles": 5832,
+    "objects": 3
+  },
+  {
+    "part": "WindRunner",
+    "group": "20  /  Brinewind",
+    "hinge": [
+      0.0,
+      0.0,
+      14.899999618530273
+    ],
+    "vertices": 6454,
+    "triangles": 4040,
+    "objects": 2
+  },
+  {
+    "part": "RaftWorks",
+    "group": "21  /  Floating gardens",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 24480,
+    "triangles": 14456,
+    "objects": 2
+  }
+]

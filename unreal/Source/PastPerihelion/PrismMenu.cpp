@@ -65,17 +65,18 @@ void Frame::menu(){
     const bool has=Q.Occupied[0];
     auto link=[&](int i,FString title,FString desc,int op,int arg,bool focus){
         const float rise=Ease((Time-.028f*i)*3.73f);
-        const float x0=x-16.f*(1-rise),y0=y+72.f*i;
-        if(op==U::ContinueSlot){
+        const float x0=x-16.f*(1-rise),y0=y+68.f*i;
+        if(op==U::ContinueSlot||op==U::QuickMeridian){
             while(desc.Contains(TEXT("  ")))desc.ReplaceInline(TEXT("  "),TEXT(" "));
         }
-        const bool over=hit(x0-11,y0-4,op==U::ContinueSlot?425.f:377.f,65,op,arg,0,focus);
+        const bool restart=op==U::QuickMeridian&&Q.Occupied[4];
+        const bool over=hit(x0-11,y0-4,op==U::ContinueSlot?425.f:restart?345.f:377.f,65,op,arg,0,focus);
         const float a=over?Ease(Q.HoverAge*5.9f):0;
         const C tint=A(over||focus?Gold:Mute,rise);
         const float off=x0+54+6*a;
         const float base=y0+27;
         if(focus||over){
-            fade(x0-9,y0-4,420,64,A(tint,.114f+.096f*a),true);
+            fade(x0-9,y0-4,restart?335:420,64,A(tint,.114f+.096f*a),true);
             line(x0-8,y0-4,x0+32+110*a,y0-4,A(tint,.71f));
             line(x0-8,y0+60,x0+32+110*a,y0+60,A(tint,.71f));
             diamond(x0-9,base,4.5f,tint,1.42f);
@@ -86,6 +87,11 @@ void Frame::menu(){
         }else if(op==U::ContinueSlot){
             arc(sx,base,12,36,316,tint,1.54f);
             line(sx,base,sx,base-7,tint,1.6f);line(sx,base,sx+5,base+3,tint,1.6f);
+        }else if(op==U::QuickMeridian){
+            circle(sx,base,12,tint);
+            arc(sx,base,16,42.f+21.f*Time,167.f+21.f*Time,tint,1.54f);
+            line(sx-12,base+4,sx+12,base-4,tint);
+            diamond(sx+9,base-3,3.33f,tint);
         }else if(op==U::Landing){
             for(int j=0;j<3;++j){
                 const float q=FMath::DegreesToRadians(60.f*j);
@@ -103,7 +109,14 @@ void Frame::menu(){
         }
         line(x0+41,y0+9,x0+41,y0+45,A(tint,.49f));
         label(title,off,y0-3,23,A(over||focus?Ivory:White,rise),245,Title);
-        label(desc,off,y0+32,13,A(over||focus?White:Mute,rise),op==U::ContinueSlot?352.f:307.f,Book);
+        label(desc,off,y0+32,13,A(over||focus?White:Mute,rise),op==U::ContinueSlot?352.f:restart?265.f:307.f,Book);
+        if(restart){
+            const bool hot=hit(x0+340,y0-1,84,59,U::QuickMeridian,1);
+            const C accent=A(hot?Gold:Mute,rise);
+            line(x0+340,y0+9,x0+340,y0+47,A(accent,.43f));
+            mid(PP_WORD("重开","Restart"),x0+384,y0+16,15,accent,79,Strong);
+            return;
+        }
         const float index=x0+343;
         if(over||focus){
             const float fx=index-23+10*a;
@@ -113,11 +126,13 @@ void Frame::menu(){
         end(Digits(i+1),index+11,y0+4,14,A(tint,.89f),35,Title);
     };
     int i=0;
-    if(has){link(0,PP_WORD("继续指挥","Continue"),Q.Files[0],U::ContinueSlot,0,true);++i;}
+    if(has){link(0,PP_WORD("继续远航","Resume voyage"),Q.Files[0],U::ContinueSlot,0,true);++i;}
     link(i++,PP_WORD("新的远航","New voyage"),PP_WORD("从地球同步轨道开始","Begin in Earth orbit"),U::NewStory,0,!has);
     link(i++,PP_WORD("冰原开局","Cold start"),PP_WORD("跳至坠毁后的主控自检","Go straight to the crash site"),U::Landing,0,false);
+    link(i++,Q.Occupied[4]?PP_WORD("继续子午线","Resume Meridian"):PP_WORD("子午线","Meridian"),
+        Q.Occupied[4]?Q.Files[4].LeftChop(27).TrimEnd():FString(PP_WORD("独立开局   /   前哨来电","New chapter   /   Incoming hail")),U::QuickMeridian,0,false);
     link(i++,PP_WORD("头盔记录","Helmet archive"),PP_WORD("0.0.6   /   船员第一人称体验","0.0.6   /   Crew perspective"),U::Archive,0,false);
-    const float by=D-116;
+    const float by=D-99;
     for(int j=0;j<4;++j){
         const int actions[]={U::Load,U::Settings,U::Help,U::Exit};
         auto caption=j==0?PP_WORD("读取记录","Load"):j==1?PP_WORD("设置","Settings"):j==2?PP_WORD("指引","Guide"):PP_WORD("退出","Exit");
@@ -155,7 +170,7 @@ void Frame::menu(){
     end(En?TEXT("EARTH    /    KEPLER YARD"):TEXT("地球同步轨道     /     开普勒船坞"),W-74,D-77,18,Ivory,361,Book);
     line(x-7,D-51,W-71,D-51,A(Gold,.36f));
     diamond(X,D-51,4.5f,A(Gold,.77f));
-    label(TEXT("PP  /  0.1.0    RELAY     HD"),x-4,D-38,13,A(White,.72f),322,Mono);
+    label(TEXT("PP  /  0.1.1    MERIDIAN     HD"),x-4,D-38,13,A(White,.72f),322,Mono);
     end(PP_WORD("本地预览","Local preview"),W-72,D-41,14,Mute,411);
 }
 void Frame::loading(int reel)const{
@@ -269,7 +284,7 @@ void Frame::sheets(){
         case U::Options:districts();break;
         case U::Settings:settings();break;
         case U::Save:case U::Load:files();break;
-        case U::Help:guide();break;
+        case U::Help:if(J.Planet.Active())mHelp();else guide();break;
         case U::Crisis:events();break;
         case U::Crew:crew();break;
         case U::Bill:law();break;
@@ -387,25 +402,29 @@ void Frame::files(){
     bool save=Q.Page==U::Save;
     float x=X-408,y=Y-311+21*(1-In);
     panel(x,y,816,622);x+=38;
-    heading(x,y+26,740,save?PP_WORD("写入记录","Save voyage"):PP_WORD("读取记录","Load voyage"),TEXT("RELAY    /    010"));
-    for(int i=0;i<4;++i){
-        float row=y+131+105.f*i;
-        rect(x,row,740,92,A(White,.047f));
-        label(i?Digits(i):TEXT(" A"),x+17,row+22,28,i?White:Jade,77,Title);
-        label(i?PP_WORD("手动存档","Manual record"):PP_WORD("自动存档","Autosave"),x+92,row+13,18,White,311,Strong);
-        label(Q.Files[i],x+92,row+51,15,Mute,417);
-        if(i||!save)button(x+536,row+23,185,46,save?PP_WORD("写入","Save"):PP_WORD("进入","Load"),
+    heading(x,y+26,740,save?PP_WORD("写入记录","Save voyage"):PP_WORD("读取记录","Load voyage"),TEXT("MERIDIAN    /    011"));
+    const int order[]={0,4,1,2,3};
+    for(int j=0;j<5;++j){
+        const int i=order[j];
+        const bool manual=i>0&&i<4;
+        float row=y+124+84.f*j;
+        rect(x,row,740,75,A(White,.047f));
+        label(manual?Digits(i):i==4?TEXT(" M"):TEXT(" A"),x+17,row+17,27,manual?White:i==4?Gold:Jade,66,Title);
+        label(manual?PP_WORD("手动存档","Manual record"):i==4?PP_WORD("子午线自动存档","Meridian autosave"):PP_WORD("远航自动存档","Voyage autosave"),x+92,row+8,17,White,363,Strong);
+        label(Q.Files[i],x+92,row+41,15,Mute,430);
+        if(manual||!save)button(x+536,row+14,185,46,save?PP_WORD("写入","Save"):PP_WORD("进入","Load"),
             save?U::PickSave:Q.Occupied[i]?U::PickLoad:0,i,Jade,save&&i==1,!save&&Q.Campaign()?.59f:0);
     }
-    label(PP_WORD("棱镜空间的进度按已重连的通道保存。旧存档请从头盔记录进入。","Completed links are saved. Open Helmet archive for older records."),x,y+566,15,Mute,739);
+    label(PP_WORD("两条航程分别自动保存。手动档可以在航程间共用。","Voyage and Meridian autosave separately. Manual slots are shared."),x,y+566,15,Mute,739);
 }
 void Frame::confirm(){
     float x=X-343,y=Y-164+19*(1-In);
     panel(x,y,686,328,Amber);x+=35;
     const bool fresh=Q.Page==U::Fresh,home=Q.Page==U::Retire,save=Q.Page==U::Overwrite;
-    heading(x,y+26,616,save?PP_WORD("覆盖这条记录？","Replace this record?"):fresh?PP_WORD("开始新的航次？","Start a new voyage?"):
+    heading(x,y+26,616,save?PP_WORD("覆盖这条记录？","Replace this record?"):fresh&&Q.NextSignal?PP_WORD("重新接收前哨来电？","Restart Meridian?"):fresh?PP_WORD("开始新的航次？","Start a new voyage?"):
         home?PP_WORD("返回主菜单？","Return to the menu?"):PP_WORD("退出游戏？","Close the game?"),TEXT("CONFIRM    /    07"),Amber);
-    FString explain=save?Q.Files[Q.Slot]:fresh?PP_WORD("新的自动存档将取代上一次自动存档。三个手动槽位不受影响。","This replaces your autosave. Your three manual slots are preserved."):
+    FString explain=save?Q.Files[Q.Slot]:fresh&&Q.NextSignal?PP_WORD("只替换子午线的自动记录。冰原进度和手动档会保留。","Only the Meridian autosave will be replaced. Voyage and manual records stay intact."):
+        fresh?PP_WORD("仅替换远航自动档。子午线进度和手动档会保留。","Only the voyage autosave changes. Meridian and manual records stay intact."):
         Q.Campaign()&&!S.Finish?PP_WORD("当前进度会写入自动存档。","Your current progress will be saved."):PP_WORD("已有记录将保留。","Your saved records are preserved.");
     wrap(explain,x,y+132,611,19,White);
     button(x,y+241,195,51,PP_WORD("取消","Cancel"),U::Close);

@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT
+// Ray/sphere intersection keeps the limb smooth even on a large map zoom.
+float3 ray=normalize(-EyeDir)*float3(1,-1,1);
+float3 p=FromCentre.rgb*float3(1,-1,1);
+float t=-dot(ray,p);
+float q=length(cross(ray,p));
+float2 spaceUV=float2(.5+atan2(ray.y,ray.x)*.15915494,.5-asin(clamp(ray.z,-.99999,.99999))*.318309886);
+float3 stars=Texture2DSampleLevel(Star,StarSampler,spaceUV,.51).rgb;
+float shell=exp(-max(0.,q-1.)*45.);
+float wide=exp(-max(0.,q-1.)*4.1);
+float3 veil=float3(.0021,.0063,.012)+float3(.006,.034,.046)*wide+stars*.893;
+if(t<0.)return veil;
+float3 forward=normalize(p);
+float3 right=normalize(cross(float3(0,0,1),forward));
+float3 up=normalize(cross(forward,right));
+float3 sun=normalize(up*.482-right*.739+forward*.327);
+float backlit=saturate(dot(normalize(p+t*ray),sun)+.416);
+float3 halo=veil+(.218+backlit)*(float3(.057,.266,.556)*shell+float3(.047,.079,.096)*shell*shell);
+if(q>1.002)return halo;
+float3 n=normalize(p+(t-sqrt(saturate(1.-q*q)))*ray);
+float lambert=dot(n,sun);
+float lon=atan2(n.y,n.x);
+float lat=asin(clamp(n.z,-.999999,.999999));
+float2 uv=float2(lon*.159154943+.5,.5-lat*.318309886);
+float4 terrain=Texture2DSampleLevel(Topo,TopoSampler,uv,.128);
+float4 cliff=Texture2DSampleLevel(Topo,TopoSampler,uv+float2(.000446,-.00056),.226);
+float2 wind=uv+float2(Clock*.000087+sin(lat*14.+Epoch*.011)*.003,0.);
+float4 cloud=Texture2DSampleLevel(Topo,TopoSampler,wind,.719);
+float4 small=Texture2DSampleLevel(Topo,TopoSampler,uv*float2(4.,3.)+float2(.125,.114),.256);
+float4 shade=Texture2DSampleLevel(Topo,TopoSampler,wind+float2(.003,-.002),.327);
+float relief=saturate(.63+1.41*(cliff.r-terrain.r)+.49*(cliff.b-terrain.b));
+float wet=saturate(terrain.g*1.21+small.g*.243);
+float land=smoothstep(.49,.514,terrain.r);
+float snow=smoothstep(.578,.881,abs(n.z)+.164*(terrain.b-.479)+.119*(small.b-.53));
+float3 sea=lerp(float3(.003,.034,.086),float3(.012,.176,.215),smoothstep(.35,.51,terrain.r));
+float3 dry=lerp(float3(.316,.21,.108),float3(.047,.145,.068),wet)*(.57+.651*small.b);
+dry=lerp(dry,float3(.263,.254,.205),saturate((terrain.r-.589)*2.57));
+dry=lerp(dry,float3(.491,.419,.272),1.-smoothstep(.494,.531,terrain.r));
+float3 base=lerp(sea,dry*(.378+relief),land);
+base=lerp(base,float3(.564,.691,.742)*(.649+.63*relief),snow);
+float d=smoothstep(.464,.877,cloud.a*.917+small.b*.293);
+float shadow=smoothstep(.332,.893,shade.a);
+base*=1.-shadow*.47;
+float3 waterGlint=pow(saturate(dot(reflect(ray,n),sun)),93.)*float3(.87,.786,.607)*(1.-land)*(1.-snow);
+float3 clouds=lerp(float3(.501,.641,.721),float3(1.,.968,.917),saturate(.56+2.18*(cloud.a-shade.a)));
+base=lerp(base+waterGlint,clouds,d*.897);
+float daylight=smoothstep(-.193,.086,lambert);
+float3 lit=base*(float3(.017,.04,.081)+daylight*(.127+1.016*pow(saturate(lambert),.67)));
+float3 haze=float3(.092,.344,.724);
+float rim=1.-saturate(dot(n,-ray));
+lit+=haze*(.063+daylight*.612)*(pow(rim,2.133)+pow(rim,9.771));
+lit+=float3(.79,.344,.148)*exp(-143.*lambert*lambert)*(.065+.32*d);
+lit+=float3(.103,.547,.667)*(.26+backlit)*pow(rim,14.);
+float2 cell=abs(frac(float2(lon,lat)*3.81971863+.5)-.5);
+float lineWidth=lerp(.002,.01,rim);
+float graticule=1.-smoothstep(lineWidth*.1,lineWidth*2.,min(cell.x,cell.y));
+lit+=float3(.034,.085,.088)*graticule*(.647-.33*daylight);
+lit+=float3(.341,.217,.078)*.52*exp(-1437.*abs(lat));
+// Cities glow only round reporting exchanges. Pitch and yaw match Atlas[].
+float2 pins[6]={float2(.3,32.25),float2(18.6,-10.8),float2(-15.45,71.6),
+    float2(-6.5,-58.25),float2(12.05,118.75),float2(26.4,-143.5)};
+[unroll]for(int j=0;j<6;++j){
+    float2 a=pins[j]*.017453293;
+    float3 unit=float3(cos(a.x)*cos(a.y),cos(a.x)*sin(a.y),sin(a.x));
+    float o=length(n-unit);
+    float enabled=fmod(floor(Power/(1<<j)),2.);
+    float lights=pow(saturate(.78*small.b+terrain.b*.61),4.)*exp(-o*39.);
+    lit+=enabled*(lights+.98*exp(-o*110))*float3(1.19,.719,.24)*(1.-.766*daylight);
+}
+return lerp(lit*1.58,halo,smoothstep(.997,1.002,q));

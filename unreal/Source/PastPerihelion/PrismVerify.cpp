@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "PrismVerify.h"
 #include "PrismPawn.h"
+#include "MeridianStage.h"
 #if PLATFORM_WINDOWS
 #include "Engine/Texture2D.h"
 #include "Components/StaticMeshComponent.h"
@@ -38,10 +39,10 @@ void Tick(APrismPawn& game){
         P::Checklist,P::Checklist,P::Pilotage,P::SleepFilm,P::RingFilm,P::FlareFilm,P::LastBurn,P::HullFilm,
         P::Safing,P::Safing,P::DescentFilm,P::SelfCheck,P::Field,P::Field,P::Field,P::Field};
     static_assert(UE_ARRAY_COUNT(steps)==Lost+1);
-    static const FString dir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Install010"));
+    static const FString dir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Install011"));
     static int stage=0,plate=0;
     static double start=FPlatformTime::Seconds();
-    static FString report=TEXT("Past Perihelion 0.1.0\n");
+    static FString report=TEXT("Past Perihelion 0.1.1\n");
     static FString picture;
     static bool stopped=false;
     if(stopped)return;
@@ -53,6 +54,72 @@ void Tick(APrismPawn& game){
         FFileHelper::SaveStringToFile(report,*(dir/TEXT("Check.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
         FPlatformMisc::RequestExitWithStatus(false,code);
     };
+    // Continue through the cooked coast. This is reached only by the explicit
+    // isolated verification mode. Use the production simulation to cruise
+    // between screenshots, and the normal actions for every transition.
+    if(stage==UE_ARRAY_COUNT(steps)){
+        static int spot=0;
+        auto& n=game.J.Planet;
+        auto* world=game.MeridianArt.Get();
+        if(!world||!world->Ready||!world->Heaven||!world->Port||world->Models.Library.Num()<48||
+            !n.Valid()||FPlatformTime::Seconds()-start>26.){
+            finish(TEXT("Missing Meridian scene"),31);return;
+        }
+        if(picture.IsEmpty()){
+            if(FPlatformTime::Seconds()-start<.83)return;
+            picture=dir/FString::Printf(TEXT("Shore-%02d.png"),spot);
+            FScreenshotRequest::RequestScreenshot(picture,false,false,false,FIntRect(),true);
+            report+=FString::Printf(TEXT("SHORE_OK shot=%d stage=%d active=%d\n"),spot,n.Stage,n.Audience());
+            return;
+        }
+        if(FScreenshotRequest::IsScreenshotRequested()||disk.FileSize(*picture)<1)return;
+        start=FPlatformTime::Seconds();picture.Reset();
+        auto order=[&](int op,int arg=0){game.Act(U::MeridianAct,op,arg);};
+        switch(++spot){
+        case 1:
+            for(int j=0;j<3;++j)order(M11::Listen);
+            for(int j=0;j<3;++j)order(M11::Adapt,0);
+            order(M11::Lift);order(M11::Assist);
+            for(int j=0;j<85;++j)n.Update(.226f,{});
+            if(n.Stage!=M11::Transfer){finish(TEXT("Flight unavailable"),31);return;}
+            break;
+        case 2:
+            for(int j=0;n.Stage==M11::Transfer&&j<420;++j)n.Update(.18f,{});
+            game.MeridianChanged(M11::Transfer,false);
+            if(!n.Driving()){finish(TEXT("No coast"),31);return;}
+            break;
+        case 3:
+            if(!world->Frame||world->Vehicle!=0||world->Region!=0||!world->Ocean){finish(TEXT("Vehicle binding"),32);return;}
+            order(M11::Assist);
+            for(int j=0;n.Driving()&&j<285;++j)n.Update(.15f,{0,0,0,false,true});
+            game.MeridianChanged(M11::Surface,false);
+            order(M11::Listen);order(M11::Listen);
+            if(n.Stage!=M11::Globe||n.Online()!=1||n.Path(0,0).Size<2){finish(TEXT("Terrestrial link"),33);return;}
+            order(M11::Route,0);
+            break;
+        case 4:order(M11::Field,1);break;
+        case 5:
+            if(world->Vehicle!=1||!world->Duct[0]||!world->Fan[1]){finish(TEXT("Missing Heron"),34);return;}
+            order(M11::Helm,2);break;
+        case 6:
+            if(world->Vehicle!=2||!world->Scope||n.Service(0)!=0){finish(TEXT("Missing Petrel"),34);return;}
+            order(M11::TakeMap);
+            game.Act(U::MeridianControl,1,4);
+            break;
+        case 7:
+            if(n.Stage!=M11::Globe||game.FocusTab!=4){finish(TEXT("No route table"),35);return;}
+            order(M11::Monitor,0);
+            for(int j=0;j<30;++j)n.Update(.16f,{});
+            break;
+        default:
+            if(!n.Rider||n.Car.Speed<5||world->Vehicle!=0||!world->Civic){finish(TEXT("Missing convoy"),35);return;}
+            n.Update(.021f,{.5f,.3f,0,false,false});
+            if(n.Rider||n.Car.Speed<5||n.Service(0)!=0){finish(TEXT("Fleet transfer failed"),35);return;}
+            report+=TEXT("FLEET_OK live handoff\n");
+            finish(TEXT("INSTALL_OK"),0);return;
+        }
+        return;
+    }
     static double batteryStarted=0.;
     if(stage==LastSeconds&&game.J.PhaseId==P::DescentFilm&&!picture.IsEmpty()){
         const double spent=FPlatformTime::Seconds()-batteryStarted;
@@ -89,7 +156,9 @@ void Tick(APrismPawn& game){
                 finish(TEXT("Archive did not close"),9);return;
             }
         }
-        if(++stage>=UE_ARRAY_COUNT(steps)){finish(TEXT("INSTALL_OK"),0);return;}
+        if(++stage>=UE_ARRAY_COUNT(steps)){
+            start=FPlatformTime::Seconds();game.BeginMeridian(true);return;
+        }
         start=FPlatformTime::Seconds();
         // Use normal controls for the scan, a first awakening and a return
         // trip. These branches run only in the isolated offscreen probe.
@@ -188,6 +257,18 @@ void Tick(APrismPawn& game){
             }
         }
         report+=FString::Printf(TEXT("ECHO_OK clips=%d\n"),int32(UE_ARRAY_COUNT(signals)));
+        constexpr const TCHAR* layers[]={
+            TEXT("Yard"),TEXT("Berth"),TEXT("Approach"),TEXT("Front"),TEXT("Strike"),TEXT("Land"),
+            TEXT("Watch"),TEXT("Dream"),TEXT("Course"),TEXT("Drift"),TEXT("Table"),TEXT("Flight"),
+            TEXT("Tideglass"),TEXT("Surf"),TEXT("Truck"),TEXT("Fan"),TEXT("Wake"),TEXT("Rain"),TEXT("Marsh")};
+        for(int i=0;i<UE_ARRAY_COUNT(layers);++i){
+            const FString path=FString::Printf(TEXT("/Game/Prism/Meridian/M11_%s.M11_%s"),layers[i],layers[i]);
+            const auto* clip=LoadObject<USoundWave>(nullptr,*path);
+            if(!clip||clip->GetDuration()<(i<6?(i==2?95.f:P::ClipDuration[i]-.1f):1.f)){
+                report+=path+TEXT("\n");finish(TEXT("Missing Meridian sound"),29);return;
+            }
+        }
+        report+=FString::Printf(TEXT("MERIDIAN_AUDIO_OK layers=%d\n"),int32(UE_ARRAY_COUNT(layers)));
         disk.MakeDirectory(*dir,true);
     }
     FString info;

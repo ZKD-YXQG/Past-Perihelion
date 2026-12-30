@@ -1,4 +1,13 @@
-PAST PERIHELION    0.1.0    RELAY · LOCAL PREVIEW
+PAST PERIHELION    0.1.1    MERIDIAN · LOCAL PREVIEW
+
+The pioneers call
+  Start Meridian directly or answer at either successful ice ending. Choose fittings with 1 or 2 and cargo with 1 to 3, then press F.
+  W/S pitch. A/D steer. G guides. V changes camera. At Morrow, take Badger to the exchange to deliver the ship clock.
+  WASD drives. Shift brakes. Hold F when stopped. G guides the approach. Steer to take over. Space climbs and C descends on Heron.
+  E scans for field notes. Stop on Badger, climb above 19 m AGL on Heron or slow below 48 km/h on Petrel. R recalls. Right drag looks around.
+  Tab switches views. Use 1 to 3 in the field to switch craft. On the globe use 1 to 6 for outposts, Q/E for pages and N for a day. F1 help. H hides the HUD.
+  Assign a run and join the fleet camera in Routes. Select Joint works at a station for paired discoveries. Council tracks orbital goals.
+  Optionally close the game and run Import-010.cmd to copy 0.1.0 records to empty slots. See RELEASE-011.md.
 
 First contact
   A blue pulse outlines your hull. Wait for panels, Earth and the stars to resolve, then inspect your readings. V swaps the feeds in flight.
@@ -27,7 +36,7 @@ Getting started
 General controls
   L switches between English and Simplified Chinese. Esc goes back or pauses. Tab hides or restores the interface. Click a control to use it. For holds, keep the button pressed until the ring fills. Let go early to cancel.
   F or Enter uses the marked action. Settings cover quality, frame cap, volume, flight assistance, the opening guide and automatic pauses for storms or outages.
-  Command mode has an autosave and three manual slots. F5 overwrites manual slot 1. F9 loads it. A new campaign replaces the autosave. Use a manual slot before starting over.
+  Voyage and Meridian each autosave separately and share three manual slots. F5 saves to slot one, confirming replacements. F9 reads it. Use a manual slot before restarting.
   Saving in the prism keeps completed links. Loading returns to a paused map. Unfinished links, couplings and switches cost nothing. Both endings take an automatic checkpoint immediately before the final order.
 
 From departure to impact

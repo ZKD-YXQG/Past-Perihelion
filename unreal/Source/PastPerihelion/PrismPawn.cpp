@@ -90,10 +90,11 @@ void APrismPawn::BeginPlay(){
     TouchTest=Capture&&FParse::Param(FCommandLine::Get(),TEXT("PrismTouch"));
     if(Capture)TickCount=-41;
 #endif
-    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.1.0 textures=%d"),Art.Num());
+    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.1.1 textures=%d"),Art.Num());
 }
 void APrismPawn::EndPlay(const EEndPlayReason::Type Reason){
-    ClearEcho();CloseReel();CinemaMode(false);
+    EndMeridianSounds();ClearEcho();CloseReel();CinemaMode(false);
+    if(IsValid(RingOut))RingOut->Stop();
     for(UAudioComponent* SoundLayer:Music)if(IsValid(SoundLayer))SoundLayer->Stop();
     for(UAudioComponent* loop:Ambience)if(IsValid(loop))loop->Stop();
     for(UAudioComponent* voice:NozzlePickups)if(IsValid(voice))voice->Stop();
@@ -138,9 +139,11 @@ void APrismPawn::Go(int32 phase,bool fromSave){
     if(phase==PP7::Field&&!fromSave&&J.S.Clock==0)MoveTo(PP7::Berths,true);
     const bool clip=InFilm();
     const int32 stage=clip||phase==PP7::Atrium?0:
-        phase==PP7::Lattice?2:
+        phase==PP7::Meridian?7:phase==PP7::Lattice?2:
         phase==PP7::Field||phase==PP7::SelfCheck?3:1;
     ResetEcho(fromSave);
+    if(stage==7){MeridianChanged(-1,false);if(Scene==stage)MeridianScene(0);}
+    else EndMeridianSounds();
     PrepareScene(stage);
     if(phase==PP7::Field){
         if(!J.S.Started)Open(PrismUI::Crew);
@@ -150,7 +153,11 @@ void APrismPawn::Go(int32 phase,bool fromSave){
         ResumeAt=fromSave?FMath::Clamp(J.Seconds,0.f,PP7::ClipDuration[PP7::ReelOf(phase)]-.3f):0.f;
         BeginReel();
     }else CinemaMode(phase==PP7::Atrium);
-    Theme(clip?-1:phase==PP7::Atrium?0:stage==3?3:stage==2?2:phase>=PP7::LastBurn?4:1);
+    // The existing bed carries the player through video startup. A new
+    // voice assumes the mix only after the decoder presents a picture.
+    if(!clip||Reading)Theme(stage==7?MeridianTheme():phase==PP7::Atrium?0:stage==3?3:stage==2?2:
+        phase==PP7::Safing?7:phase==PP7::Destination||phase==PP7::Handoff?6:
+        phase>=PP7::LastBurn?4:1);
     if(!fromSave&&phase!=PP7::Atrium&&phase!=PP7::Lattice&&phase!=PP7::Field)Stamp();
     UE_LOG(LogTemp,Display,TEXT("PRISM_PHASE %d scene=%d resume=%d"),phase,stage,int32(fromSave));
 }
@@ -340,6 +347,7 @@ void APrismPawn::Tick(float dt){
     Uptime+=dt;Ripple+=dt;PageAge+=dt;ActiveAge+=dt;
     ToastTime=FMath::Max(0.f,ToastTime-dt);Blink=FMath::Max(0.f,Blink-dt);
     FeedbackTime=FMath::Max(0.f,FeedbackTime-dt);Inhibit=FMath::Max(0.f,Inhibit-dt);
+    if(J.Planet.Active())DriveKeys={};
     if(PrismVerify::Active())PrismVerify::Tick(*this);
     else Handle(dt);
 #if WITH_EDITOR

@@ -206,7 +206,7 @@ const TCHAR* Finale(int32 i){
 const TCHAR* Story(int32 i){
     static const Pair a[]={
         P7PAIR("第三场寒潮过去后，由我决定留下或出发。","Once the third storm clears I decide whether to stay or go."),
-        P7PAIR("曙光上第一盏长明灯亮了。今后每过一小时，我都会发出我们的坐标。有人在信标的底座上刻下三个名字，在旁边又刻了我的舰号。","Our first permanent light burns on Eos. I will send our coordinates every hour. Three names are carved into the base of the beacon. Beside them is my hull number."),
+        P7PAIR("北方冰原上亮起了我们的第一盏长明灯。今后每过一小时，我都会发出我们的坐标。有人在信标的底座上刻下三个名字，在旁边又刻了我的舰号。","Our first permanent light burns on the northern shelf. I will send our coordinates every hour. Three names are carved into the base of the beacon. Beside them is my hull number."),
         P7PAIR("反应堆留在雪里。我搬进雪橇上一只保温箱，借贺岚的镜头，看见一条没有积雪的河。叶乔说，天亮就可以播种了。","The reactor stays in the snow. I ride in an insulated case. Through Lan's camera I see a river with bare banks. Qiao says we can plant at first light."),
         P7PAIR("舱温在零下四度以下持续了七小时。供暖管被冻裂了。","Seven hours below −4°C split the heating line."),
         P7PAIR("断粮或断水持续了十一小时。船员已无法继续作业。","Eleven hours without food or water ended the watch."),
@@ -217,6 +217,7 @@ const TCHAR* Story(int32 i){
 }
 const TCHAR* Chapter(int32 i){
     if(i==PP7::Field||i==PP7::Lattice)return PP_WORD("冰原调度","Eos command");
+    if(i==PP7::Meridian)return PP_WORD("子午线","Meridian");
     if(i==PP7::SelfCheck)return PP_WORD("坠毁自检","Cold reboot");
     if(i<PP7::RingFilm)return PP_WORD("地球同步轨道","Earth orbit");
     if(i<PP7::LastBurn)return PP_WORD("巨行星碎石环","Aegir ring");

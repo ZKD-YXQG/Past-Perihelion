@@ -10,7 +10,7 @@ $rel=[IO.Path]::GetRelativePath($PSScriptRoot,$target).Replace('\','/')
 if($rel -notmatch '^(Saved|ReleaseBuild)/[^.].+'){throw 'Choose a build directory'}
 $files=[ordered]@{
     'Playtest.md'='README.md'
-    'RELEASE-010.md'='RELEASE-010.md'
+    'RELEASE-011.md'='RELEASE-011.md'
     '试玩说明.txt'='试玩说明.txt'
     'Controls.en.txt'='Controls.en.txt'
     'NOTICE.txt'='NOTICE.txt'
@@ -21,6 +21,7 @@ $files=[ordered]@{
     'Audio/VSCO-manifest.json'='Audio/VSCO-manifest.json'
     'Audio/PrismSources/sources.json'='Audio/PrismSources/sources.json'
     'Audio/PrismStage/recordings.json'='Audio/PrismStage/recordings.json'
+    'Art/Meridian/Samples/sources.json'='Art/Meridian/Samples/sources.json'
     'Art/Prism/Plates.json'='Art/Prism/Plates.json'
     '../LICENSES/MIT.txt'='LICENSES/MIT.txt'
     '../LICENSES/README.md'='LICENSES/README.md'

@@ -151,6 +151,20 @@ def inventory(path):
         return result
 
 
+def same_source(folder, name, member, expected):
+    """Git snapshots use LF. Windows can check the identical text out as CRLF.
+    Retain exact checks on binaries and on the release SHA-256 manifest.
+    """
+    if member is None:
+        return False
+    if member == digest(expected):
+        return True
+    if expected.suffix not in (".txt",".json"):
+        return False
+    with zipfile.ZipFile(folder) as z:
+        return z.read(name).replace(b"\r\n", b"\n") == expected.read_bytes().replace(b"\r\n", b"\n")
+
+
 def verify_pair(output):
     base = inventory(output / FILES["windows"])
     require("PastPerihelion.exe" in base and "NOTICE.txt" in base, "Missing Windows launcher or notices")
@@ -163,7 +177,16 @@ def verify_pair(output):
         require("Start-HD.cmd" in base and "SHIPYARD.txt" in base, "Missing isolated profile launcher")
         kit=inventory(output/FILES["shipyard"])
         require({"Asteria-Assembly.blend","Decks.json","Services.json","Propulsion.json","NOTICE.txt","Shipyard.md"}<=set(kit),"Incomplete yard archive")
-        require(FILES["hd"] in (output/FILES["viewer"]).read_text("utf8"), "Viewer must refer to the published film")
+        viewer=(output/FILES["viewer"]).read_text("utf8")
+        require(FILES["hd"] in viewer and FILES["demo"] in viewer,"Viewer must refer to both films")
+        if "Meridian" in FILES["shipyard"]:
+            for filename in ("Flotilla.blend", "Flotilla.json", "Samples/sources.json"):
+                src=GAME/("Content/Geometry" if filename.endswith("Flotilla.json") else "Art/Meridian")/filename
+                key="Meridian/"+filename
+                require(same_source(output/FILES["shipyard"], key, kit.get(key), src), f"Wrong fleet {filename}")
+            for package, table in (("windows",base),("shipyard",kit)):
+                require(same_source(output/FILES[package],"NOTICE.txt",table.get("NOTICE.txt"),GAME/"NOTICE.txt"),
+                        "Mismatched notices")
         print("HD game, film, review index and yard assets verified")
         return
     patch = inventory(output / FILES["upgrade"])

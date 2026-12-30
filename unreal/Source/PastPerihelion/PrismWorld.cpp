@@ -19,7 +19,7 @@
 namespace PrismWorld {
 const FVector Space(0,0,265000);
 const FVector Vault(0,0,105000);
-const FName Levels[]={TEXT("P7None"),TEXT("P7Flight"),TEXT("P7Core"),TEXT("P7Landing"),TEXT("P7Backup"),TEXT("P8Clinic"),TEXT("P10Works")};
+const FName Levels[]={TEXT("P7None"),TEXT("P7Flight"),TEXT("P7Core"),TEXT("P7Landing"),TEXT("P7Backup"),TEXT("P8Clinic"),TEXT("P10Works"),TEXT("P11Meridian")};
 }
 AActor* APrismPawn::Group(FVector where,AActor* parent){
     AActor* a=GetWorld()->SpawnActor<AActor>();
@@ -87,9 +87,10 @@ void APrismPawn::PrepareScene(int32 id){
     if(!Ship)return;
     if(Scene==id)return;
     if(Scene==6)RetireWorks();
+    if(Scene==7)ClearMeridian();
     Scene=id;
-    Lens->bOverrideAspectRatioAxisConstraint=id==1||id==4||id==5||id==6;
-    if(id==1||id==4||id==5||id==6)Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
+    Lens->bOverrideAspectRatioAxisConstraint=id==1||id==4||id==5||id==6||id==7;
+    if(id==1||id==4||id==5||id==6||id==7)Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
     if(!Cube)Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     if(!Globe)Globe=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     Ship->SetActorTickEnabled(false);Ship->SetActorHiddenInGame(id!=3);
@@ -113,13 +114,13 @@ void APrismPawn::PrepareScene(int32 id){
     if(id==3)LastClock=-1;
     Lens->PostProcessBlendWeight=1;
     auto& pp=Lens->PostProcessSettings;
-    pp.bOverride_BloomIntensity=true;pp.BloomIntensity=id==2?.71f:id==1?.41f:.19f;
-    pp.bOverride_VignetteIntensity=true;pp.VignetteIntensity=id==2?.19f:.359f;
+    pp.bOverride_BloomIntensity=true;pp.BloomIntensity=id==2?.71f:id==1?.41f:id==7?.28f:.19f;
+    pp.bOverride_VignetteIntensity=true;pp.VignetteIntensity=id==2?.19f:id==7?.23f:.359f;
     pp.bOverride_AutoExposureBias=true;pp.AutoExposureBias=id==3?.31f:id==1?.13f:.0f;
     SceneTick(0);
 }
 void APrismPawn::SceneTick(float dt){
-    switch(Scene){case 1:FlightTick(dt);break;case 2:CoreTick(dt);break;case 3:TownTick(dt);break;case 4:ReserveTick(dt);break;case 5:TriageTick(dt);break;case 6:WorksTick(dt);break;default:break;}
+    switch(Scene){case 1:FlightTick(dt);break;case 2:CoreTick(dt);break;case 3:TownTick(dt);break;case 4:ReserveTick(dt);break;case 5:TriageTick(dt);break;case 6:WorksTick(dt);break;case 7:MeridianScene(dt);break;default:break;}
 }
 void APrismPawn::BuildFlight(){
     OrbitArt=Group(PrismWorld::Space);

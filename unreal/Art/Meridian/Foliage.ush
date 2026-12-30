@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MIT
+// Coverage-preserving cutouts. All maps sampled in the tangent plane of each
+// individual branch, not projected onto a background or camera billboard.
+float3 albedo=Texture2DSample(Sheet,SheetSampler,UV).rgb;
+float cover=Texture2DSampleBias(Alpha,AlphaSampler,UV,-.58).r;
+float dist=saturate(8.*max(length(ddx(UV)),length(ddy(UV))));
+cover*=1.+1.98*dist;
+float3 pigment=pow(saturate(Tint.rgb),1.64);
+float diffuse=saturate(1.08*dot(albedo,float3(.212,.685,.103)));
+float3 leaf=lerp(float3(.037,.051,.022),float3(.354,.477,.184),saturate(diffuse*2.56+.09));
+leaf=lerp(leaf,albedo,.49);
+leaf*=.71+.32*(1.-UV.y);
+return float4(leaf*pigment,cover);

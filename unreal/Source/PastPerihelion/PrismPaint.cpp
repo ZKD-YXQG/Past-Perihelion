@@ -465,6 +465,7 @@ void Frame::paint(){
     if(Q.Page==U::Works){Modal=true;works();}
     else if(J.PhaseId==P::Atrium)menu();
     else if(Q.InFilm())movie();
+    else if(J.Planet.Active())meridian();
     else if(Q.Detecting())perception();
     else if(J.PhaseId==P::SelfCheck)descent();
     else if(J.PhaseId==P::Field)map();

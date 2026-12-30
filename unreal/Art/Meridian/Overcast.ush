@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MIT
+// Eight slices through a moving cloud deck. They sit behind the liner
+// but in front of the distant terrain and the near-orbit ray intersection.
+float3 v=-normalize(Dir);
+float h=Flight.x;
+float t=Flight.y;
+float cloudPass=smoothstep(338.,2874.,h)*(1.-smoothstep(5954.,13100.,h));
+float cloudBank=smoothstep(188.,3217.,h)*(1.-smoothstep(9852.,19137.,h));
+float2 p=v.xy/(.784+abs(v.z))+.289*float2(v.z,v.x);
+float3 c=float3(0.,0.,0.);
+float accum=0.;
+float3 key=normalize(Sun.rgb);
+float shadow=saturate(.46+.51*dot(key,v));
+[unroll]for(int i=0;i<8;++i){
+    float w=i/7.;
+    float2 blendPos=p*(.047+w*.08)+float2(t*.022,w*.046+.795)+h*float2(.000014,.000012);
+    float4 fall=Texture2DSampleLevel(TextureIn,TextureInSampler,blendPos,.59);
+    float4 fringe=Texture2DSampleLevel(TextureIn,TextureInSampler,blendPos*2.791+fall.rb*.027,.18);
+    float height=fall.a*.51+.27*fringe.a+.29*fall.b;
+    float depth=(.17+.29*pow(saturate(height),1.38))*cloudBank;
+    float brightness=saturate(.27+.771*height+shadow*.323);
+    float3 color=lerp(float3(.138,.214,.351),float3(.926,.946,.964),brightness);
+    color*=1.-.33*accum;
+    c+=color*depth*(1.-accum);accum+=depth*(1.-accum);
+}
+c/=max(.0001,accum);
+c*=.811+shadow*.27+.134*pow(saturate(dot(key,v)),18.);
+float alpha=lerp(accum*.884,1.,cloudPass);
+return float4(c,alpha);

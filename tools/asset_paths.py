@@ -11,7 +11,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SUFFIXES = {".blend", ".uasset", ".meshbin", ".rig", ".pmesh", ".mid", ".flac",
+SUFFIXES = {".m11", ".blend", ".uasset", ".meshbin", ".rig", ".pmesh", ".mid", ".flac",
             ".ogg", ".topo", ".mp4", ".ttf", ".jpg", ".jpeg", ".png"}
 HOME = re.compile(rb"(?i)(?:[a-z]:/+users/|/(?:home|users)/)[^/\x00\r\n]{1,100}/")
 CHUNK = 1024 * 1024
@@ -50,7 +50,7 @@ def home_reference(path):
 
 def main():
     count = flagged = 0
-    for folder in ("docs/prism", "docs/kepler", "docs/echo", "docs/relay", "unreal/Art", "unreal/Audio", "unreal/Content"):
+    for folder in ("docs/prism", "docs/kepler", "docs/echo", "docs/relay", "docs/meridian", "unreal/Art", "unreal/Audio", "unreal/Content"):
         for path in sorted((ROOT / folder).rglob("*")):
             if path.suffix.lower() not in SUFFIXES or not path.is_file():
                 continue

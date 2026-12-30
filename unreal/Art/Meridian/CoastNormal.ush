@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MIT
+float2 x=Texture2DSample(Grass,GrassSampler,XY*.272).rg*2-1;
+float2 y=Texture2DSample(Rock,RockSampler,XY*.229).rg*2-1;
+float2 z=Texture2DSample(Sand,SandSampler,XY*.067).rg*2-1;
+float2 a=lerp(x,y,saturate(smoothstep(.083,.55,Zone.x)+Zone.y));
+a=lerp(z,a,smoothstep(6.,45.,Grade.y));
+a*=.44-.27*Frost;
+return normalize(float3(a,sqrt(saturate(1-dot(a,a)))));

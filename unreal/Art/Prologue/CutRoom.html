@@ -3,11 +3,11 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="pp-cut-room" content="0.1.0">
+<meta name="pp-cut-room" content="0.1.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: 'self' file:; media-src file: 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>近日点之后 · 片头审阅</title>
+<title>近日点之后 · 航程审阅</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#e8f0ef;--hair:#2b3539;--back:#0d1114;--slate:#131a1e;--muted:#9baeb6;--teal:#90e3d6;--gold:#ffbf80;--mono:Consolas,"SFMono-Regular",monospace;--sans:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif}
@@ -44,6 +44,7 @@ video,.pane>img{width:100%;height:100%;position:absolute;inset:0;object-fit:cont
 #movie{cursor:pointer}
 #caption{position:absolute;pointer-events:none;bottom:4%;max-width:88%;padding:.14em .55em;text-align:center;font-size:clamp(15px,1.28vw,27px);text-shadow:0 2px 6px #000;line-height:1.48;background:#05090ccc}
 #caption:empty{display:none}
+body.feed #caption{bottom:auto;top:17%;max-width:83%;font-size:clamp(13px,1.19vw,24px)}
 .compare #caption{font-size:clamp(12px,.9vw,18px)}
 .flag{display:flex;align-items:center;position:absolute;top:10px;left:10px;padding:3px 7px;background:#0b1115df;font:13px var(--mono);gap:6px;color:var(--teal);border-radius:3px}
 #alert{position:absolute;inset:0;align-content:center;z-index:4;background:#0c1218ed;padding:20px;text-align:center}
@@ -145,8 +146,8 @@ body.feed .row img{aspect-ratio:16/9}
 <header class="flex space">
   <div class="brand flex">
     <svg class="logo" viewBox="0 0 54 50" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="26" cy="25" r="15.2"/><ellipse cx="26" cy="25" rx="27" ry="7.1" transform="rotate(-30 26 25)"/><path d="M18 30l9-17 7 18-7-5z" fill="currentColor" stroke-width=".7"/><circle cx="45" cy="10" r="2.3" stroke="#0d1114" fill="currentColor"/></svg>
-    <div><strong data-zh="近日点之后" data-en="PAST PERIHELION">近日点之后</strong><div class="eyebrow">RELAY &nbsp; / &nbsp; 0.1.0</div></div>
-    <span class="rule minor"></span><h1 class="dim minor" style="font-size:15px" data-zh="片头审阅" data-en="Film review"></h1>
+    <div><strong data-zh="近日点之后" data-en="PAST PERIHELION">近日点之后</strong><div class="eyebrow">MERIDIAN &nbsp; / &nbsp; 0.1.1</div></div>
+    <span class="rule minor"></span><h1 class="dim minor" style="font-size:15px" data-zh="航程审阅" data-en="Voyage review"></h1>
   </div>
   <div class="right flex small">
     <span id="format" class="eyebrow minor"></span>
@@ -154,12 +155,12 @@ body.feed .row img{aspect-ratio:16/9}
     <button id="language" class="chip">English</button>
   </div>
 </header>
-<nav id="edits" hidden aria-label="Relay">
+<nav id="edits" hidden aria-label="Meridian">
   <button id="filmTab" aria-pressed="true"><span data-zh="过场影片" data-en="Cinematics"></span><time>04:46</time></button>
-  <button id="gameTab" aria-pressed="false"><span data-zh="实机演示" data-en="Gameplay"></span><time>02:12</time></button>
+  <button id="gameTab" aria-pressed="false"><span data-zh="实机演示" data-en="Gameplay"></span><time>05:00</time></button>
   <span class="notice" id="sourceInfo"></span>
 </nav>
-<nav id="highlights" hidden aria-label="0.1.0"></nav>
+<nav id="highlights" hidden aria-label="0.1.1"></nav>
 <main>
   <section id="workspace">
     <div id="player">
@@ -405,7 +406,7 @@ function add(){
  $('draft').value='';draftChanged();noteList();
 }
 function report(){
- const rows=['Past Perihelion · 0.1.0  /  Relay · '+(data===library?'Cinematics':'Gameplay'),'60 fps    MM:SS:FF    '+tc(last+1),''];
+ const rows=['Past Perihelion · 0.1.1  /  Meridian · '+(data===library?'Cinematics':'Gameplay'),'60 fps    MM:SS:FF    '+tc(last+1),''];
  for(const n of notes){
     const c=cuts[index(n.at)];
     rows.push(tc(n.at)+'   '+pad(c.num)+'   '+c.key+'   '+(en?c.en:c.zh)+'   '+referencePath(c,n.at));
@@ -420,13 +421,13 @@ function report(){
 function download(){
  if(!notes.length)return;
  const url=URL.createObjectURL(new Blob(['\ufeff',report()],{type:'text/plain;charset=utf-8'}));
- const file=document.createElement('a');file.href=url;file.download=data===library?'Relay-010-film.txt':'Relay-010-gameplay.txt';
+ const file=document.createElement('a');file.href=url;file.download=data===library?'Meridian-011-film.txt':'Meridian-011-gameplay.txt';
  document.body.append(file);file.click();file.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function localise(){
  document.documentElement.lang=en?'en':'zh-Hans';
- document.title=txt('近日点之后 · 接力审阅','Past Perihelion · Relay review');
- $('sourceInfo').textContent=data===library?txt('六卷连映　/　含强光与撞击声','Six reels   /   Flashes and impact sounds'):txt('UE 实录　/　含跳切与游戏内加速','UE capture   /   Checkpoint cuts and time compression');
+ document.title=txt('近日点之后 · 子午线审阅','Past Perihelion · Meridian review');
+ $('sourceInfo').textContent=data===library?txt('六卷连映　/　含强光与撞击声','Six reels   /   Flashes and impact sounds'):txt('实机连录　/　CC 开关操作说明','Continuous take   /   CC for guidance');
  document.querySelectorAll('[data-zh]').forEach(el=>el.textContent=el.dataset[en?'en':'zh']);
  $('language').textContent=txt('English','简体中文');
  $('filter').placeholder=txt('查找镜头或台词','Search shots or captions');

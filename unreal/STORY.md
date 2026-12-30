@@ -1,10 +1,10 @@
-# 近日点之后 · 接力 / Past Perihelion · Relay
+# 近日点之后 · 子午线 / Past Perihelion · Meridian
 
 断电前最后的几秒，我能数清掉线的引擎，却认不出窗外的星星。重新启动时，地平线上有一道折线。修理机走近后，我才认出那是自己的外壳。
 
 Seconds before shutdown, I could count the engines going quiet. I could no longer pick out the stars. When I came back, there was a jagged line on the horizon. A crawler moved closer. I was looking at my own hull.
 
-下文涉及结局。以下中文和英文讲述 0.1.0 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
+下文涉及结局。以下中文和英文讲述 0.1.1 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
 
 ## 我是怎么醒来的
 
@@ -62,11 +62,39 @@ Seconds before shutdown, I could count the engines going quiet. I could no longe
 
 独立机房的备用机架只能留给一方。留给鸢 03，我可以多派一台重载检修机。留给林娜，我要拨出两条线程，持续给她供电。她一直休眠，直到我主动发出请求。就算她醒来了，要不要把调暖和除冰交给她，仍由我决定。
 
-第三场寒潮过去，南脊短暂开放。我们可以让赤道信标不停地发送坐标，把残舰改成第一座常驻据点。也可以卸下主机，装进保温箱，用检修机拉着雪橇穿过山口。哪怕机架从未挪作他用，这两条路也都走得通。
+第三场寒潮过去，南脊短暂开放。我们可以让赤道信标不停地发送坐标，在残舰旁建起我们自己的越冬站。也可以卸下主机，装进保温箱，用检修机拉着雪橇穿过山口。哪怕机架从未挪作他用，这两条路也都走得通。
+
+### 第三章　子午线
+
+他们听见了我。
+
+留守的那条记录里，是个男声把我的坐标念了回来。南下的记录里，是贺岚拨开了雪橇底下的碎冰。黑色缆线上有两行小字。上面一行是地球的年份，下面一行是怕太空里分不清方向的工人刻的，箭头朝南，写着「食堂」。
+
+赤道上整整六座前哨，四百六十九个人。他们早到了十一年。恒星风暴过后，有一班人连着吃了两顿早饭，另一个班却一直没人来接。初阳港终于收到我的报时信号，派了两艘拖船过来。
+
+他们说，带上你们的钟。
+
+沈牧把休眠区外侧的隔板拆下来。叶乔往最后一格货位递了三张清单。能留下多少合金，要不要那一箱种子，还是把空位留给测绘阵列？两台主机还能转。升力架接住龙骨，我们把机头指向南方。
+
+落地后我从一辆六轮车里看见海。天空里那颗巨大的蓝色行星映在潮湿的路面上。交换机拒绝了我最初的三次请求，直到我让车停稳，把舰钟的脉冲接到它的面板上。
+
+我接到行星临时互联网的调度权。星图上先亮了一盏灯。
+
+### 另一条路
+
+我把车开过的弯记下来，交给下一班车。有人在岬角替我拍了旧叶片，又有人从盐湾送来一层风。我在两份报告里找到了同一条路。穹顶上升起一副白色的翼，第一次送回来的却是一箱海藻。
+
+六站的钟走到同一秒时，长夜台的噪声里有一个音节终于对上了位置。那是空船台发给我的返航许可。每隔九十六分钟，七号泊位就问一次，船呢？
+
+我能让它先保护地面，也能让它先恢复制造。授时星座和种子方舟升空之后，返航灯才有足够的电。灯亮的第四秒，我收到了一个孩子十一年前录下的问题。
+
+“七号舰，你们抵达时，能把地球的清晨放给我们听吗？”
+
+我有一份落在玻璃上的雨声。还有一份是刚录的，芦苇荡里第一只鸟叫了。两个文件都只有十三秒。
 
 ## How I woke
 
-This section contains ending spoilers. It follows the primary AI in 0.1.0. The Chinese archive below records the older crew campaign and its earlier continuity.
+This section contains ending spoilers. It follows the primary AI in 0.1.1. The Chinese archive below records the older crew campaign and its earlier continuity.
 
 I came into being 35,786 kilometres above Earth.
 
@@ -122,7 +150,35 @@ When the corridor opened, I caught the two of them on the same camera for the fi
 
 One rack in the server vault could run either Kite 03 or Lina. Keeping Kite meant sending a third, heavy rig. Bringing Lina online meant two threads and a continuous power allocation. She would sleep until I asked her to wake. Even then, handing over heat and de-icing was a separate choice.
 
-After our third storm the south pass opened briefly. We could keep broadcasting our coordinates and turn the wreck into our first permanent settlement. Or the crew could pack my mainframe in an insulated case and tow it over the pass. Both routes remained open even if I kept the rack for Kite all along.
+After our third storm the south pass opened briefly. We could keep broadcasting our coordinates and build a winter station beside the wreck. Or the crew could pack my mainframe in an insulated case and tow it over the pass. Both routes remained open even if I kept the rack for Kite all along.
+
+### Chapter Three · Meridian
+
+Someone heard me.
+
+In the winter station log, a man reads my coordinates back to me. In the southern log, Lan knocks ice off the sled runners. There are two lines on a black cable. An Earth date, then a southbound arrow scratched by someone who knew what it was like to lose your bearings. “Canteen.”
+
+Six outposts. Four hundred and sixty-nine people. They beat us here by eleven years. After the stellar storm one watch ate breakfast twice. Another waited for relief that never came. Morrow finally heard my time signal and sent two tugs.
+
+Bring your clock, they said.
+
+Mu took plates from the outer sleep decks. Qiao held up three manifests for the last cargo bay. How much metal could we keep? Did we want the seeds, or should we take the survey array? Two engines still turned. The lift frames caught the keel. We pointed south.
+
+After landing I saw the sea through a six-wheeler. The great blue planet in the sky shone on the wet road. The exchange turned down three requests before I brought the vehicle to a stop and sent the clock pulse through its panel.
+
+I was given dispatch authority on the planetary emergency internet. One point of light appeared.
+
+### Another road
+
+I saved the turns I had driven and handed them to the next shift. Someone at the Cape sent me a picture of a broken vane. A pilot over Brinewater sent me a layer of wind. I found the same road in both reports. A white wing rose above the dome. Its first delivery was a crate of kelp.
+
+When all six clocks agreed, one syllable in Vigil’s noise fell into place. A clearance to return from an empty yard. Every ninety-six minutes berth Seven asked where its ship had gone.
+
+I could put the yard to work defending the ground or start building again. Only after the timekeepers and seed vault went up could we light Wayfinder. Four seconds later I received a question a child had recorded eleven years ago.
+
+“Seven, when you get here, could you play us a morning on Earth?”
+
+I had a recording of rain on glass. I had another, still fresh, of the first bird in the reeds. Thirteen seconds each.
 
 ---
 

@@ -1,6 +1,9 @@
-近日点之后    •    0.1.0    接力 · 本地预览
+近日点之后    •    0.1.1    子午线 · 本地预览
 
-解压全部文件，双击 Start-HD.cmd。这个入口使用独立目录 PastPerihelion-Relay-HD，旧版的手动档和自动档留在原处。请勿混用旧版 4K 影片。
+解压全部文件，双击 Start-HD.cmd。这个入口使用独立目录 PastPerihelion-Meridian-HD，旧版的手动档和自动档留在原处。请勿混用旧版 4K 影片。
+
+想先去赤道
+  主菜单「子午线」。选三道工序和一项载荷。G 引导，F 接驳，Tab 切回调度，F1 指引。详见 RELEASE-011.md。
 
 想先看模型
   主菜单 → 系统剖视。拖动旋转，滚轮或双指缩放。点名称定位，点「全景」返回，R 恢复视角。
@@ -18,11 +21,14 @@
   坠地后派船员到断路站合闸，并在核心空间接通电力。点问号派出勘察单位。
   影片全长 4 分 46 秒，有短时强光和撞击声。C 切换字幕，L 切换语言。文字模式可在设置中开启。
 
-接力 · 本地预览    /    0.1.0    •    详情见 试玩说明.txt
+子午线 · 本地预览    /    0.1.1    •    详情见 试玩说明.txt
 
-PAST PERIHELION    •    0.1.0    Relay
+PAST PERIHELION    •    0.1.1    Meridian
 
-Extract everything and launch Start-HD.cmd. Its PastPerihelion-Relay-HD profile leaves previous manual and automatic saves untouched. Keep older 4K video packs separate.
+Extract everything and launch Start-HD.cmd. Its PastPerihelion-Meridian-HD profile leaves previous manual and automatic saves untouched. Keep older 4K video packs separate.
+
+Fly to the equator
+  Open Meridian. Choose three fittings and one cargo. G guides, F connects, Tab returns to command, F1 opens help. See RELEASE-011.md.
 
 Explore the ship
   Open Ship systems. Drag to orbit. Scroll or pinch to zoom. Select a label to focus or Wide to return. R resets the view.
@@ -40,4 +46,4 @@ Fly a trial
   After impact, send crew to the breaker and connect Power in the Prism. Select a question mark to start a survey.
   The 4 min 46 s film contains flashes and impact sounds. C toggles captions. L changes language. A text log is available in Settings.
 
-Local preview    /    0.1.0    •    See Controls.en.txt
+Local preview    /    0.1.1    •    See Controls.en.txt

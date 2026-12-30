@@ -1,4 +1,10 @@
-# 接力 · Relay   /   0.1.0
+# 子午线 · Meridian   /   0.1.1
+
+新章的三种载具、两艘拖船使用的同型机、腹部升力架、港区及联合设施使用本项目的 [Blender 母工程](Art/Meridian/Flotilla.blend)。[制作记录](Art/Meridian/README.md)说明网格、轴心、地貌、海面和风场。沿岸使用的 [12 张贴图](Art/Meridian/Samples/sources.json)来自 [Poly Haven](https://polyhaven.com/license)，CC0 1.0。作者见 [署名](NOTICE.txt)。其余图像和影片的来源如下。
+
+The three vehicles, tug design, retrofit pods, ports and joint works share an [editable Blender scene](Art/Meridian/Flotilla.blend). [Production notes](Art/Meridian/README.md) cover meshes, pivots, terrain, waves and wind. The [12 source maps](Art/Meridian/Samples/sources.json) are [Poly Haven CC0](https://polyhaven.com/license) with individual [credits](NOTICE.txt). Earlier film and image credits follow.
+
+## 接力 · Relay   /   0.1.0
 
 0.1.0 的 CP-171、散热翼、实机剖面和棱镜脉冲均为这个项目制作。三维结构来自 [Blender 总装](Art/Prologue/Shipyard.md)，飞行和诊断共用同一组喷口。主菜单用新外壳重新渲染。
 

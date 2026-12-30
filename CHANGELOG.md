@@ -6,6 +6,11 @@
 
 Dates use China Standard Time (UTC+8). Public editions have Git tags. Local previews are marked separately.
 
+## [0.1.1 · 子午线 / Meridian](unreal/RELEASE-011.md) · 本地预览 / Local preview
+
+- 重写序曲并统一六卷的配乐时间线。冰原两条结局都能前往赤道。校准时钟、接入六站、亲身勘探、传授复航路线并推进联合工程。新章可单独开局，进度独立。
+- One score spans all six films. Both ice endings lead to the equator. Synchronise clocks, link six outposts, survey by land, air and sea, teach fleet routes and commission joint works. A separate chapter entry has its own autosave.
+
 ## [0.1.0 · 接力 / Relay](unreal/RELEASE-010.md) · 本地预览 / Local preview
 
 - 总装镜头重做 CP-171 接头和散热翼。离坞前能透视保压、试车、追踪维生回路。撞击触发单束光唤醒，电网过载后有 30 秒应急供电。新增无动力下降衔接，精简操控和地表菜单。

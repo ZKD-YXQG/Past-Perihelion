@@ -1,9 +1,17 @@
-近日点之后 / Past Perihelion 0.1.0 · 接力 · Relay  /  Local playtest
+近日点之后 / Past Perihelion 0.1.1 · 子午线 · Meridian  /  Local playtest
 ZKD-YXQG 与项目贡献者  |  开发辅助 OpenAI GPT（Codex）
 https://github.com/ZKD-YXQG/Past-Perihelion
 
-OpenAI Sound 协助生成本次总装配乐《光的龙骨》、主控语音、撞击和干扰声。新版还加入七句英语状态提示。录音清单见 Audio/PrismStage/recordings.json。
-OpenAI Sound assisted the new yard cue Keel of Light, the system voice, impacts and interference. Relay adds seven spoken English calls. See Audio/PrismStage/recordings.json for individual credits.
+《子午线》与《潮光》的编配、载具与海岸声场、两段短广播使用 OpenAI Sound 生成的原创素材，后续剪辑和混音见 Audio/README.md。
+The Meridian and Tideglass scores, vehicle and harbour soundscapes and two broadcasts use original recordings generated with OpenAI Sound. See Audio/README.md for edits and mixing.
+海岸地表与植被 / Shore and foliage maps, Poly Haven CC0 1.0   https://polyhaven.com/license
+Rob Tuytel — Rocks Ground 04, Grass Path 2, Coast Sand 01
+Rico Cilliers & Rob Tuytel — Fir Tree 01
+Rico Cilliers — Tree Small 02, Grass Medium 02
+素材地址和校验值 / Links and hashes    Art/Meridian/Samples/sources.json
+
+OpenAI Sound 协助生成旧版总装配乐《光的龙骨》、主控语音、撞击和干扰声。新版还加入七句英语状态提示。录音清单见 Audio/PrismStage/recordings.json。
+OpenAI Sound assisted the earlier yard cue Keel of Light, the system voice, impacts and interference. Relay adds seven spoken English calls. See Audio/PrismStage/recordings.json for individual credits.
 
 自有游戏代码 MIT。原创美术、音乐及已公开的脱敏对话 CC BY 4.0。
 https://creativecommons.org/licenses/by/4.0/

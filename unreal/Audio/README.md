@@ -1,4 +1,34 @@
-# 接力 · 0.1.0 Relay
+# 子午线 · Meridian 0.1.1
+
+**连映版**　58、56、64、28、25、55 秒，共 286 秒。《子午线》从一条演奏发展，两次接续分别落在 114 和 178 秒，保持每秒 48,000 个立体声采样帧。音乐穿过总装、自检、休眠和迫降。辐射警报响起时压低铜管音量。原有对白、机械声和环境声按镜头时间重新混音。影片的图像数据直接复制。
+
+**实机**　六段游戏影片保留同步的台词、效果与环境。单独的音乐随首张有效画面进入，暂停、跳过和读档按播放器的实际时间处理。第三卷自然衔接第四卷时，共用同一条演奏。玩家可以停留在检查、试航和关机提示，音乐会过渡到相应的循环声部。直接打开游戏目录里的单卷视频只能听见现场声。完整连映版包含全部音乐。
+
+**赤道**　《潮光》贯穿海岸、载具镜头和行星调度。风扇、六轮底盘、浪花随速度变化。广播压低音乐，播完自动恢复。两种清晨有不同的声音。`Audio/Meridian` 中的六份无损录音由 OpenAI Sound 辅助生成。录音后按游戏时序处理音量、频段、声像与衔接。另有原始拟音和词句来自下方历次制作记录。
+
+**Screening print**　The six reels last 58, 56, 64, 28, 25 and 55 seconds. Meridian develops as one 286-second performance with continuations at 114 and 178 seconds, in stereo at 48 kHz. The brass dips for the radiation alert. Existing dialogue, machinery and ambience are remixed to picture. The video stream is copied directly.
+
+**In game**　Movie files carry synchronous dialogue, ambience and effects. Separate music starts with the first displayed picture. Pauses, skips and restored records follow the media clock. A natural transition from the third to the fourth reel keeps the same performance playing. Inspections, flight and shutdown use looping arrangements to accommodate the time the player needs. Opening a single game reel outside UE plays only its location sound. The screening print includes all music.
+
+**Equator**　Tideglass continues through coastal travel, onboard cameras and planet management. Fans, tyres and spray respond to speed. The two possible dawn broadcasts duck the score. OpenAI Sound assisted the six original lossless recordings in `Audio/Meridian`. Level, spectrum, image width and transitions were edited against the game timeline. See the earlier credits below for existing Foley and calls.
+
+### 重建 / Rebuild
+
+普通编译不需要重建。制作时在独立工作树的 `unreal` 路径运行，使用新的目标目录。`--install` 会更新六段影片的声轨。还须在 UE 导入音乐。保存后再运行游戏。依赖 Python 3.11+、NumPy、SciPy、pyloudnorm、PyAV 和 FFmpeg。
+
+Normal builds can use the shipped assets. For production use fresh targets in the `unreal` directory of a separate checkout. `--install` updates sound in the six game reels. Import the music into UE as well. Use Python 3.11+, NumPy, SciPy, pyloudnorm, PyAV and FFmpeg.
+
+```powershell
+$ue = 'D:/Unreal/UE_5.8'
+$project = (Resolve-Path PastPerihelion.uproject).Path
+$import = (Resolve-Path Audio/ImportMeridian.py).Path
+python Audio/MeridianMix.py Saved/MeridianPrint Saved/Screening --install
+& "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" $project -RiftAuthor -run=pythonscript "-script=$import" "-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities" -unattended -nop4 -nosound -NullRHI
+python Tests/MeridianScore.py Saved/MeridianPrint Saved/Screening/Meridian-0.1.1-HD60.mp4
+python Tests/PrismPresentation.py Saved/Screening --study --reels Content/Movies
+```
+
+## 接力 · 0.1.0 Relay
 
 **应急供电和三项检查**　OpenAI Sound 新录制七句英文提示，经剪辑存为 [Reserve.flac](PrismStage/Reserve.flac)。三句验收读数和两句电池提示由游戏状态触发。越限和脉冲回执进入第三卷。三项设备测试用原始机械声重新剪辑，跟随检查时钟。19 个运行时信号由 [EchoMix.py](EchoMix.py) 制作，六卷 48 kHz 声带由 [KeplerMix.py](KeplerMix.py) 混合。已保留上一版的《光的龙骨》和现场拟音。
 

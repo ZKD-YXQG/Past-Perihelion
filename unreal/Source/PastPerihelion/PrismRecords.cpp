@@ -25,15 +25,15 @@ bool Temporary(){
 #endif
 }
 FString Key(int32 n){
-    return FString::Printf(TEXT("%s_%d"),Temporary()?TEXT("PrismVerificationOnly"):TEXT("PerihelionPrism010"),n);
+    return FString::Printf(TEXT("%s_%d"),Temporary()?TEXT("PrismVerificationOnly"):TEXT("PerihelionPrism011"),n);
 }
 bool Decode(const UPrismRecord* r,PP7::Journey& j){
-    if(!r||(r->Schema!=701&&r->Schema!=702&&r->Schema!=703&&r->Schema!=704)||r->Bytes.Num()<64||r->Bytes.Num()>16384||r->Stamp.Len()>40||
+    if(!r||(r->Schema!=701&&r->Schema!=702&&r->Schema!=703&&r->Schema!=704&&r->Schema!=705)||r->Bytes.Num()<64||r->Bytes.Num()>16384||r->Stamp.Len()>40||
         int32(FCrc::MemCrc32(r->Bytes.GetData(),r->Bytes.Num()))!=r->Checksum)return false;
     FMemoryReader stream(r->Bytes,true);
     auto f=[&](auto&... values){((stream<<values),...);};
-    j.Console={};
-    j.Fields(f,r->Schema>=702,r->Schema>=703,r->Schema>=704);
+    j.Console={};j.Planet={};
+    j.Fields(f,r->Schema>=702,r->Schema>=703,r->Schema>=704,r->Schema>=705);
     if(stream.IsError()||stream.Tell()!=stream.TotalSize()||!j.Valid()||j.PhaseId==PP7::Atrium||r->Phase!=j.PhaseId)return false;
     if(r->Schema<703&&j.IsSurface())j.Optics.Migrate(j.S);
     if(r->Schema<703&&j.PhaseId==PP7::YardFilm){
@@ -58,6 +58,8 @@ bool Decode(const UPrismRecord* r,PP7::Journey& j){
 UPrismRecord* Fetch(int32 n){
     if(n<0||n>4)return nullptr;
     FString key=Key(n);
+    if(!Temporary()&&!UGameplayStatics::DoesSaveGameExist(key,0))
+        key=FString::Printf(TEXT("PerihelionPrism010_%d"),n);
     if(!Temporary()&&!UGameplayStatics::DoesSaveGameExist(key,0))
         key=FString::Printf(TEXT("PerihelionPrism009_%d"),n);
     if(!Temporary()&&!UGameplayStatics::DoesSaveGameExist(key,0))
@@ -85,12 +87,18 @@ void PPText::SetMovieCaptions(bool enabled){
 }
 void APrismPawn::RefreshFiles(){
     if(PrismVerify::Active())return;
-    for(int32 i=0;i<4;++i){
+    for(int32 i=0;i<5;++i){
         PP7::Journey check;auto* r=PrismFiles::Fetch(i);
-        Occupied[i]=PrismFiles::Decode(r,check);
+        Occupied[i]=PrismFiles::Decode(r,check)&&(i!=4||check.Planet.Active());
         if(Occupied[i]){
             const auto& s=check.S;
             FString title=check.IsSurface()?PP_FORMAT("第 %d 日  %s   ·   %d 人","Day %d  %s   ·   Crew %d",s.Day(),*EosText::At(s.Clock),s.AwakeCount()):FString(EosText::Chapter(check.PhaseId));
+            if(check.Planet.Active()){
+                const auto& net=check.Planet;
+                if(net.Joined)title=PP_FORMAT("子午线   ·   第 %d 日   /   接入 %d 站","Meridian   ·   Day %d   /   %d online",net.Day+1,net.Audience());
+                else title=net.InPort()?PP_WORD("初阳港   ·   第一公里","Morrow   /   First mile"):
+                    net.Stage==M11::Transfer?PP_WORD("子午线   ·   越极飞行","Meridian   /   The hop"):PP_WORD("子午线   ·   冰原来电","Meridian   /   Hail");
+            }
             Files[i]=title+TEXT("     /     ")+r->Stamp;
         }else Files[i]=r?PP_WORD("存档校验未通过","Save could not be verified"):PP_WORD("空记录","Empty");
     }
@@ -102,16 +110,16 @@ bool APrismPawn::StoreSlot(int32 n,bool quiet){
     if(InFilm())snapshot.Seconds=FrameLive?MediaTime:ResumeAt;
     if(InPrism())snapshot.PhaseId=PP7::Field; // no pending prism action is paid twice
     auto* r=NewObject<UPrismRecord>();
-    r->Schema=704; // 701 stays the UObject default for unversioned prior slots.
+    r->Schema=705; // 701 stays the UObject default for unversioned prior slots.
     r->Phase=snapshot.PhaseId;r->Clock=snapshot.S.Clock;r->Count=snapshot.S.AwakeCount();
     r->Stamp=FDateTime::Now().ToString(TEXT("%Y-%m-%d  %H:%M"));
     FMemoryWriter stream(r->Bytes,true);
     auto write=[&](auto&... values){((stream<<values),...);};
-    snapshot.Fields(write,true,true,true);
+    snapshot.Fields(write,true,true,true,true);
     r->Checksum=int32(FCrc::MemCrc32(r->Bytes.GetData(),r->Bytes.Num()));
     PP7::Journey check;
     const bool ok=!stream.IsError()&&PrismFiles::Decode(r,check)&&UGameplayStatics::SaveGameToSlot(r,PrismFiles::Key(n),0);
-    if(n==0&&ok){Occupied[0]=true;LastSaveTime=Uptime;}
+    if((n==0||n==4)&&ok){Occupied[n]=true;LastSaveTime=Uptime;}
     if(!quiet||!ok)Tell(ok?PP_WORD("记录已写入","Record saved"):PP_WORD("未能写入记录","Save failed"),!ok);
     if(!quiet)RefreshFiles();
     UE_LOG(LogTemp,Display,TEXT("PRISM_SAVE slot=%d phase=%d tick=%d status=%d"),n,r->Phase,r->Clock,int32(ok));
@@ -135,7 +143,7 @@ bool APrismPawn::ReadSlot(int32 n){
 }
 void APrismPawn::Stamp(){
     if(!Campaign()||J.S.Finish)return;
-    StoreSlot(0,true);
+    StoreSlot(J.Planet.Active()?4:0,true);
 }
 void APrismPawn::ApplyTabletScale(){
     if(!Handheld)return;

@@ -17,8 +17,8 @@ build.app.products[0].buildOption.nativeCompiler = 'Original';
 save('build-profile.json5', build);
 const app = load('AppScope/app.json5');
 Object.assign(app.app, {
-  bundleName, vendor: 'ZKD-YXQG', versionName: '0.1.0',
-  versionCode: 10, icon: '$media:perihelion', label: '$string:app_name'
+  bundleName, vendor: 'ZKD-YXQG', versionName: '0.1.1',
+  versionCode: 11, icon: '$media:perihelion', label: '$string:app_name'
 });
 delete app.app.buildVersion;
 save('AppScope/app.json5', app);

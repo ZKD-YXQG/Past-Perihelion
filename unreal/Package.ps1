@@ -2,16 +2,16 @@ param([ValidateSet('Win64','Android')][string]$Platform='Win64',
       [string]$Engine='H:\Unreal\UE_5.8',[switch]$RequireMaster,[switch]$HDOnly,[switch]$Study)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$release='ReleaseBuild/0.1.0'
+$release='ReleaseBuild/0.1.1'
 if($Study){
     $HDOnly=$true
-    $release='ReleaseBuild/0.1.0-Systems'
+    $release='ReleaseBuild/0.1.1-Systems'
 }
 $reels=@('Yard','Berth','Approach','Front','Strike','Land')
 $master=Join-Path $PSScriptRoot 'Saved/KeplerReels'
 $compact=@('Vigil.mp4')+@($reels|ForEach-Object {$_+'_HD.mp4'})
 foreach($clip in $compact){
-    if(!(Test-Path -LiteralPath "Content/Movies/$clip" -PathType Leaf)){throw "Missing clip $clip. Run Art/Prologue/PrismPrint.py --deploy"}
+    if(!(Test-Path -LiteralPath "Content/Movies/$clip" -PathType Leaf)){throw "Missing clip $clip. Restore the tracked HD reels before cooking. See Audio/README.md."}
 }
 $missing=@($reels|Where-Object {!(Test-Path -LiteralPath "$master/$($_)_4K.mp4" -PathType Leaf)})
 if($RequireMaster -and ($HDOnly -or $Platform -ne 'Win64' -or $missing.Count)){throw "Missing Win64 masters: $missing"}

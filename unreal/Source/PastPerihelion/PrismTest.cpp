@@ -24,6 +24,7 @@
 #include "AudioMixerDevice.h"
 #include "AudioMixerPlatformNonRealtime.h"
 #include "HAL/IConsoleManager.h"
+#include "../../Tests/MeridianFrames.h"
 #endif
 #include "Components/AudioComponent.h"
 #include "Camera/CameraComponent.h"
@@ -95,6 +96,10 @@ void APrismPawn::Test(float dt){
     };
     if(!J.Valid()){fail(TEXT("invalid state"));return;}
     if(TickCount<10)return;
+#include "../../Tests/MeridianListener.inl"
+#include "../../Tests/MeridianProof.inl"
+#include "../../Tests/MeridianTour.inl"
+#include "../../Tests/MeridianBranches.inl"
 #include "../../Tests/RelayProof.inl"
 #include "../../Tests/EchoWitness.inl"
     if(FParse::Param(FCommandLine::Get(),TEXT("EchoProof"))){
@@ -563,6 +568,28 @@ void APrismPawn::Test(float dt){
         static const bool ink=FParse::Param(FCommandLine::Get(),TEXT("PrismInk"));
         static const bool timing=FParse::Param(FCommandLine::Get(),TEXT("PrismTiming"));
         static FReelTiming8 samples;
+#if PLATFORM_WINDOWS
+        const bool listen=FParse::Param(FCommandLine::Get(),TEXT("MeridianMaster"));
+        static int movements=0;
+        static TWeakObjectPtr<UAudioComponent> bridgeVoice;
+        if(listen){
+            if(Check==7){if(StepTime>2.61f)pass();return;}
+            auto* dev=static_cast<Audio::FMixerDevice*>(GetWorld()->GetAudioDeviceRaw());
+            auto* driver=dev?dev->GetAudioMixerPlatform():nullptr;
+            if(!driver||!driver->IsNonRealtime()){fail(TEXT("private film mixer"));return;}
+            if(!Check)UAudioMixerBlueprintLibrary::StartRecordingOutput(this,305.f);
+            if(InFilm()&&FrameLive&&MediaTime>1.f){
+                int now=P::ReelOf(J.PhaseId);
+                if(PlayingMovement!=now||!IsValid(Orchestra)){fail(TEXT("score left picture"));return;}
+                if(now==2)bridgeVoice=Orchestra;
+                if(now==3&&(movements&8)==0&&bridgeVoice.Get()!=Orchestra.Get()){
+                    fail(TEXT("broken continuous take"));return;
+                }
+                movements|=1<<now;
+            }
+            static_cast<Audio::FMixerPlatformNonRealtime*>(driver)->RenderAudio(double(dt));
+        }
+#endif
         if(timing&&ink){fail(TEXT("use separate timing and cue passes"));return;}
         static int32 cueIndex=0,shown=0;
         static double firstFrame=0;
@@ -612,6 +639,15 @@ void APrismPawn::Test(float dt){
         cueIndex=0;
         if(Check==6){
             if(ink&&(!shown||shown!=expectedCaptions())){fail(TEXT("caption count"));return;}
+#if PLATFORM_WINDOWS
+            if(listen){
+                if(movements!=63){fail(TEXT("reel cue coverage"));return;}
+                UAudioMixerBlueprintLibrary::StopRecordingOutput(this,EAudioRecordingExportType::WavFile,
+                    TEXT("PrivatePrint"),FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()));
+                UE_LOG(LogTemp,Display,TEXT("MERIDIAN_MEDIA_OK 6"));
+                StepTime=0;Check=7;return;
+            }
+#endif
             pass();return;
         }
         StepTime=0;LastAlert=0;

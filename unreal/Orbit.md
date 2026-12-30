@@ -1,4 +1,8 @@
-# 接力 · Relay    /    0.1.0
+# 子午线 · Meridian    /    0.1.1
+
+[新版混音与复现 / Current mix and rebuild](Audio/README.md)　·　[远航与赤道航程 / Voyage and equatorial controls](RELEASE-011.md)
+
+## 接力 · Relay    /    0.1.0
 
 离坞测试可按任意顺序运行，完成后可重看。主机低功率点火后，姿控喷口成对试喷，再检查偏转场。电网过载后，主计算机剩余 30 秒供电，可以按住 F 提前关机。
 
