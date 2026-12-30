@@ -5,7 +5,7 @@ from pathlib import Path
 
 src=Path(sys.argv[sys.argv.index('--')+1])
 manifest=json.loads(src.read_text('utf8'))
-assert len(manifest)==48
+assert len(manifest)==108
 assert not bpy.data.libraries and not bpy.data.texts
 for item in manifest:
     obj=bpy.data.objects.get(item['part'])

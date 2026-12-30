@@ -25,7 +25,7 @@ bool Temporary(){
 #endif
 }
 FString Key(int32 n){
-    return FString::Printf(TEXT("%s_%d"),Temporary()?TEXT("PrismVerificationOnly"):TEXT("PerihelionPrism011"),n);
+    return FString::Printf(TEXT("%s_%d"),Temporary()?TEXT("PrismVerificationOnly"):TEXT("PerihelionPrism012"),n);
 }
 bool Decode(const UPrismRecord* r,PP7::Journey& j){
     if(!r||(r->Schema!=701&&r->Schema!=702&&r->Schema!=703&&r->Schema!=704&&r->Schema!=705)||r->Bytes.Num()<64||r->Bytes.Num()>16384||r->Stamp.Len()>40||
@@ -58,6 +58,8 @@ bool Decode(const UPrismRecord* r,PP7::Journey& j){
 UPrismRecord* Fetch(int32 n){
     if(n<0||n>4)return nullptr;
     FString key=Key(n);
+    if(!Temporary()&&!UGameplayStatics::DoesSaveGameExist(key,0))
+        key=FString::Printf(TEXT("PerihelionPrism011_%d"),n);
     if(!Temporary()&&!UGameplayStatics::DoesSaveGameExist(key,0))
         key=FString::Printf(TEXT("PerihelionPrism010_%d"),n);
     if(!Temporary()&&!UGameplayStatics::DoesSaveGameExist(key,0))
@@ -130,6 +132,16 @@ bool APrismPawn::ReadSlot(int32 n){
     if(!PrismFiles::Decode(PrismFiles::Fetch(n),copy)){
         Tell(PP_WORD("记录不存在或内容不完整","Record missing or incomplete"),true);return false;
     }
+    // A copied shore record can predate a new building. Never move a
+    // clear pilot and never write to the imported slot when recovering it.
+    bool moved=false;
+    auto& shore=copy.Planet;
+    if(shore.Driving()&&!shore.Rider){
+        const auto& v=shore.Car;
+        if(!M11::Geo::Clear(shore.Site,v.Frame,v.X,v.Y,v.Z)){
+            moved=shore.Apply(M11::Recall)==M11::Ok;
+        }
+    }
     CloseReel();PageStack.Reset();Page=0;Previous=0;J=copy;Selected=-1;Follow=-1;Pace=0;SimRemainder=0;
     StageHint=0;Unit=J.S.Started?J.S.First:0;Tutorial=false;Choice=0;LastClock=-1;
     Go(copy.PhaseId,true);
@@ -138,6 +150,7 @@ bool APrismPawn::ReadSlot(int32 n){
         if(J.S.Command)Open(PrismUI::Crisis);
         else if(!J.S.Started)Open(PrismUI::Crew);
     }
+    if(moved)Tell(PP_WORD("原泊位已被占用，载具移回码头。","Previous position occupied. Recalled to the dock."),false,3.6f);
     UE_LOG(LogTemp,Display,TEXT("PRISM_LOAD slot=%d phase=%d tick=%d"),n,copy.PhaseId,copy.S.Clock);
     return true;
 }

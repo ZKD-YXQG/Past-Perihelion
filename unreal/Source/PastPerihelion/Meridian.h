@@ -70,11 +70,18 @@ struct Scatter {
     float X,Y,Scale,Angle;
     Cover Type=OpenField;
 };
+// Surveyed pads share their location, obstacle envelope and service
+// point with the chart and the physical district. Radii in metres.
+struct Facility {float X,Y,R,H;};
 struct Geo {
+    static Facility Centre(I site);
+    static float Unbuilt(I site,float x,float y);
     static constexpr float Interval=31.f;
     static Scatter CoverAt(I site,I col,I row);
     static float Roof(I site,float x,float y);
-    static bool Rotor(I site,I index,Point& base);
+    static bool Receiver(I site,I index,Point& base);
+    static float Aperture(I site,I index){return (site==1?1.721f:1.042f)+.094f*(index%4);}
+    static constexpr I DishCount(I site){return site==1?15:site==5?3:site==2?4:site==3?5:site==4?7:6;}
     // The collision surface, pilot, chart and rendered shore use this one datum.
     static float Relief(float x,float y);
     static float Beach(I site,float x);
@@ -101,6 +108,9 @@ struct Account {
     Reply Can(Account cost)const;
     void Spend(Account cost){for(I i=0;i<Goods;++i)Bank(i,-cost[i]);}
 };
+struct GroundTrack {
+    double Fraction=0, ToGo=0, Speed=0, Scale=1, Local=0;
+};
 struct Journey {
     // A single compressed suborbital hop with inertial pointing, three glideslope
     // gates, and a terminal flare. A missed gate costs bonus stores, never a save.
@@ -116,8 +126,7 @@ struct Journey {
     Point Guide(float time)const;
     Point Error()const;
     float Height()const;
-    float Speed(float arcKm)const;
-    float Fraction()const;
+    GroundTrack Track(double arcKm)const;
     void Advance(float dt,Control cmd,bool aided);
     bool Valid()const;
 };
@@ -184,6 +193,7 @@ struct Network {
     bool JoinedWork(I job)const{return (JointWorks&Bit(job))!=0;}
     I Peers(I site)const;
     I Online()const; // flood from station zero, ignore dark and isolated sites
+    I FirstHop(I station)const;
     I Border()const; // sites with a surviving neighbour
     I Population()const;
     I Bandwidth()const;
@@ -197,6 +207,9 @@ struct Network {
     I Economy(I frame)const;
     void Departure(I model);
     I StormTarget()const;
+    I Beam(I offset=0)const;
+    bool SecondLight()const{return JoinedWork(1)&&(Online()&Coasts[1].Mask())==Coasts[1].Mask();}
+    I EclipsePhase(I offset=0)const{return (Day%6+Origin+offset%6+6)%6;}
     I Resolve()const;
     I Credit()const;
     bool IsReady()const;

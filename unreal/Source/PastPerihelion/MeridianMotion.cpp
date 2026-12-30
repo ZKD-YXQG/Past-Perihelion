@@ -29,7 +29,23 @@ float Geo::Beach(I site,float x){
     return 42.f*std::sin(x*.0056f+s)*Lapse(std::abs(x),64,277)
         +18.f*std::sin(x*.0131f)-11.f+13.f*std::cos(x*.0034f+s*.726f);
 }
+Facility Geo::Centre(I site){
+    constexpr Facility pads[]={
+        {311,-147,21,44}, {755,-739,18,36}, {753,444,24,16},
+        {731,-129,33,21}, {798,-129,42,68}, {1083,-863,19,37}
+    };
+    return pads[site];
+}
 float Geo::Bed(I site,float x,float y){
+    const float z=Unbuilt(site,x,y);
+    if(site==2)return z;
+    const auto pad=Centre(site);
+    const float r=Length(x-pad.X,y-pad.Y);
+    if(r>pad.R+63.f)return z;
+    const float h=Unbuilt(site,pad.X,pad.Y);
+    return Mix(h,z,Lapse(r,pad.R+11.36f,pad.R+63.f));
+}
+float Geo::Unbuilt(I site,float x,float y){
     const float s=float(site),inland=Beach(site,x)-y;
     if(inland<-54.f)return -8.7f;
     const float shelf=Ramp((inland+58.f)/131.f);
@@ -111,6 +127,13 @@ Scatter Geo::CoverAt(I site,I col,I row){
     Scatter t={x,y,.61f+.79f*sample(),sample()*360.f};
     if(std::abs(x)>1930.f||y<-1930.f||y>73.f||y>Beach(site,x)-21.f)return t;
     if(x>-411&&x<266&&y>-647)return t;
+    const auto centre=Centre(site);
+    if(Length(centre.X-x,centre.Y-y)<centre.R+12.f)return t;
+    if(y<-553.f){
+        const I index=I(std::round((x+1143.f)/136.f));
+        Point foot;
+        if(Receiver(site,index,foot)&&Length(foot.X-x,foot.Y-y)<18.6f*Aperture(site,index)+6.47f)return t;
+    }
     if(std::abs(y+218)<22)return t;
     if(x>45&&y>-280&&y<-93){
         const auto s=Mark(site,0),u=Cache(site,0);
@@ -130,18 +153,25 @@ Scatter Geo::CoverAt(I site,I col,I row){
     }
     return t;
 }
-bool Geo::Rotor(I site,I index,Point& bottom){
-    if(index<0||index>=(site==1?16:site==5?3:6))return false;
-    float u=-1143.f+136.f*index,v=-647.f-162.f*std::cos(index*.83f+site)-55.f*(index%3);
-    if(site==0&&v>-627&&u>-471&&u<209)return false;
+bool Geo::Receiver(I site,I index,Point& bottom){
+    if(index<0||index>=DishCount(site))return false;
+    const float u=-1143.f+136.f*index;
+    const float v=-713.f-98.f*std::cos(index*.83f+site)-55.f*(index%3);
+    if(site==0&&v>-657&&u>-471&&u<209)return false;
     const auto mast=Mark(site,Heron),ridge=Cache(site,Heron);
-    if(Length(u-mast.X,v-mast.Y)<103.f||Length(u-ridge.X,v-ridge.Y)<103.f)return false;
-    bottom={u,v,Grade(site,u,v)-1.84f};
+    if(Length(u-mast.X,v-mast.Y)<114.f||Length(u-ridge.X,v-ridge.Y)<114.f)return false;
+    if((site==0||site==5)&&u<-263.f&&(site==5||u>-519.f))return false;
+    // A tiny foundation on the ridge, with a grade-aware energy apron.
+    const float z=Grade(site,u,v);
+    bottom={u,v,z-.894f};
     return true;
 }
 float Geo::Roof(I site,float x,float y){
     float z=Grade(site,x,y);
     float high=std::max(1.f,z)+6.4f;
+    const auto pad=Centre(site);
+    if(Length(x-pad.X,y-pad.Y)<pad.R+6.f)
+        high=std::max(high,(site==2?0.f:Grade(site,pad.X,pad.Y))+pad.H+5.4f);
     if(x>-7.f&&x<137.f&&y>-193.f&&y<-108.f)high=std::max(high,69.f);
     if(x>31.f&&x<138.f&&y>-272.f&&y<-232.f)high=std::max(high,56.f);
     if(x>122.f&&x<193.f&&y>-63.f&&y<108.f)high=std::max(high,64.f);
@@ -153,8 +183,8 @@ float Geo::Roof(I site,float x,float y){
     if(y<-324.f){
         int pick=I(std::round((x+1143.f)/136.f));
         Point foot;
-        if(Rotor(site,pick,foot)&&std::abs(foot.X-x)<17&&std::abs(foot.Y-y)<69)
-            high=std::max(high,foot.Z+85.f*((site==1?2.f:1.1f)+.15f*(pick%4))+9.84f);
+        if(Receiver(site,pick,foot)&&Length(foot.X-x,foot.Y-y)<17.681f*Aperture(site,pick)+6.31f)
+            high=std::max(high,foot.Z+37.14f*Aperture(site,pick)+5.3f);
     }
     auto mark=Mark(site,Heron),second=Cache(site,Heron);
     if(Length(x-mark.X,y-mark.Y)<23.f)high=std::max(high,mark.Z-1.17f);
@@ -166,14 +196,27 @@ float Geo::Roof(I site,float x,float y){
 }
 bool Geo::Clear(I site,I vehicle,float x,float y,float z){
     if(std::abs(x)>Reach||std::abs(y)>Reach)return false;
+    const auto pad=Centre(site);
+    if(Length(x-pad.X,y-pad.Y)<pad.R+(vehicle==Badger?2.52f:5.28f)&&
+        (vehicle!=Heron||z<Roof(site,x,y)))return false;
     if(vehicle==Petrel){
         if(y<Beach(site,x)+18.f)return false;
         if((x>-98.f&&x<-9.f&&y<119.f)||(x>123.f&&x<191.f&&y<107.f))return false;
         if(site==2&&y>91.f&&y<267.f)for(int i=0;i<4;++i)
             if(std::abs(x+660.f-i*162.f)<39.f)return false;
         auto m=Mark(site,Petrel),other=Cache(site,Petrel);
+        for(I k=0;k<6;++k){
+            const float a=21.f+67.f*k,b=102.f+(m.Y-102.f)*a/m.X;
+            if(Length(x-a,std::abs(y-b)-(19.f+3.f*k))<5.13f)return false;
+        }
         if(Length(x-m.X,y-m.Y)<7.4f||Length(x-other.X,y-other.Y)<8.2f)return false;
         return true;
+    }
+    if(y<-509.f){
+        const I station=I(std::round((x+1143.f)/136.f));
+        Point base;
+        if(Receiver(site,station,base)&&Length(x-base.X,y-base.Y)<10.8f*Aperture(site,station)+2.7f&&
+           (vehicle==Badger||z<Roof(site,x,y)))return false;
     }
     // pads, port, the grounded liner and radio antennae all have physical footprints
     const bool ground=vehicle==Badger;
@@ -226,14 +269,55 @@ Point Journey::Error()const{
 float Journey::Height()const{
     // Metres. Coast under acceleration, clear the atmosphere, then re-enter.
     const float t=Seconds;
-    const float up=Ramp((t-5.26f)/16.5f),down=Ramp((45.12f-t)/18.33f);
+    // Keep several real seconds in each cloud crossing. Most of the time
+    // compression belongs above the weather, not in the first few km.
+    auto climb=[](float u){return Ramp(std::pow(Bound(u,0,1),2.38f));};
+    const float up=climb((t-2.6f)/21.8f),down=climb((50.1f-t)/23.3f);
     const float slow=Ramp((t-.73f)/8.2f)*Ramp((52.92f-t)/11.2f);
-    return (t<21.76f?up:down)*267600.f*(1.f+.055f*Vertical)+400.f*slow;
+    return (t<24.4f?up:down)*267600.f*(1.f+.055f*Vertical)+400.f*slow;
 }
-float Journey::Fraction()const{return Ramp((Seconds-3.f)/47.f);}
-float Journey::Speed(float arcKm)const{
-    // m/s in ship time. The coast is time-compressed; launch and touchdown are live.
-    return arcKm*.755f*4.f*Bound((Seconds-3.f)/47.f,0,1)*Bound((50.f-Seconds)/47.f,0,1);
+GroundTrack Journey::Track(double arcKm)const{
+    // A single ground track for instruments, geodetic projection and the local
+    // model. Distances on either side are measured from the surveyed berths, not
+    // as a percentage of the (random) length of the orbit. Parameter t is the
+    // simulation clock. Divide dS/dt by the indicated clock factor for m/s.
+    const double metres=std::max(1.,arcKm*1000.);
+    const double t=Seconds;
+    struct Sample {double distance,slope;};
+    auto shore=[](double elapsed,double a,double b)->Sample{
+        const double u=std::max(0.,elapsed);
+        const double cube=u*u*u;
+        const double rise=b*cube*cube;
+        return {u*(a*u+rise),2.*a*u+7.*rise};
+    };
+    auto departure=[&](double x){return shore(x-2.3,23.6,.002317);};
+    auto arrival=[&](double x){return shore(51.64-x,12.97,.000617);};
+    constexpr double first=13.74,last=37.73,span=last-first;
+    const auto a=departure(first),b=arrival(last);
+    // One short hop is possible for development sites at Morrow itself.
+    // Limit both end tangents together, preserving monotonicity even there.
+    const double m=std::min(1.,metres/(a.distance+b.distance+(a.slope+b.slope)*span/3.));
+    double along,rate;
+    if(t<first){
+        const auto x=departure(t);along=m*x.distance;rate=m*x.slope;
+    }else if(t>last){
+        const auto x=arrival(t);along=metres-m*x.distance;rate=m*x.slope;
+    }else{
+        const double u=(t-first)/span,v=1.-u;
+        const double extent=metres-m*(a.distance+b.distance);
+        const double left=m*span*a.slope,right=m*span*b.slope;
+        along=m*a.distance+extent*u*u*(3.-2.*u)+u*v*(left*v-right*u);
+        rate=(6.*extent*u*v+left*v*(1.-3.*u)+right*u*(1.-3.*v))/span;
+    }
+    const double toGo=std::max(0.,metres-along);
+    const double baseline=1.+19.41*Ramp((Seconds-1.73f)/13.8f)*Ramp((53.1f-Seconds)/15.06f);
+    const double scale=std::sqrt(baseline*baseline+(rate/7410.)*(rate/7410.));
+    // Limit the floating origin offset only above the altitude where local
+    // terrain gives way to the globe. Shoreline geometry stays in real metres.
+    double local=t<=28.?along:-toGo;
+    if(std::abs(local)>8400.)
+        local=std::copysign(8400.+1050.*std::tanh((std::abs(local)-8400.)/1050.),local);
+    return {along/metres,toGo,std::max(0.,rate)/scale,scale,local};
 }
 void Journey::Advance(float dt,Control cmd,bool aided){
     const float t=Seconds;
@@ -325,7 +409,7 @@ void Rover::Advance(I site,float dt,Control cmd,Point aim,bool agile){
     const float climb=cmd.Climb*(agile?34.f:29.f);
     LiftRate=EaseValue(LiftRate,air?climb:0.f,4.15f,dt);
     Yoke=EaseValue(Yoke,Bound(cmd.Turn,-1,1),wheel?6.9f:3.9f,dt);
-    // Bicycle model, water rudder and the differential ducted fan have different yaw dynamics.
+    // Bicycle model, vector jets and the differential ducted fan have different yaw dynamics.
     const float omega=wheel?Speed/4.16f*std::tan(.55f*Yoke)/(1.f+.0037f*Speed*Speed):
         air?Yoke*1.16f:Yoke*Bound(Speed*.089f,-.61f,1.01f);
     TurnRate=EaseValue(TurnRate,omega,wheel?7.2f:air?3.2f:1.96f,dt);
@@ -359,7 +443,7 @@ void Rover::Advance(I site,float dt,Control cmd,Point aim,bool agile){
     }else{
         if(std::abs(Speed)>.2f)Bump=0;
         Run=Bound(Run+std::abs(Speed)*dt,0,1.e8f);
-        Roll=std::fmod(Roll+dt*(air?32.f:Speed/.76f),Tau);
+        Roll=std::fmod(Roll+dt*(air?28.73f+12.4f*std::abs(Speed)/vmax+Bound(LiftRate*.315f,-6.f,9.f):Speed/.76f),Tau);
         X=x;Y=y;
         if(!air)Z=wheel?ground:Geo::Tide(site,x,y,Age);
     }

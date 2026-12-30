@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "ZKD-YXQG/Past-Perihelion",
-  "current": "0.1.1",
-  "store_version": 11,
+  "current": "0.1.2",
+  "store_version": 12,
   "bundle": "com.pastperihelion.firstlight",
   "engine": "5.8",
   "editions": [
@@ -89,6 +89,13 @@
       "tag": null,
       "zh": "子午线",
       "en": "Meridian"
+    },
+    {
+      "version": "0.1.2",
+      "stage": "local",
+      "tag": null,
+      "zh": "天穹",
+      "en": "Zenith"
     }
   ],
   "reels_seconds": {
@@ -100,14 +107,15 @@
     "Land": 55
   },
   "assets": {
-    "windows": "PastPerihelion-0.1.1-Win64-HD.zip",
-    "hd": "Meridian-0.1.1-HD60.mp4",
-    "zh": "Meridian-0.1.1.zh.srt",
-    "en": "Meridian-0.1.1.en.srt",
-    "source": "PastPerihelion-0.1.1-Source.zip",
-    "shipyard": "Meridian-0.1.1-Shipyard.zip",
-    "viewer": "Meridian-0.1.1-Review.html",
-    "demo": "Meridian-0.1.1-Gameplay60.mp4"
+    "windows": "PastPerihelion-0.1.2-Win64-HD.zip",
+    "hd": "Zenith-0.1.2-HD60.mp4",
+    "zh": "Zenith-0.1.2.zh.srt",
+    "en": "Zenith-0.1.2.en.srt",
+    "source": "PastPerihelion-0.1.2-Source.zip",
+    "shipyard": "Zenith-0.1.2-Shipyard.zip",
+    "viewer": "Zenith-0.1.2-Review.html",
+    "demo": "Zenith-0.1.2-Gameplay60.mp4",
+    "trial": "Zenith-0.1.2-Flight60.mp4"
   },
-  "checksum": "SHA256SUMS-v0.1.1.txt"
+  "checksum": "SHA256SUMS-v0.1.2.txt"
 }

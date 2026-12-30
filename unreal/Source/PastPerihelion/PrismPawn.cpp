@@ -57,7 +57,7 @@ void APrismPawn::BeginPlay(){
     }
     // Keep the field suit parent resident with the other shared materials.
     // Otherwise the first crew member loads its package on the cut from Land.
-    for(const TCHAR* name:{TEXT("Echo"),TEXT("RelayCore"),TEXT("RelayShell"),TEXT("RelayField"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")}){
+    for(const TCHAR* name:{TEXT("Echo"),TEXT("RelayCore"),TEXT("RelayShell"),TEXT("RelayField"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Z12Orbit"),TEXT("Z12Plume"),TEXT("Z12Alloy"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")}){
         const FString path=FString::Printf(TEXT("/Game/Prism/M_%s.M_%s"),name,name);
         if(auto* shader=LoadObject<UMaterialInterface>(nullptr,*path))Materials.Add(FName(name),shader);
     }
@@ -90,9 +90,10 @@ void APrismPawn::BeginPlay(){
     TouchTest=Capture&&FParse::Param(FCommandLine::Get(),TEXT("PrismTouch"));
     if(Capture)TickCount=-41;
 #endif
-    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.1.1 textures=%d"),Art.Num());
+    UE_LOG(LogTemp,Display,TEXT("PRISM_READY 0.1.2 textures=%d"),Art.Num());
 }
 void APrismPawn::EndPlay(const EEndPlayReason::Type Reason){
+    SetPilotLook(false);
     EndMeridianSounds();ClearEcho();CloseReel();CinemaMode(false);
     if(IsValid(RingOut))RingOut->Stop();
     for(UAudioComponent* SoundLayer:Music)if(IsValid(SoundLayer))SoundLayer->Stop();
@@ -123,9 +124,10 @@ void APrismPawn::Go(int32 phase,bool fromSave){
     CloseReel();
     if(Remote>=0)LeaveRig(false);
     FlightCamera=false;
-    PilotPlan=false;PilotElevation=0;
+    PilotPlan=false;PilotElevation=0;EyeOffset=EyeTilt=0;DollyGoal=Dolly=1.f;ManualView=false;FreshLook=true;
     CodaAge=0;
     if(FinaleRoot)FinaleRoot->SetActorHiddenInGame(true);
+    LocalChart=MarkerSet=false;
     Page=0;PageStack.Reset();Buttons.Reset();KeyButton={};Hover={};Down={};
     LastReserveCue=-1;
     ControlAxis=FVector2D::ZeroVector;Inhibit=.198f;HoldTime=0;FeedbackTime=0;WasHeld=true;
@@ -222,6 +224,7 @@ void APrismPawn::Open(int32 p){
 }
 void APrismPawn::Back(){
     namespace U=PrismUI;
+    if(!Page&&LocalChart){ShowLocalChart(false);return;}
     if(QuietHUD){QuietHUD=false;return;}
     if(Page==U::EndConfirm&&J.S.Finish){
         if(Coda()&&CodaAge<15.f)Act(U::EndShot);

@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MIT
+// The sea and coast receive the shadow of the real moving column. Three
+// optical depths keep the shadow soft without another full view march.
+float3 solarVector=normalize(Sun.rgb);
+float3 rayToLight=solarVector/max(.208,solarVector.z);
+float3 shear=float3(.376+.00137*Drift.z,.623-.000381*Drift.z,.437);
+float obscured=0.;
+[unroll]for(int kdp=0;kdp<3;++kdp){
+    float3 shadePoint=float3(Drift.xy+.001*XY,0.)+rayToLight*(2.32+kdp*.979);
+    float2 jetField=shadePoint.xy+shadePoint.z*float2(.63,-.419);
+    float2 weatherPair=float2(dot(jetField,float2(.857,.516)),dot(jetField,float2(-.516,.857)));
+    float4 skyFront=sampleSky.fields(Air,AirSampler,float3(weatherPair*.0131,shadePoint.z*.01461)+shear*.654);
+    float3 cloudCell=float3(jetField,shadePoint.z)*float3(.0343,.0339,.0633)+shear;
+    cloudCell.xy+=.123*(skyFront.bg-.515)+.00372*weatherPair;
+    cloudCell.z+=.093*(skyFront.a-.41);
+    float4 bankSample=sampleSky.fields(Air,AirSampler,cloudCell);
+    obscured+=sampleSky.band(shadePoint,bankSample,skyFront,.12);
+}
+float dimming=smoothstep(.21,2.04,obscured);

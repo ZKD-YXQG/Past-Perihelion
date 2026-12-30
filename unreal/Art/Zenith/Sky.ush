@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: MIT
+// Local south, east and zenith. The ellipsoid and the six chart pins use
+// the same latitude and east-positive longitude. Distances here are in km.
+float3 d=normalize(-EyeDir),s=normalize(Sun.rgb);
+float3 giant=normalize(Planet.rgb);
+float h=max(0.,Flight.x*.001);
+float cold=SkyData.y;
+float moist=SkyData.x;
+float weather=SkyData.z;
+float orbit=smoothstep(11.,70.,h);
+float air=exp(-h*.108);
+float2 uv=float2(.5+atan2(d.y,d.x)*.159154943,.5-asin(clamp(d.z,-.99999,.99999))*.318309886);
+float3 stars=Texture2DSampleLevel(Star,StarSampler,uv,0.).rgb;
+float sun=saturate(dot(d,s));
+float disc=1.-smoothstep(.0053,.00661,length(cross(d,s)));
+disc*=step(.91,sun);
+float light=pow(sun,5.);
+float mu2=dot(s,d)*dot(s,d);
+float cosine=clamp(dot(s,d),-.9999,.9999);
+float3 dusk=lerp(float3(.712,.861,1.029),float3(1.124,.772,.397),light*.72);
+float3 zenith=lerp(float3(.021,.106,.281),float3(.031,.092,.211),cold);
+float g=.793;
+float phase=(1.-g*g)/pow(max(.001,1.+g*g-2.*g*cosine),1.5);
+float up=max(d.z,0.);
+float scatter=exp(-4.48*pow(up,.695));
+float3 optical=lerp(zenith*(.734+.349*mu2),dusk,scatter);
+optical+=float3(1.,.812,.581)*(.0137*phase+.093*light+.267*pow(sun,346.));
+optical=lerp(optical,optical.bbb*float3(.696,.802,.918),weather*.618);
+float3 deep=stars*1.41+float3(.0008,.0022,.004);
+float fall=1.-pow(1.-air,1.47);
+float3 sky=lerp(deep,optical,fall);
+float mu=dot(d,giant);
+float angular=lerp(.293,.226,cold);
+float limb=length(cross(d,giant))/angular;
+if(mu>0.){
+    float atmo=exp(-max(0.,limb-1.)*39.)*.103;
+    sky+=float3(.179,.523,.916)*atmo;
+    if(limb<1.003){
+        float3 right=normalize(cross(float3(.37,.04,.96),giant));
+        float3 north=cross(giant,right);
+        float2 p=float2(dot(right,d),dot(north,d))/angular;
+        float z=sqrt(saturate(1-dot(p,p)));
+        float3 n=p.x*right+p.y*north-z*giant;
+        float2 gm=float2(atan2(p.x,z)*.15915494+.5+Clock*.00016,.5-asin(clamp(p.y,-.9999,.9999))*.3183099);
+        float3 clouds=Texture2DSampleLevel(Weather,WeatherSampler,gm,.03).rgb;
+        float q=Texture2DSampleLevel(Weather,WeatherSampler,gm*float2(3.1,5.7)+clouds.bg*.026,.3).g-.45;
+        float jet=clouds.x+.22*clouds.y+.22*q;
+        float3 gas=lerp(float3(.039,.127,.287),float3(.383,.688,.728),smoothstep(.07,.716,jet));
+        gas=lerp(gas,float3(.832,.866,.811),smoothstep(.603,.989,jet));
+        gas=lerp(gas,float3(.821,.509,.253),smoothstep(.56,.948,clouds.b+.264*q)*.74);
+        float bright=saturate(.17+.878*dot(n,s));
+        float3 body=gas*(.093+1.174*bright)+float3(.143,.439,.691)*pow(1.-z,3.63)*(.19+bright);
+        float blend=(1.-smoothstep(.991,1.002,limb))*(.993-air*.093);
+        sky=lerp(sky,body+sky*air*(.397+.337*exp(-abs(d.z)*6)),blend);
+    }
+}
+sky+=float3(1.,.803,.534)*(11.*disc+.74*pow(sun,1497.));
+
+// Grazing path around the blue limb. Unlike a colour keyed transition this
+// keeps a thin atmosphere where a ray misses the solid surface altogether.
+float R=1.+h/5386.;
+float delta=1.-R*R*(1.-d.z*d.z);
+float edge=d.z+sqrt(max(0.,1.-1./(R*R)));
+float span=length(d.xy)*R;
+float rayH=max(0.,(span-1.)*5386.);
+float rim=exp(-rayH*.097)*smoothstep(.002,.043,-d.z);
+float adj=smoothstep(1.15,14.6,h);
+float3 haze=float3(.061,.267,.626)*(1.12+phase*.018);
+float3 iceblue=float3(.484,.711,.866);
+if(d.z<0.&&delta>=0.){
+    float3 earth=float3(0,0,R)+d*(-R*d.z-sqrt(delta));
+    float a=Leg.y,b=Leg.z;
+    float3 radial=float3(cos(a)*cos(b),cos(a)*sin(b),sin(a));
+    float3 east=float3(-sin(b),cos(b),0);
+    float3 n=normalize(radial*earth.z-cross(radial,east)*earth.x+east*earth.y);
+    float2 st=float2(.5+atan2(n.y,n.x)*.15915494,.5-asin(clamp(n.z,-.99999,.99999))*.318309886);
+    float4 f=Texture2DSampleLevel(Topo,TopoSampler,st,.1);
+    float4 top=Texture2DSampleLevel(Topo,TopoSampler,st*float2(7.,6.),0.);
+    float4 rock=Texture2DSampleLevel(Topo,TopoSampler,st*float2(119.,109.)+top.gb*.007,0.);
+    float cap=smoothstep(.535,.84,abs(n.z)+.185*(f.b-.431)+.032*rock.g);
+    float coast=smoothstep(.479,.511,f.r+.024*(rock.r-.5));
+    float3 ground=lerp(float3(.172,.116,.043),float3(.032,.107,.053),f.g);
+    float3 sea=lerp(float3(.0017,.021,.055),float3(.014,.137,.151),smoothstep(.398,.511,f.r));
+    float spec=pow(saturate(dot(reflect(d,normalize(earth)),s)),88.);
+    sea+=float3(1.,.79,.517)*spec*(.66+.44*rock.b);
+    ground=lerp(sea,ground,coast);
+    ground=lerp(ground,float3(.459,.622,.713)*(.43+.861*f.b),cap);
+    float4 vapour=Texture2DSampleLevel(Topo,TopoSampler,st+float2(Clock*.000007,.0),.1);
+    float4 shade=Texture2DSampleLevel(Topo,TopoSampler,st+float2(Clock*.000007,.0)+s.xy*float2(.00073,.00167),.1);
+    float2 bank=st*float2(18.,29.)+float2(.63,.83)+.032*top.gb;
+    float4 belt=Texture2DSampleLevel(Topo,TopoSampler,bank,.04);
+    float cover=smoothstep(.551,.899,.947*vapour.a+.087*top.b+.267*belt.a+.091*rock.b);
+    float shadeCloud=smoothstep(.415,.779,.977*shade.a+.17*top.b+.19*belt.a+.083*rock.a);
+    cover*=smoothstep(2.91,24.,h);
+    float3 vaporTint=lerp(float3(.318,.454,.576),float3(1.12,1.101,1.058),
+        saturate(.284+.72*rock.a+.71*(vapour.a-shade.a)+.26*(belt.b-.5)));
+    float viewlen=(R*(-d.z)-sqrt(delta))*5386.;
+    float3 orbitGround=lerp(ground*(.612+.841*top.b)*(.59+.82*rock.g)*
+        (1.-.52*shadeCloud*smoothstep(1.31,21.,h)),vaporTint,cover);
+    float blue=1.-exp(-min(h,22.)*.011/max(.032,sqrt(delta)));
+    float3 nearGround=lerp(float3(.012,.069,.119),float3(.187,.26,.373),cold)*(.551+.747*rock.a);
+    orbitGround=lerp(nearGround,orbitGround,smoothstep(3.,16.,h));
+    float3 veil=lerp(float3(.11,.261,.451),haze,smoothstep(4.,42.,h));
+    float3 lower=lerp(orbitGround,veil,blue);
+    lower+=iceblue*exp(-.179*sqrt(delta)*93.)*.451;
+    float3 tangent=lerp(deep,optical,fall)+haze*adj+iceblue*.447*adj;
+    lower=lerp(tangent,lower,smoothstep(.00002,lerp(.00387,.00081,smoothstep(16.,61.,h)),delta));
+    sky=lerp(sky,lower,smoothstep(.71,2.7,h));
+}else{
+    sky+=haze*rim*adj+iceblue*exp(-rayH*.41)*step(.01,-d.z)*.447*adj;
+}
+sky=max(.00001,sky);

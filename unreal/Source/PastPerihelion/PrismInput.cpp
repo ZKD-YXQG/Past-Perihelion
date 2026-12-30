@@ -6,6 +6,67 @@
 #include "InputCoreTypes.h"
 #include "GameFramework/PlayerInput.h"
 
+#include "Misc/App.h"
+#include "PrismVerify.h"
+
+// A pilot and an operator share the same viewport. Outside the seat restore
+// Slate hit tests and the unconfined pointer, even if a job ended by itself.
+void APrismPawn::SetPilotLook(bool captureLook){
+    auto* pc=Cast<APlayerController>(GetController());
+    if(!pc||PilotCaptured==captureLook)return;
+    PilotCaptured=captureLook;
+    FreshLook=true;
+    Down={};Hover={};HoldTime=0;WasDown=false;WasHeld=true;
+#if WITH_EDITOR
+    if(Capture||QA||FastQA)return; // Offline image tests never move the desktop pointer.
+#endif
+    if(PrismVerify::Active())return;
+    pc->bShowMouseCursor=!captureLook;pc->bEnableClickEvents=!captureLook;
+    if(captureLook){
+        FInputModeGameOnly pilot;
+        pilot.SetConsumeCaptureMouseDown(false);
+        pc->SetInputMode(pilot);
+    }else{
+        FInputModeGameAndUI panel;
+        panel.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+        panel.SetHideCursorDuringCapture(false);
+        pc->SetInputMode(panel);
+        if(CurrentPointer(Pointer))LastPointer=Pointer;
+    }
+}
+
+void APrismPawn::Gimbal(float dt,bool drag,FVector2D delta,bool inspection){
+    auto* pc=Cast<APlayerController>(GetController());if(!pc)return;
+    auto tap=[&](FKey k){return pc->WasInputKeyJustPressed(k);};
+    const bool onboard=inspection||MeridianSeat;
+    const int notch=int(tap(EKeys::MouseScrollDown))-int(tap(EKeys::MouseScrollUp));
+    if(notch)DollyGoal=FMath::Clamp(DollyGoal+.104f*notch,.67f,1.47f);
+    if(tap(EKeys::Home)||tap(EKeys::MiddleMouseButton)||tap(EKeys::Gamepad_RightThumbstick)){
+        EyeOffset=EyeTilt=0;DollyGoal=1;ManualView=false;FreshLook=true;return;
+    }
+    const float mx=pc->GetInputAnalogKeyState(EKeys::Gamepad_RightX);
+    const float my=pc->GetInputAnalogKeyState(EKeys::Gamepad_RightY);
+    auto response=[](float v){return FMath::Sign(v)*FMath::Max(0.f,(FMath::Abs(v)-.18f)/.82f);};
+    float dx=response(mx)*dt*136.f,dy=response(my)*dt*101.f;
+    if(!FreshLook&&PilotCaptured&&pc->PlayerInput){
+        // SceneViewport sends screen-up as positive Y. Raw mouse samples are
+        // already integrated over this frame. Never multiply them by dt.
+        dx+=pc->PlayerInput->GetRawKeyValue(EKeys::MouseX)*.133f;
+        dy+=pc->PlayerInput->GetRawKeyValue(EKeys::MouseY)*.113f;
+    }else if(!FreshLook&&drag){
+        const float h=FMath::Max(1.f,float(Screen.Y));
+        dx+=float(delta.X*183./h);dy-=float(delta.Y*121./h);
+    }
+    FreshLook=false;
+    if(FMath::Abs(dx)+FMath::Abs(dy)>.0001f){
+        const float scale=onboard?.833f*FMath::Min(1.f,Dolly):1.f;
+        EyeOffset=FMath::UnwindDegrees(EyeOffset+FMath::Clamp(dx,-86.f,86.f)*scale);
+        if(onboard)EyeOffset=FMath::Clamp(EyeOffset,inspection?-118.f:-108.f,inspection?118.f:108.f);
+        EyeTilt=FMath::Clamp(EyeTilt+FMath::Clamp(dy,-72.f,72.f)*scale,onboard?-51.f:-52.f,onboard?59.f:38.f);
+        ManualView=true;
+    }
+}
+
 bool APrismPawn::CurrentPointer(FVector2D& Where)const{
     auto* pc=Cast<APlayerController>(GetController());
     if(!pc)return false;
@@ -56,12 +117,24 @@ void APrismPawn::Handle(float dt){
         second=SecondFinger;tx2=float(SecondPoint.X);ty2=float(SecondPoint.Y);
     }
 #endif
+    const bool aboard=J.Planet.Active()?(J.Planet.Driving()||J.Planet.Stage==M11::Transfer):Surface()&&Remote>=0;
+    // In orbit a left drag still commands the RCS. Hold the right button
+    // for a sensor-only move. Never feed the same delta to both systems.
+    const bool optical=J.IsFlight()&&on(EKeys::RightMouseButton);
+    bool canLook=!Page&&!LocalChart&&(aboard||optical)&&!Handheld&&!touch&&!on(EKeys::LeftAlt)&&!on(EKeys::RightAlt);
+#if WITH_EDITOR
+    if(!Capture&&!QA&&!FastQA)
+#endif
+    canLook=canLook&&(FApp::HasFocus()||PrismVerify::Active());
+    SetPilotLook(canLook);
+    if(PilotCaptured)cursor=false;
+    Dolly=FMath::FInterpTo(Dolly,DollyGoal,dt,11.f);
     const auto old=Hover;Hover={};
     if(cursor&&!QuietHUD)for(int32 i=Buttons.Num()-1;i>=0;--i)if(Buttons[i].Hit(Pointer)){Hover=Buttons[i];break;}
     if(old==Hover)HoverAge+=dt;
     else HoverAge=0; // Pointer movement is quiet. Press and release have separate mechanical cues.
-    const bool active=touch||on(EKeys::LeftMouseButton);
-    const bool edge=touch?!WasTouch:tap(EKeys::LeftMouseButton)||(active&&!WasDown);
+    const bool active=touch||(!PilotCaptured&&on(EKeys::LeftMouseButton));
+    const bool edge=touch?!WasTouch:!PilotCaptured&&(tap(EKeys::LeftMouseButton)||(active&&!WasDown));
     const bool key=on(EKeys::F)||on(EKeys::Enter)||on(EKeys::Gamepad_FaceButton_Bottom);
     const bool strike=tap(EKeys::F)||tap(EKeys::Enter)||tap(EKeys::Gamepad_FaceButton_Bottom);
     const bool drag=on(EKeys::RightMouseButton)||on(EKeys::MiddleMouseButton);
@@ -193,12 +266,16 @@ void APrismPawn::Handle(float dt){
     ControlAxis+=FVector2D(int(on(EKeys::D)||on(EKeys::Right))-int(on(EKeys::A)||on(EKeys::Left)),
         int(on(EKeys::W)||on(EKeys::Up))-int(on(EKeys::S)||on(EKeys::Down)));
     if(J.IsFlight()&&tap(EKeys::V))Act(U::PilotCamera);
+    if(J.IsFlight()&&!Handheld&&!touch){
+        Gimbal(dt,false,delta,!PilotPlan);
+        if(!PilotPlan)EyeTilt=FMath::Clamp(EyeTilt,-24.f,58.f);
+    }
     if(J.IsFlight()||(InPrism()&&!Page)){
         if(active&&!Down.Op)ControlAxis+=FVector2D(Pointer.X-CursorStart.X,CursorStart.Y-Pointer.Y)/FMath::Max(42.,Screen.Y*.11);
-        if(drag&&J.IsFlight())ControlAxis+=FVector2D(delta.X,-delta.Y)/FMath::Max(.5,dt*Screen.Y*.35);
     }
     if(Surface()){
         if(Remote>=0){
+            Gimbal(dt,drag,delta,true);
             if(tap(EKeys::R))DriveRig(Remote);
             if(tap(EKeys::E))LeaveRig(false);
             return;

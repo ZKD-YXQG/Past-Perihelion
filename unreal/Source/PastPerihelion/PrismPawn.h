@@ -78,6 +78,21 @@ public:
     void Back();
     void Act(int32 Op,int32 Arg=0,int32 Aux=0);
     void Handle(float Dt);
+    void SetPilotLook(bool captureLook);
+    void Gimbal(float dt,bool drag,FVector2D delta,bool inspection);
+    bool PilotCaptured=false,FreshLook=false,ManualView=false;
+    float Dolly=1.f,DollyGoal=1.f;
+    bool LocalChart=false,MarkerSet=false;
+    M11::Point MarkHere;
+    FVector2D ChartFocus=FVector2D::ZeroVector;
+    FBox2D ChartBounds=FBox2D(ForceInit);
+    float ChartGain=1.f;
+    void ShowLocalChart(bool value);
+    void LoadLocalChart();
+    M11::Point ChartHit()const;
+    void DropMarker();
+    UPROPERTY() TObjectPtr<UTexture2D> ChartSheet;
+    int32 SheetPort=-1;
     void Activity(float Dt);
     void Advance(float Dt);
     void Hold(int32 Op,int32 Arg,int32 Aux,float Required,float Dt);
@@ -91,6 +106,9 @@ public:
     void MeridianInput(float dt,int32 digit,bool active,bool drag,FVector2D delta);
     void MeridianStep(float dt);
     void MeridianChanged(int32 before,bool save);
+    int32 FitSequence=-1;
+    float FittingProgress()const;
+    bool Fitting()const{return FitSequence>=0&&FittingProgress()<1.f;}
     void MeridianScene(float dt);
     void ClearMeridian();
     void MeridianSounds(float dt);
@@ -100,6 +118,7 @@ public:
     float ReplyDip=1.f;
     int32 MeridianTheme()const;
     TSharedPtr<struct FMeridianStage> MeridianArt;
+    TSharedPtr<struct FZenithDrive> OrbitalDrive;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> MeridianPaint;
     UPROPERTY() TArray<TObjectPtr<UAudioComponent>> PortLoops;
     bool NextSignal=false,MeridianSeat=false,MeridianHold=false;
@@ -420,6 +439,7 @@ public:
     void Test(float dt);
     bool QA=false,FastQA=false,Capture=false;
     bool TouchTest=false,Finger=false,SecondFinger=false;
+    int32 BenchCamera=0;
     FVector2D SecondPoint=FVector2D::ZeroVector;
     FVector2D FingerPoint=FVector2D::ZeroVector;
     float TouchTimer=0,FingerLength=0;

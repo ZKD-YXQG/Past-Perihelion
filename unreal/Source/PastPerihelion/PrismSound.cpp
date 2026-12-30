@@ -525,7 +525,7 @@ void APrismPawn::SyncSpatial(float dt){
         Spot(*FString::Printf(TEXT("Powder%d"),(step*5+i*3)%6),foot,.229f+.029f*air,.872f+.023f*step);
     }
     speaker(3,Surveyor->GetActorLocation(),Surveyor->IsHidden()?0.f:.244f,1.32f);
-    speaker(4,PanelPosition(P::Wind)+FVector(0,-171,1163),s.On(P::Wind)?.227f+.108f*air:0.f,.811f+.43f*air);
+    speaker(4,PanelPosition(P::Thermion)+FVector(0,-171,1163),s.On(P::Thermion)?.128f+.012f*air:0.f,.652f+.022f*air);
     speaker(5,PanelPosition(P::Switchyard)+FVector(0,0,217),s.On(P::Switchyard)?.153f:0.f,.87f+s.Threads()*.061f);
     speaker(6,PanelPosition(P::Geothermal)+FVector(-851,707,764),s.On(P::Geothermal)?.22f:0.f,.813f);
     speaker(7,PanelPosition(P::Berths)+FVector(-460,2262,390),.093f+air*.22f,.77f);

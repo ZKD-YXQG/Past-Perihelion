@@ -75,7 +75,7 @@ void Frame::map(){
         const bool expanded=tag.Primary||Q.CamZoom<.75f||Q.Tactical==2;
         const float w=expanded?FMath::Clamp(52.f+FMath::CeilToFloat(extent(contactName(i),15.5f,Strong)),119.f,232.f):42.f;
         const bool plant=i>0&&(d.Tier||d.Job==P::Build);
-        const float gap=plant?FMath::Clamp((i==P::Wind||i==P::Relay?39.f:23.f)/FMath::Max(.13f,Q.CamZoom),16.f,159.f):tag.Primary?25.f:13.f;
+        const float gap=plant?FMath::Clamp((i==P::Thermion||i==P::Relay?39.f:23.f)/FMath::Max(.13f,Q.CamZoom),16.f,159.f):tag.Primary?25.f:13.f;
         tag.Expanded=expanded&&layout.place(n,w,43.f,gap);
         if(!tag.Expanded&&!layout.place(n,42.f,38.f,gap))continue;
         const auto box=layout.items[n].rect;

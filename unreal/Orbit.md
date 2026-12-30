@@ -1,6 +1,6 @@
-# 子午线 · Meridian    /    0.1.1
+# 天穹 · Zenith    /    0.1.2
 
-[新版混音与复现 / Current mix and rebuild](Audio/README.md)　·　[远航与赤道航程 / Voyage and equatorial controls](RELEASE-011.md)
+[新版混音与复现 / Current mix and rebuild](Audio/README.md)　·　[远航与赤道航程 / Voyage and equatorial controls](RELEASE-012.md)
 
 ## 接力 · Relay    /    0.1.0
 
@@ -18,13 +18,13 @@ In flight, V switches between the dorsal camera and a short-range reconstruction
 
 ### 简体中文
 
-“新的远航”将任务分成影片和实机接管。控制台自检、主控苏醒和飞船遭撞击时的声音都按镜头时间定位。进入冰原后，音乐随寒潮与恢复进度改变。机具、无人机、风机、断路站、地热井、船壳和应急电池回路有各自的声源位置。角色迈步时按移动距离选取六段积雪录音。设置里的配乐滑块调节游戏配乐，预混好的影片声音受总音量控制。
+“新的远航”将任务分成影片和实机接管。控制台自检、主控苏醒和飞船遭撞击时的声音都按镜头时间定位。进入冰原后，音乐随寒潮与恢复进度改变。机具、无人机、热电回收器、断路站、地热井、船壳和应急电池回路有各自的声源位置。角色迈步时按移动距离选取六段积雪录音。设置里的配乐滑块调节游戏配乐，预混好的影片声音受总音量控制。
 
 新版的配乐和音效由 OpenAI Sound 生成，项目贡献者完成录音选择、剪辑和混音。此前试用的 Kenney 音效保留在源码资料库中。影片中共有六次交接，文字记录模式保留这些操作。设备解码吃力时，可在设置中选择高清或改读文字记录。头盔记录保留了下文的出舱触发机制，播放新版《蓝色晨昏线》。
 
 ### English
 
-New voyage alternates between film and playable handoffs. Console start-up, primary wake-up and hull impacts are timed to the picture. The surface score follows approaching fronts and progress. Rigs, the drone, wind rotor, switchyard, bore, hull and backup circuit have separate emitters. Crew footsteps use six snow recordings and follow distance. The score slider controls music during gameplay. Master volume also controls the premixed film.
+New voyage alternates between film and playable handoffs. Console start-up, primary wake-up and hull impacts are timed to the picture. The surface score follows approaching fronts and progress. Rigs, the drone, thermoelectric unit, switchyard, bore, hull and backup circuit have separate emitters. Crew footsteps use six snow recordings and follow distance. The score slider controls music during gameplay. Master volume also controls the premixed film.
 
 OpenAI Sound generated the music and effects. Project contributors selected, edited and mixed the recordings. The earlier Kenney CC0 library remains in the source archive. Text mode preserves all six control handoffs. Choose HD or text mode in Settings if video decoding is slow. Helmet archive keeps the exit trigger described below and plays the new Blue Terminator recording.
 

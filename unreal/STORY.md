@@ -1,10 +1,10 @@
-# 近日点之后 · 子午线 / Past Perihelion · Meridian
+# 近日点之后 · 天穹 / Past Perihelion · Zenith
 
 断电前最后的几秒，我能数清掉线的引擎，却认不出窗外的星星。重新启动时，地平线上有一道折线。修理机走近后，我才认出那是自己的外壳。
 
 Seconds before shutdown, I could count the engines going quiet. I could no longer pick out the stars. When I came back, there was a jagged line on the horizon. A crawler moved closer. I was looking at my own hull.
 
-下文涉及结局。以下中文和英文讲述 0.1.1 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
+下文涉及结局。以下中文和英文讲述 0.1.2 的主控视角。文末附上旧版头盔记录的原设定，保留它与现行故事的差异。
 
 ## 我是怎么醒来的
 
@@ -40,7 +40,9 @@ Seconds before shutdown, I could count the engines going quiet. I could no longe
 
 有两段记录，我后来花了很久才把它们对齐。舰桥那一段，左舷的撞击倒计时跳到 15.4 秒。我的那一段，六道门一扇接一扇断了。最后一座桥落下去的时候，我还来得及朝那头喊一声。
 
-两段记录末尾，时钟都停在 128:42:34.98。
+两段记录都停在 128:42:34.98。
+
+就在那一帧，舰钟右边亮起一格琥珀色的小字。HOLDOVER。它等不到轨道台的下一次校时，已经开始用自己的电池数秒。我关机以后，它还会继续。
 
 我把最后的推力用来把曙光留在航线上。几块碎石划过左舷，一块更大的击穿了推进舱。主机逐台停转。
 
@@ -94,7 +96,7 @@ Seconds before shutdown, I could count the engines going quiet. I could no longe
 
 ## How I woke
 
-This section contains ending spoilers. It follows the primary AI in 0.1.1. The Chinese archive below records the older crew campaign and its earlier continuity.
+This section contains ending spoilers. It follows the primary AI in 0.1.2. The Chinese archive below records the older crew campaign and its earlier continuity.
 
 I came into being 35,786 kilometres above Earth.
 
@@ -129,6 +131,8 @@ Radiation from a distant supernova reached us then. A single target drew two tra
 It took me a long time afterwards to line up two recordings. On the bridge, the countdown to a portside impact reached 15.4 seconds. In mine, the six gates went offline one by one. As the last bridge fell away I still had time to call out to the other side.
 
 Both recordings ended at 128:42:34.98.
+
+In the last frame a word glowed amber beside the ship clock. HOLDOVER. The next timing pulse from orbit had never arrived. The clock had started counting seconds on its own cell. When I shut down, it would keep counting.
 
 I spent the last of our thrust keeping Eos ahead of us. Fragments scored the port armour. A larger stone punched through the drive housing. One by one the engines fell silent.
 

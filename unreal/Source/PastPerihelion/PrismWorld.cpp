@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "PrismPawn.h"
 #include "KeplerWing.h"
+#include "ZenithJet.h"
+#include "ZenithDrive.h"
 #include "PPIndexedSurface.h"
 #include "PPShip.h"
 #include "Engine/World.h"
@@ -134,8 +136,8 @@ void APrismPawn::BuildFlight(){
     OrbitArt->AddInstanceComponent(bounce);bounce->SetupAttachment(OrbitArt->GetRootComponent());
     bounce->SetRelativeRotation(FVector(-.28,-.64,.19).Rotation());bounce->SetIntensity(1.8f);
     bounce->SetLightColor({.247f,.53f,1});bounce->SetCastShadows(false);bounce->RegisterComponent();
-    Satellite=Group({},OrbitArt);Disc=Mat7(TEXT("BlueMarble"));
-    Solid(Satellite,{},FVector(348000),Disc,true)->SetCastShadow(false);
+    Satellite=Group({},OrbitArt);Disc=Mat7(TEXT("Z12Orbit"));
+    Solid(Satellite,{},FVector(426000),Disc,true)->SetCastShadow(false);
     GasGiant=Group(FVector(932000,600000,119000),OrbitArt);
     auto* jovian=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/FirstLight/M_Jovian.M_Jovian"));
     auto* surface=Triangles(GasGiant,jovian);
@@ -163,46 +165,31 @@ void APrismPawn::BuildFlight(){
     }
 
     TrimPods=Ship->MountModel(Vessel,TEXT("SiteRCS"));
-    // A nozzle and its light share a ship-local centre and the exhaust
-    // normal used by the force solver. No camera-facing offsets.
-    auto flame=[&](const PP7::Prop::Socket& nozzle,UMaterialInterface* mat,bool main){
-        const FVector end(nozzle.X*100.,nozzle.Y*100.,nozzle.Z*100.);
+    // A closed, ray-integrated volume local to each force socket. Four
+    // quadrants retain the same indexing for the flight recorder.
+    auto flame=[&](const PP7::Prop::Socket& nozzle,UMaterialInstanceDynamic* mat,bool main){
+        const FVector end(nozzle.X,nozzle.Y,nozzle.Z);
         const FVector jet(nozzle.Ex,nozzle.Ey,nozzle.Ez);
-        const double r=nozzle.Radius*100.;
-        const FQuat frame=jet.ToOrientationQuat();
-        for(int32 k=0;k<4;++k){
-            auto* ribbon=Triangles(Vessel,mat);
-            if(main)Jets.Add(ribbon);else TrimJets.Add(ribbon);
-            ribbon->SetRelativeLocationAndRotation(end,frame);
-            const double a=k*PI*.25;
-            const FVector lateral(0,FMath::Cos(a),FMath::Sin(a));
-            TArray<FVector> vertices,normals;TArray<FVector2D> mapping;TArray<int32> faces;
-            for(double t:{0.,.047,.154,.48,1.}){
-                const double spread=(main?.97:.99)+(main?.74:1.93)*FMath::Sqrt(t);
-                for(int sign:{-1,1}){
-                    vertices.Add(FVector(t*r*(main?10.8:20.7),0.,0.)+lateral*(r*spread*sign));
-                    normals.Add(FVector::CrossProduct(FVector::ForwardVector,lateral));
-                    mapping.Add({t,sign<0?0.:1.});
-                }
-                int endIndex=vertices.Num()-2;
-                if(endIndex)faces.Append({endIndex-2,endIndex,endIndex+1,endIndex-2,endIndex+1,endIndex-1});
-            }
-            ribbon->CreateMeshSection(0,vertices,faces,normals,mapping,TArray<FColor>(),{},false);
-            ribbon->SetVisibility(false);
+        mat->SetScalarParameterValue(TEXT("EngineClass"),main?0.f:1.f);
+        for(int k=0;k<4;++k){
+            auto* cell=ZenithJet::Jacket(*this,Vessel,mat,end,jet,nozzle.Radius,8*k,8);
+            if(main)Jets.Add(cell);else TrimJets.Add(cell);
         }
     };
     for(const auto& nozzle:PP7::Prop::Main){
-        auto* plume=Mat7(TEXT("Aurora"),FLinearColor(.034f,.391f,1.));
+        auto* plume=Mat7(TEXT("Z12Plume"));
         EngineJets.Add(plume);flame(nozzle,plume,true);
     }
     JetMat=EngineJets[0];
     for(const auto& nozzle:PP7::Prop::Trim){
-        auto* colour=Mat7(TEXT("Aurora"),FLinearColor(.162f,.656f,1.f));
+        auto* colour=Mat7(TEXT("Z12Plume"));
         TrimFlame.Add(colour);flame(nozzle,colour,false);
         const FVector at(nozzle.X,nozzle.Y,nozzle.Z),axis(nozzle.Ex,nozzle.Ey,nozzle.Ez);
         auto* lamp=Lamp7(Vessel,100.*(at+axis*1.87),{.29f,.73f,1.f},0.f,1670.f);
         lamp->SetVisibility(false);TrimLamps.Add(lamp);
     }
+    OrbitalDrive=MakeShared<FZenithDrive>();
+    OrbitalDrive->Build(*this,Vessel);
     Backlight=Lamp7(Vessel,{-26800,0,0},{.19f,.68f,1.f},0.f,8700);
     // Each body has its own approach vector. There is no scrolling shell of painted stars.
     FRandomStream rng(762);
@@ -230,7 +217,7 @@ void APrismPawn::FlightTick(float dt){
     const FVector origin=PrismWorld::Space;
     const bool checklist=J.PhaseId==PP7::Checklist;
     GasGiant->SetActorHiddenInGame(!after);
-    Disc->SetScalarParameterValue(TEXT("Spin"),.0047f*float(f));
+    Disc->SetScalarParameterValue(TEXT("Spin"),.00031f*float(Uptime));
     Disc->SetScalarParameterValue(TEXT("Eos"),after?1.f:0.f);
     Satellite->SetActorRelativeLocation(after?FVector(952000,-57000,-212000):checklist?FVector(743000,546000,-242000):
         FVector(894000,276000,-193000));
@@ -252,27 +239,6 @@ void APrismPawn::FlightTick(float dt){
     const float available=J.AvailableThrust();
     Backlight->SetIntensity(4.29e6f*accel*available);
     Backlight->SetVisibility(accel*available>.006f);
-    for(int32 i=0;i<EngineJets.Num();++i){
-        const float burn=dry?J.Console.Main(i):J.Engine(i)*accel;
-        const float flicker=.976f+.024f*FMath::Sin(PhaseAge*27.4f+i*2.37f);
-        EngineJets[i]->SetScalarParameterValue(TEXT("Gain"),burn*(dry?2.84f:4.31f)*flicker);
-        for(int k=i*4;k<i*4+4;++k){
-            Jets[k]->SetVisibility(burn>.006f);
-            Jets[k]->SetRelativeScale3D({.037+burn*((dry?.68:.96)+.048*FMath::Sin(f*7.7+i)),1.,1.});
-        }
-    }
-    for(int32 i=0;i<PP7::Prop::Count;++i){
-        const float duty=dry?J.Console.Jet(i):J.IsFlight()&&!J.Attempt?J.Rigid.Valve[i]:0.f;
-        const bool lit=duty>.009f;
-        const float length=FMath::Sqrt(duty);
-        TrimFlame[i]->SetScalarParameterValue(TEXT("Gain"),lit?(dry?8.2f:5.94f)*length:0.f);
-        TrimLamps[i]->SetIntensity((dry?3870000.f:815000.f)*duty);TrimLamps[i]->SetVisibility(lit);
-        for(int32 k=0;k<4;++k){
-            auto& mesh=TrimJets[i*4+k];
-            mesh->SetVisibility(lit);
-            if(lit)mesh->SetRelativeScale3D({.041+length*(.971+.025*FMath::Sin(f*16.4+i)),.75+.25*length,.75+.25*length});
-        }
-    }
     // Track a freely translating centre of mass. Rebase distant travel
     // into the moving orbital frame rather than clamping the ship's motion.
     const FVector pivot(100.*PP7::Prop::Cog,0.,0.);
@@ -286,6 +252,36 @@ void APrismPawn::FlightTick(float dt){
     if(checklist||GlassActive||ReliefBuilt)InspectionTick();
     TrackImpacts(centre,pose);
     ViewFromSensors(dt,centre,pose);
+    const float motorTime=PhaseAge;
+    float load[6]={};
+    for(int i=0;i<EngineJets.Num();++i){
+        const float burn=dry?J.Console.Main(i):J.Engine(i)*accel;
+        load[i]=burn;
+        const double span=.64+FMath::Sqrt(burn)*(dry?6.91:13.6);
+        for(int k=i*4;k<i*4+4;++k){
+            Jets[k]->SetVisibility(burn>.006f);
+            if(burn>.006f)Jets[k]->SetRelativeScale3D({span,1.,1.});
+        }
+        if(burn>.006f)ZenithJet::Power(Jets[i*4],EngineJets[i],LastEye,PP7::Prop::Main[i].Radius,
+            burn,span,motorTime,1.461f*i);
+    }
+    for(int i=0;i<PP7::Prop::Count;++i){
+        const float duty=dry?J.Console.Jet(i):J.IsFlight()&&!J.Attempt?J.Rigid.Valve[i]:0.f;
+        const bool lit=duty>.009f;
+        const double span=.29+FMath::Sqrt(duty)*12.12;
+        TrimLamps[i]->SetIntensity((dry?3870000.f:815000.f)*duty);TrimLamps[i]->SetVisibility(lit);
+        for(int k=0;k<4;++k){
+            auto& mesh=TrimJets[i*4+k];
+            mesh->SetVisibility(lit);
+            if(lit)mesh->SetRelativeScale3D({span,1.,1.});
+        }
+        if(lit)ZenithJet::Power(TrimJets[i*4],TrimFlame[i],LastEye,PP7::Prop::Trim[i].Radius,
+            FMath::Sqrt(duty),span,motorTime,4.19f*i);
+    }
+    if(OrbitalDrive)OrbitalDrive->Advance(Page?0.f:dt,load,GlassActive);
+    // Use the actual flight camera, including the translated mass centre.
+    const FVector observer=(LastEye-Satellite->GetActorLocation())/174000.;
+    Disc->SetVectorParameterValue(TEXT("FromCentre"),FLinearColor(observer.X,observer.Y,observer.Z,1));
 }
 
 

@@ -125,7 +125,8 @@ void Frame::orbit(){
         }
         button(W-323,D-99,268,54,Q.TapAssist?PP_WORD("接管中","Automatic trim"):PP_WORD("按住辅助对准","Hold for assist"),U::Engage,0,hue,true,0,true);
         mid(Q.Handheld?PP_WORD("拖动转向，对准光圈后长按点火","Drag to steer. Hold Burn when aligned."):
-            PP_WORD("WASD 或拖动转向      ·      菱形标记惯性停点","WASD or drag to steer. The diamond predicts where you will stop."),
+            Q.ManualView?PP_WORD("独立镜头    /    中键回正    ·    菱形仍指示舰艏停点","Optics only    /    Middle click centres    ·    Diamond shows hull drift"):
+            PP_WORD("WASD 或左拖转向    ·    右拖环视    ·    菱形为惯性停点","WASD or left drag steers  ·  Right drag looks  ·  Diamond predicts drift"),
             X,D-81,17,Ivory,759,Book,true);
         if(J.Attempt){
             panel(X-324,Y-139,648,278,Amber,.97f);

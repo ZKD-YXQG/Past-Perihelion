@@ -10,7 +10,8 @@ void Frame::mHop(){
     const int next=leg.Next();
     const auto p=J.Impact();
     const double arcKm=Nav::LengthKm(p.north/60.f,p.east/60.f);
-    const auto coord=Nav::Course(p.north/60.f,p.east/60.f,leg.Fraction());
+    const auto path=leg.Track(arcKm);
+    const auto coord=Nav::Course(p.north/60.f,p.east/60.f,path.Fraction);
     float t=leg.Seconds;
     fade(0,D-229,W,229,A(Black,.93f),false,true,18);
     fade(0,0,W,171,A(Black,.787f),false,false,16);
@@ -30,8 +31,15 @@ void Frame::mHop(){
     }
     circle(from+pathW*leg.Progress(),py,8,Jade,1.53f,32);
     mid(FString::Printf(TEXT("%05.2f° N     %06.2f° %s"),coord.X,FMath::Abs(coord.Y),coord.Y<0?TEXT("W"):TEXT("E")),X,23,14,White,405,Mono,true);
-    end(PP_FORMAT("距初阳港   %.0f km","Morrow   %.0f km",arcKm*(1.-leg.Fraction())),W-103,30,17,Ivory,306,Strong,true);
-    end(PP_FORMAT("高度   %.1f km","Altitude   %.1f km",leg.Height()*.001),W-103,64,16,Jade,304,Book,true);
+    const FString distance=path.ToGo<1000.?PP_FORMAT("距初阳港   %.0f m","Morrow   %.0f m",path.ToGo):
+        path.ToGo<20000.?PP_FORMAT("距初阳港   %.1f km","Morrow   %.1f km",path.ToGo*.001):
+        PP_FORMAT("距初阳港   %.0f km","Morrow   %.0f km",path.ToGo*.001);
+    const FString altitude=leg.Height()<1000.f?PP_FORMAT("高度   %.0f m","Altitude   %.0f m",leg.Height()):
+        PP_FORMAT("高度   %.1f km","Altitude   %.1f km",leg.Height()*.001);
+    end(distance,W-103,30,17,Ivory,306,Strong,true);
+    end(altitude,W-103,64,16,Jade,304,Book,true);
+    if(path.Scale>=1.05)
+        label(PP_FORMAT("航时  ×%.1f","Ship time  ×%.1f",path.Scale),52,111,14,Mute,261,Book,0,true);
     const bool steer=next<3;
     const auto error=leg.Error();
     const float px=X,cy=Y-6;
@@ -69,10 +77,10 @@ void Frame::mHop(){
     }
     label(PP_WORD("航标对准","Flight gates"),54,D-146,17,Jade,211,Strong,0,true);
     label(PP_FORMAT("通过 %d / 3","Clear  %d / 3",M11::Count(leg.Cleared)),53,D-110,27,Ivory,272,Title,0,true);
-    label(PP_FORMAT("地速  %.0f m/s","Track  %.0f m/s",leg.Speed(float(arcKm))),54,D-56,14,Mute,239,Book,0,true);
+    label(PP_FORMAT("地速  %.0f m/s","Track  %.0f m/s",path.Speed),54,D-56,14,Mute,239,Book,0,true);
     mid(steer?PP_WORD("让准星留在圆内，直到航标计时归零","Keep the reticle in the ring until the timer expires"):
         PP_WORD("升力架接管着陆。地面组已让出停机坪。","Lift frames have control. The apron is clear."),X,D-132,20,Ivory,W-824,Strong,true);
-    mid(steer?PP_WORD("W / S  俯仰      A / D  航向      G  辅助      V  镜头","W / S  pitch      A / D  yaw      G  assist      V  camera"):
+    mid(steer?PP_WORD("W/S 俯仰    A/D 航向    G 辅助    鼠标环视    Alt 光标","W/S pitch    A/D yaw    G assist    Mouse look    Alt cursor"):
         PP_WORD("即将接入岩獾的车载相机","Transferring to the Badger camera"),X,D-85,16,Jade,W-836,Book,true);
     if(steer)mAction(W-357,D-154,297,48,leg.Auto?PP_WORD("G    退出辅助","G    Disengage"):PP_WORD("G    辅助驾驶","G    Engage assist"),M11::Assist,0,Gold,false,leg.Auto!=0);
     button(W-357,D-91,297,46,Q.MeridianSeat?PP_WORD("V    拖船镜头","V    Tug camera"):PP_WORD("V    舰载镜头","V    Hull camera"),
@@ -94,6 +102,8 @@ void Frame::mRover(){
     label(FString::Printf(TEXT("EOS    /    %02d      %s"),n.Site+1,Q.MeridianSeat?TEXT("OPTICAL"):TEXT("CHASE CAM")),50,28,14,Jade,396,Mono,0,true);
     label(Nav::Port(n.Site),49,54,28,Ivory,369,Title,0,true);
     label(Nav::Region(n.Site),50,104,15,White,441,Book,0,true);
+    if(!Q.Handheld)label(PP_WORD("移动鼠标环视   ·   中键回正   ·   Alt 光标","Mouse look    /    MMB centre    /    Alt cursor"),
+        50,132,14,Jade,445,Book,0,true);
     const float span=FMath::Min(476.f,W*.31f),cx=X;
     const float azimuth=FMath::Fmod(360.+FMath::RadiansToDegrees(c.Bearing),360.);
     for(int j=-13;j<=13;++j){
@@ -119,8 +129,11 @@ void Frame::mRover(){
         const bool behind=rel.X<2||x<133||x>W-133||y<145||y>D-234;
         if(behind){
             x=rel.X<2?(rel.Y>0?W-128:128):FMath::Clamp(x,125.f,W-125.f);
-            y=rel.X<2?Y:FMath::Clamp(y,168.f,D-246);
+            y=rel.X<2?Y:FMath::Clamp(y,221.f,D-246);
         }
+        // Keep range, site and mouse hints out of one another's boxes.
+        if(x<494.f)y=FMath::Max(y,Q.MarkerSet?246.f:214.f);
+        if(x>W-386.f)y=FMath::Max(y,n.Joined?239.f:196.f);
         if(Q.MeridianCue<=0||Q.FeedbackCode!=2){
             if(!behind){
                 const float r=13+2*FMath::Sin(Q.PlanetAge*3.1f);
@@ -159,6 +172,8 @@ void Frame::mRover(){
     mid(PP_WORD("E    扫描","E    Sweep"),sx,D-49,15,ping?Gold:White,189,Strong,true);
     if(n.Joined)mAction(W-337,24,228,45,PP_WORD("Tab    行星调度","Tab    Planet"),M11::TakeMap,0,Jade,false,true);
     button(W-337,n.Joined?77:26,228,42,Q.MeridianSeat?PP_WORD("V    跟随镜头","V    Chase camera"):PP_WORD("V    机载镜头","V    Onboard"),U::MeridianControl,Nav::Camera,Ivory);
+    button(W-337,n.Joined?124:73,228,42,PP_WORD("M    区域海图","M    Local chart"),U::MeridianControl,Nav::OpenChart,Jade);
+    if(Q.MarkerSet)mCourseMarker();
     const float px=144,py=D-140;
     const float velocity=FMath::Abs(c.Speed);
     arc(px,py,78,142,395,A(White,.457f),1.6f,80);
@@ -202,7 +217,12 @@ void Frame::mRover(){
             circle(midX-131,D-112,21,A(White,.42f),1.59f,52);
             arc(midX-131,D-112,21,-90,-90+360*c.Contact,Jade,3.1f,64);
             mid(TEXT("F"),midX-131,D-123,17,White,30,Strong,true);
-            mid(PP_WORD("按住接驳","Hold to connect"),midX+25,D-127,21,Jade,241,Strong,true);
+            const TCHAR* action=c.Contact<.012f?PP_WORD("按住接驳","Hold to connect"):
+                drone?(c.Contact<.48f?PP_WORD("捕获导频","Acquire pilot"):PP_WORD("锁定相位","Lock phase")):
+                frame==M11::Petrel?(c.Contact<.51f?PP_WORD("发射声脉冲","Send pulse"):PP_WORD("核验回波","Check return")):
+                c.Contact<.52f?PP_WORD("接入光纤","Seat fibre"):n.Task()==M11::FirstMile?
+                    PP_WORD("写入舰钟时标","Write ship time"):PP_WORD("校验帧序列","Verify frames");
+            mid(action,midX+25,D-127,20,Jade,242,Strong,true);
         }else if(hidden){
             mid(PP_WORD("按 E 搜索第二采样点。也可以按 Tab 返回调度。","E locates the second sample. Tab returns to command."),midX,D-132,16,Gold,boxW,Book,true);
         }else if(Q.MeridianCue>0&&Q.FeedbackCode==4){

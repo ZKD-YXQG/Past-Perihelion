@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MIT
+// A thrust-dependent emitting column in the local frame of a real socket.
+// Unit = nozzle radius. Four closed sectors share one incident ray solution.
+// The start and end discs are included for views straight through the axis.
+float span=max(.0001,Column.x);
+float burn=saturate(Column.y);
+float t=Column.z;
+float3 p=float3(Along.x*span,Along.y,CrossSection.x);
+float cap=CrossSection.y;
+float3 n=abs(cap)>.5?float3(cap,0.,0.):float3(0.,p.yz);
+float3 ray=normalize(p-Observer.rgb);
+if(dot(ray,n)>-.00004 || burn<.0009)return 0.;
+float axial=ray.x>=0.?(span-p.x)/max(.00002,ray.x):p.x/max(.00002,-ray.x);
+float qr=dot(ray.yz,ray.yz);
+float qb=dot(p.yz,ray.yz);
+float rad=1.64;
+float qa=dot(p.yz,p.yz)-rad*rad;
+float farSide=qr<1.e-7?10000.:(sqrt(max(0.,qb*qb-qr*qa))-qb)/qr;
+float lengthInGas=max(0.,min(axial,farSide));
+float core=0.,arc=0.,veil=0.,plasma=0.;
+float eff=sqrt(burn);
+float coldJet=smoothstep(.43,1.,EngineKind);
+float startR=lerp(.413,.329,coldJet);
+const int samples=24;
+float stepSize=lengthInGas/samples;
+// Integrate the gas and the cooler boundary together. No pixel clock,
+// camera-facing polygons, per-frame random seeds or brightness copies.
+[unroll] for(int i=0;i<samples;++i){
+    float3 q=p+ray*((i+.5)*stepSize);
+    float u=saturate(q.x/span);
+    float2 pos=q.yz;
+    float r=length(pos);
+    float swirl=sin(q.y*3.194+q.z*1.493+t*4.619-q.x*2.513)+.459*sin(q.z*6.67+t*6.36-q.x*4.74);
+    float deviation=(.009+.074*u)*swirl;
+    float rings=sin(q.x*(4.31+1.23*eff)-.36*sin(1.235*t)-.64);
+    float taper=1.-smoothstep(.18,1.,u);
+    float wave=(.5+.5*rings)*taper;
+    float neck=exp(-q.x*1.87);
+    float width=(startR+.088*neck-.154*wave+deviation+.028*u)*(.667+.367*eff);
+    float centre=r/max(.063,width);
+    float duct=exp(-q.x*.34);
+    float fade=pow(1.-u,1.919);
+    float stream=1.+(.101*sin(7.52*q.x-19.*t+13.*r+.081*swirl)+.059*swirl)*u;
+    float a=exp(-centre*centre*1.99);
+    float z=exp(-abs(r-width-.02)*16.7);
+    float envelope=exp(-r*r*(4.92-1.27*u));
+    core+=a*(1.+.74*wave)*stream*fade;
+    arc+=z*(.363+.437*wave)*fade;
+    veil+=envelope*fade*(.36+.65*duct)*stream;
+    plasma+=exp(-centre*centre*8.84)*(.3+1.16*wave*wave)*fade*fade;
+}
+float angle=lerp(1.,max(.29,1./sqrt(span)),pow(abs(ray.x),4.3));
+float3 envelopeTint=lerp(float3(.091,.157,.782),float3(.114,.257,.376),coldJet);
+float3 shockTint=lerp(float3(.057,.641,1.351),float3(.481,.709,1.217),coldJet);
+float3 lumen=float3(1.43,1.737,1.82);
+float3 white=float3(1.53,1.158,.819);
+float3 color=veil*envelopeTint*.724+arc*shockTint*1.18+core*shockTint*(1.12+.53*eff);
+color+=plasma*lerp(lumen,white,EngineKind>.5?.28:.067)*3.44;
+float power=(.391+.684*eff)*lerp(1.,.86,coldJet);
+return max(0.,color)*stepSize*angle*power*eff;

@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: MIT
+// Observer and chord lengths use mean planet radii. The support mesh is
+// deliberately oversized. No shading, silhouette or Fresnel uses its normals.
+float3 d=-normalize(Viewer);
+float3 camera=FromCentre.rgb;
+float3 sun=normalize(float3(-.29,-.863,.454));
+float sub=-dot(d,camera);
+float r=length(cross(d,camera));
+float2 su=float2(.5+atan2(d.y,d.x)*.159154943,.5-asin(clamp(d.z,-.999999,.999999))*.318309886);
+float3 backdrop=Texture2DSampleLevel(Stars,StarsSampler,su,0).rgb*2.6+float3(.00051,.0016,.0034);
+float3 lamp=normalize(float3(.947,-.316,.163));
+float gl=saturate(dot(d,lamp));
+backdrop+=float3(1.,.799,.547)*(.38*gl*exp(-31.*length(cross(d,lamp)))+19.*pow(gl,48600.));
+if(sub<.0||r>1.139)return backdrop;
+float3 nearPoint=camera+d*sub;
+float chord=sqrt(max(0.,1.-r*r));
+float3 n=normalize(nearPoint-chord*d);
+float cosV=saturate(-dot(n,d));
+float mu=dot(n,sun);
+float aa=max(fwidth(r)*.87,.00035);
+float covered=1.-smoothstep(1.-aa,1.+aa,r);
+float3 terrain=0.;
+if(covered>0.){
+    float2 base=float2(.238+atan2(n.y,n.x)*.159154943,.5-asin(clamp(n.z,-.999999,.999999))*.318309886);
+    base.x+=Spin;
+    float blur=.149+.71*pow(1.-cosV,5.);
+    float3 earth=Texture2DSampleLevel(Chart,ChartSampler,base,blur).rgb;
+    float3 night=Texture2DSampleLevel(Lamps,LampsSampler,base,blur+.4).rgb;
+    // Two air masses, slightly offset from the ground and from each other.
+    float3 cn=normalize(nearPoint-sqrt(max(.00001,1.0057-r*r))*d);
+    float2 tc=float2(.238+atan2(cn.y,cn.x)*.159154943+Spin*1.32,.5-asin(clamp(cn.z,-.99999,.99999))*.318309886);
+    float2 flow=float2(dot(sun,float3(-n.y,n.x,0)),-sun.z)*(.0026/(.37+saturate(mu)));
+    float low=Texture2DSampleLevel(Vapour,VapourSampler,tc,blur).r;
+    float wisps=Texture2DSampleLevel(Vapour,VapourSampler,tc*float2(3.,2.3)+.042+Spin*.77,blur+.65).r;
+    float shade=Texture2DSampleLevel(Vapour,VapourSampler,tc+flow,blur+.54).r;
+    float wet=1.-smoothstep(.007,.049,earth.g+.35*earth.r-.14*earth.b);
+    float3 ocean=lerp(earth*float3(.916,.931,.885),float3(.0023,.0201,.057)+earth*.277,wet);
+    float skyMask=saturate(pow(max(.00001,low),.727)*1.639+wisps*.31-.055);
+    if(Eos>.5){
+        float2 uv=base+float2(.262,0.);
+        float4 map=Texture2DSampleLevel(Topo,TopoSampler,uv,blur);
+        float4 frost=Texture2DSampleLevel(Topo,TopoSampler,uv*float2(6.,5.),blur);
+        float cap=smoothstep(.534,.83,abs(n.z)+.16*(frost.b-.42));
+        wet=(1.-smoothstep(.486,.515,map.r))*(1.-cap);
+        float3 soil=lerp(float3(.24,.191,.091),float3(.056,.146,.077),map.g);
+        ocean=lerp(soil*(.56+frost.b*.76),float3(.003,.067,.112),wet);
+        ocean=lerp(ocean,float3(.521,.699,.761)*(.37+.84*map.b),cap);
+        night=0.;
+        skyMask=smoothstep(.374,.82,map.a+.23*wisps);
+        shade=Texture2DSampleLevel(Topo,TopoSampler,uv+flow,.7).a;
+    }
+    float contrast=saturate(.47+(low-shade)*1.41+.23*wisps);
+    float3 cloud=lerp(float3(.36,.468,.571),float3(.969,.964,.925),contrast);
+    float glint=pow(saturate(dot(reflect(d,n),sun)),126.)*wet;
+    float shadow=smoothstep(.01,.72,shade);
+    float3 baseLit=lerp(ocean*(1.-.53*shadow)+float3(1.92,1.521,.951)*glint,cloud,skyMask);
+    float3 insolation=float3(1.15,1.08,.988)*pow(saturate(mu),.79);
+    float local=exp(-mu*mu*66.)*smoothstep(-.19,.02,mu);
+    insolation=insolation*lerp(float3(.99,.416,.178),1.,smoothstep(.031,.38,mu))+
+        float3(.137,.062,.039)*local+float3(.0071,.0134,.029)*(.28+.72*smoothstep(-.44,.38,mu));
+    terrain=baseLit*insolation+night*float3(.971,.624,.295)*(1.-skyMask*.74)*(1.-smoothstep(-.17,.14,mu));
+}
+// Integrate the sunlit part of an exponential column up to the first
+// surface hit. Include the far half on rays entirely outside the ground.
+float a=sqrt(max(0.,1.1112-r*r));
+float b=r<1.?-chord:a;
+float ds=(b+a)/12.;
+float3 tau=0.;
+float3 scatter=0.;
+float3 beta=float3(3.26,8.28,18.95);
+float m=dot(d,sun);
+float phase=.69+.48*m*m;
+float lobe=.115/pow(max(.08,1.39-1.319*m),1.31);
+[unroll]for(int k=0;k<12;++k){
+    float3 p=nearPoint+d*(-a+(float(k)+.5)*ds);
+    float h=max(0.,length(p)-1.);
+    float density=exp(-h*201.);
+    float dust=exp(-h*670.);
+    float3 extinction=(beta*density+6.4*dust)*ds;
+    float sol=dot(normalize(p),sun);
+    float shadow=smoothstep(-.053,.081,sol+sqrt(1.82*h));
+    float3 flux=exp(-beta*(.0042*density/(.047+max(0.,sol))));
+    float3 light=flux*shadow*float3(1.381,1.251,1.114)+float3(.017,.04,.112);
+    float3 source=beta*density*phase+6.4*dust*(.31+lobe);
+    scatter+=exp(-tau-extinction*.48)*light*source*ds;
+    tau+=extinction;
+}
+float aureole=exp(-max(0.,r-1.)*56.)*smoothstep(-.41,.42,mu);
+float3 corona=float3(.042,.249,.63)*aureole*(.181+.819*smoothstep(.89,1.,r));
+float3 limbLight=float3(1.,.484,.191)*exp(-116.*mu*mu-abs(r-1.)*112.)*.293;
+return max(.000001,lerp(backdrop,terrain,covered)*exp(-tau)+scatter+corona+limbLight);

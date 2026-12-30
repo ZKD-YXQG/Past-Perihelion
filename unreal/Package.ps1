@@ -2,10 +2,10 @@ param([ValidateSet('Win64','Android')][string]$Platform='Win64',
       [string]$Engine='H:\Unreal\UE_5.8',[switch]$RequireMaster,[switch]$HDOnly,[switch]$Study)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$release='ReleaseBuild/0.1.1'
+$release='ReleaseBuild/0.1.2'
 if($Study){
     $HDOnly=$true
-    $release='ReleaseBuild/0.1.1-Systems'
+    $release='ReleaseBuild/0.1.2-Systems'
 }
 $reels=@('Yard','Berth','Approach','Front','Strike','Land')
 $master=Join-Path $PSScriptRoot 'Saved/KeplerReels'

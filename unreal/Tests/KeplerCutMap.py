@@ -15,9 +15,21 @@ def verify(page):
     source=page.read_text('utf-8')
     data=json.JSONDecoder().raw_decode(source.split('const library=',1)[1])[0]
     if 'demo' in data:
-        assert data['sources']==['Meridian-0.1.1-HD60.mp4'] and not data['raw']
+        assert data['sources']==['Zenith-0.1.2-HD60.mp4'] and not data['raw']
+        import TrialCues
+        bench=data['trial']
+        assert bench['sources']==['Zenith-0.1.2-Flight60.mp4'] and (page.parent/bench['sources'][0]).is_file()
+        assert bench['frames']==TrialCues.FRAMES==3300 and bench['subs']==TrialCues.GUIDE
+        assert len(bench['shots'])==len(TrialCues.CUES)
+        cursor=0
+        for i,(key,g,num,start,n,zh,en,jpg,first,total) in enumerate(bench['shots'],1):
+            assert (key,num,start,first,total)==('trial',i,cursor,cursor,3300)
+            assert (start,g,zh,en)==(TrialCues.CUES[i-1][0],TrialCues.CUES[i-1][1],*TrialCues.CUES[i-1][3:])
+            assert base64.b64decode(jpg.split(',',1)[1],validate=True).endswith(bytes.fromhex('ffd9'))
+            cursor+=n
+        assert cursor==3300
         play=data['demo']
-        assert play['sources']==['Meridian-0.1.1-Gameplay60.mp4'] and (page.parent/play['sources'][0]).is_file()
+        assert play['sources']==['Zenith-0.1.2-Gameplay60.mp4'] and (page.parent/play['sources'][0]).is_file()
         assert len(play['shots'])==len(CUES) and play['tracks']==GROUPS and play['subs']==GUIDE
         assert 'function openReel' in source and '/*CUT_DATA*/null' not in source
         cursor=last=0
@@ -36,11 +48,11 @@ def verify(page):
         assert 'id="highlights"' in source
         links=data['highlights']
         assert [(slug,game,start) for slug,game,start,*_ in links]==[
-            ('voice',False,2760),('wake',False,9300),('entry',False,13860),
-            ('call',True,0),('hop',True,2670),('handshake',True,6954),
-            ('flight',True,8544),('sea',True,10385),('helm',True,13217)]
+            ('yard',False,0),('voice',False,2760),('time',False,7164),('wake',False,9300),('entry',False,13860),
+            ('blue',2,2128),('burn',2,2718),('call',True,0),('hop',True,2670),('handshake',True,6954),
+            ('flight',True,8544),('sea',True,10385),('helm',True,13217),('chart',True,14263)]
         for slug,game,start,end,zh,en in links:
-            shots=(play if game else data)['shots']
+            shots=(bench if game==2 else play if game else data)['shots']
             assert zh and en and end>start
             assert start in {s[3] for s in shots} and end in {s[3]+s[4] for s in shots}
         assert [r[3] for r in play['shots'] if r[1]==3][0]==2670
@@ -54,6 +66,24 @@ def verify(page):
         sec=sum(times[:group])
         cues.append([sec+a,sec+b,zh,en])
     assert data['subs']==cues and len(cues)==42
+    if 'demo' in data:
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Art/Zenith'))
+        import Splice
+        pos=idx=0
+        exposure=[]
+        for group,label in enumerate(Splice.REELS,1):
+            for start,n,take in Splice.segments(label):
+                key,reel,num,cursor,amount,cn,en,image,first,roll=data['shots'][idx]
+                idx+=1
+                assert (key,reel,num,cursor,amount,first)==(take.roll,group,idx,pos,n,take.src-1)
+                assert first+n<=roll and (cn,en)==(take.cn,take.en)
+                assert base64.b64decode(image.split(',',1)[1],validate=True).endswith(bytes.fromhex('ffd9'))
+                if take.handle:exposure.append([pos,take.handle,take.method])
+                pos+=amount
+        assert data['optics']==exposure
+        assert idx==len(data['shots']) and pos==data['frames']
+        print('ZENITH_INDEX_OK',idx,'shots',len(exposure),'dual addresses',pos,'frames')
+        return
     assembly=list(assembly_cuts())
     cuts=data['shots']
     idx=pos=0

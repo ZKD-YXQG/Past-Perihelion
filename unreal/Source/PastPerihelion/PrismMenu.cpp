@@ -170,7 +170,7 @@ void Frame::menu(){
     end(En?TEXT("EARTH    /    KEPLER YARD"):TEXT("地球同步轨道     /     开普勒船坞"),W-74,D-77,18,Ivory,361,Book);
     line(x-7,D-51,W-71,D-51,A(Gold,.36f));
     diamond(X,D-51,4.5f,A(Gold,.77f));
-    label(TEXT("PP  /  0.1.1    MERIDIAN     HD"),x-4,D-38,13,A(White,.72f),322,Mono);
+    label(TEXT("PP  /  0.1.2    ZENITH     HD"),x-4,D-38,13,A(White,.72f),322,Mono);
     end(PP_WORD("本地预览","Local preview"),W-72,D-41,14,Mute,411);
 }
 void Frame::loading(int reel)const{

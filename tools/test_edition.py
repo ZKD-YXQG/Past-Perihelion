@@ -31,6 +31,8 @@ class EditionTests(unittest.TestCase):
         self.base = {"PastPerihelion.exe": b"app", "NOTICE.txt": b"credits",
                      "Start-HD.cmd": b"launcher","SHIPYARD.txt": b"guide",
                      e.MOVIES+"Vigil.mp4": b"Vigil.mp4"}
+        if "trial" in self.files:
+            self.base.update({"Import-011.cmd":b"prompt","Import-011.ps1":b"import"})
         self.upgrade = {}
         for reel in e.DATA["reels_seconds"]:
             self.base[e.MOVIES + reel + "_HD.mp4"] = (reel+"_HD.mp4").encode()
@@ -43,8 +45,13 @@ class EditionTests(unittest.TestCase):
             kit["NOTICE.txt"]=self.base["NOTICE.txt"]
             for filename in ("Flotilla.blend","Flotilla.json","Samples/sources.json"):
                 kit["Meridian/"+filename]=filename.encode()
+            if "trial" in self.files:
+                for name in ("Splice.py","Transfer.py","Chronometry.py","Conform.py","README.md","Expose.py"):
+                    kit["Zenith/"+name]=(e.GAME/"Art"/"Zenith"/name).read_bytes()
+                for name in ("IrisC","Departure","Holdover"):
+                    kit["Zenith/Stages/"+name+".blend"]=name.encode()
             zipped(self.files["shipyard"],kit.items())
-            self.files["viewer"].write_text(e.FILES["hd"]+" "+e.FILES["demo"],"utf8")
+            self.files["viewer"].write_text(e.FILES["hd"]+" "+e.FILES["demo"]+" "+e.FILES.get("trial",""),"utf8")
         for f in self.files.values():
             if not f.exists():
                 f.write_bytes(b"example")
@@ -65,6 +72,21 @@ class EditionTests(unittest.TestCase):
         for item in (e.MOVIES+"Yard_HD.mp4",e.MOVIES+"Yard_4K.mp4",e.MOVIES+"Vigil.mp4"):
             zipped(self.files["windows"],{**self.base,item:b"old"}.items())
             with self.assertRaises(ValueError):e.verify_pair(self.root)
+
+    def test_zenith_shooting_list(self):
+        if "trial" not in self.files:self.skipTest("No trial")
+        team=self.files["shipyard"]
+        with zipfile.ZipFile(team) as f:
+            contents={n:f.read(n) for n in f.namelist()}
+        e.verify_pair(self.root)
+        for name in ("Zenith/Stages/Holdover.blend","Zenith/Stages/IrisC.blend","Zenith/Stages/Departure.blend"):
+            zipped(team,((k,data) for k,data in contents.items() if k!=name))
+            with self.assertRaisesRegex(ValueError,"Missing camera"):e.verify_pair(self.root)
+        zipped(team,{**contents,"Zenith/Splice.py":b"old cut"}.items())
+        with self.assertRaisesRegex(ValueError,"Stale shooting script"):e.verify_pair(self.root)
+        zipped(team,contents.items())
+        self.files["viewer"].write_text(e.FILES["hd"]+" "+e.FILES["demo"],"utf8")
+        with self.assertRaisesRegex(ValueError,"No flight track"):e.verify_pair(self.root)
 
     def test_text_newlines_only(self):
         archive=self.root/"notes.zip"

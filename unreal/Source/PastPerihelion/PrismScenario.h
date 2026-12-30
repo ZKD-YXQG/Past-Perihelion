@@ -17,10 +17,10 @@ template<class F> void ReferenceOrders(const State& x,bool companion,F dispatch)
         if(x.Meals<7&&send(Stores,x.D[Stores].Tier?Collect:Build))continue;
         if(!x.D[Melt].Tier&&send(Melt,Build))continue;
         if(x.Metal<12&&send(Breakers,Collect))continue;
-        if(!x.D[Wind].Tier&&send(Wind,Build))continue;
+        if(!x.D[Thermion].Tier&&send(Thermion,Build))continue;
         if(x.D[Switchyard].Tier==1&&send(Switchyard,Expand))continue;
         bool tasked=false;
-        for(int j:{Wind,Melt,Garden,Geothermal,Relay,Forecast,Hangar,Causeway,Battery,Shelf})
+        for(int j:{Thermion,Melt,Garden,Geothermal,Relay,Forecast,Hangar,Causeway,Battery,Shelf})
             if(x.D[j].Wear>69&&send(j,Patch)){tasked=true;break;}
         if(tasked)continue;
         if(x.Metal<19&&send(Breakers,Collect))continue;
@@ -29,10 +29,10 @@ template<class F> void ReferenceOrders(const State& x,bool companion,F dispatch)
         }
         if(tasked)continue;
         if(x.Metal<28&&send(Shelf,Collect))continue;
-        for(int j:{Wind,Garden,Geothermal,Melt,Hangar,Relay})if(x.D[j].Tier==1&&send(j,Expand)){tasked=true;break;}
+        for(int j:{Thermion,Garden,Geothermal,Melt,Hangar,Relay})if(x.D[j].Tier==1&&send(j,Expand)){tasked=true;break;}
         if(tasked)continue;
         if(x.ToFront()>0&&x.ToFront()<11*Hours)
-            for(int j:{Wind,Garden,Geothermal,Melt})if(x.D[j].Shield<4&&send(j,Reinforce))break;
+            for(int j:{Thermion,Garden,Geothermal,Melt})if(x.D[j].Shield<4&&send(j,Reinforce))break;
     }
 }
 }

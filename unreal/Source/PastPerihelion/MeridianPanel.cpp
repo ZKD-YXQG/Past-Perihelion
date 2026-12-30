@@ -55,7 +55,7 @@ void Frame::meridian(){
         case M11::Hail:case M11::Uplink:mHail();break;
         case M11::Workshop:mWorkshop();break;
         case M11::Transfer:mHop();break;
-        case M11::Surface:mRover();break;
+        case M11::Surface:if(Q.LocalChart)mLocalChart();else mRover();break;
         case M11::Globe:mGlobe();break;
         case M11::Docket:mDocket();break;
         default:break;
@@ -98,7 +98,7 @@ void Frame::mHail(){
         page==0?(n.Origin?
         PP_WORD("雪橇陷在河边。冰底下有条海缆，外皮上印着地球的年号。把主机接上去，另一头有人。","The sled caught on a cable in the river. Its casing carries an Earth date. Plug the core in. There is someone at the other end."):
         PP_WORD("第十七次广播，有人把我们的坐标念了回来。他问，这颗星球上怎么又多了一座报时钟。","On the seventeenth call somebody read our coordinates back to us. He asked when this moon got another timekeeper.")):
-        page==1?PP_WORD("初阳港呼叫七号舰。我们从赤道派了两艘工程拖船。轨道钟停了，六座前哨各自过着不同的今天。请把你们的舰钟带回来。","Morrow calling Seven. Two tugs have left the equator. Our orbital clock stopped. Six stations, six different versions of today. Please bring us your clock."):
+        page==1?PP_WORD("初阳港呼叫七号舰。轨道钟停了，前哨的交换机都拒收远程校时。两艘拖船已经出发。请带回舰钟，用车载探头在端口写入时标。","Morrow calling Seven. The orbital clock failed. Our isolated switches reject remote time signals. Two tugs are coming. Bring your clock. We can sync it at the rover port."):
         (n.Origin?PP_WORD("拖船把我们和保温箱一起送回了残舰。恒星际引擎保不住了。借它们的升力架，接通两台主机，我们还能飞一次。","The tugs brought us and the insulated case back to the wreck. Interstellar drive is gone. With their lift frames and two working engines, we get one more flight."):
         PP_WORD("我想留下这座信标。以后还有船要找路。拖船正在给舰体挂索，两台主机只要能撑到初阳港就够了。","I want the beacon to stay. Other ships will need it. The tugs have their lines on the keel. Two engines only have to last us to Morrow."));
     mNameplate(x,y,w,home?PP_WORD("校准行星时钟","Planetary time"):PP_WORD("前哨来电","The voice on the line"),
@@ -122,7 +122,8 @@ void Frame::mHail(){
 }
 void Frame::mWorkshop(){
     auto& n=J.Planet;
-    const int j=n.Build;
+    const bool working=Q.Fitting();
+    const int j=working?FMath::Max(0,n.Build-1):n.Build;
     const float w=480,x=W-w-93,y=Y-342;
     fade(W-838,0,838,D,A(Black,.997f),true,true,28);
     fade(W-721,0,721,D,A(Navy,.97f),true,true,24);
@@ -137,11 +138,46 @@ void Frame::mWorkshop(){
         label(chapter,px+2,D-61,15,ink,189,Strong,0,true);
         label(j>i?TEXT("OK"):Digits(i+1),px-3,D-116,13,ink,177,Mono,0,true);
     }
+    if(working){
+        const int step=Q.FitSequence;
+        const float p=Q.FittingProgress();
+        const TCHAR* name[]={PP_WORD("解除冰层挤压","Freeing the keel"),PP_WORD("锚定承力座","Load bridge"),
+            PP_WORD("挂接升力舱","Lift cradles"),PP_WORD("闭合冷却回路","Coolant return")};
+        const TCHAR* lineA[]={
+            PP_WORD("两艘拖船分担舰艏和舰艉的重量，先放索，再同步起吊。","Twin tugs pay out their bridles, then take the bow and stern in unison."),
+            PP_WORD("四个承力座按各自肋位加工。上、下弦杆把载荷分给幸存的横框。","Each bridge fits one surviving frame. Upper and lower chords share the load."),
+            PP_WORD("工作艇将四组升力舱送上导轨。锁销就位后，八条支柱才能放下。","The tenders slide four lift pods onto their rails. Only a locked joint can carry the legs."),
+            PP_WORD("绕开破裂的旧管路。两台主机通过独立回路排热，分段试压后交接载荷。","Twin bypasses carry waste heat around the breach. Pressure test each side before release.")};
+        const TCHAR* status[][3]={
+            {PP_WORD("放索","Pay out"),PP_WORD("八点受力","Tension all eight"),PP_WORD("调平","Level hull")},
+            {PP_WORD("托举","Carry"),PP_WORD("对准肋位","Match frames"),PP_WORD("锚定","Seat anchors")},
+            {PP_WORD("滑入导轨","Guide in"),PP_WORD("锁销闭合","Pin joints"),PP_WORD("支柱落地","Set feet")},
+            {PP_WORD("铺设旁路","Route bypass"),PP_WORD("连接回水","Connect return"),PP_WORD("保压检漏","Leak test")}};
+        mNameplate(x,y,w,name[step],TEXT("ASTERIA  /  SALVAGE"),Gold);
+        wrap(lineA[step],x,y+145,w,19.4f,White,1.5f);
+        const float a=step==0?.31f:step==2?.462f:.41f;
+        const float b=step==0?.48f:step==2?.655f:.736f;
+        const int task=p<a?0:p<b?1:2;
+        for(int i=0;i<3;++i){
+            const float py=y+321.f+i*69.f;
+            const C ink=task==i?Gold:task>i?Jade:Mute;
+            diamond(x+6,py+13,task==i?6:3.6f,ink,1.81f);
+            label(status[step][i],x+32,py,18,ink,w-116,Book);
+            end(i<task?TEXT("OK"):i==task?TEXT("..."):Digits(i+1),x+w-8,py,15,ink,70,Mono);
+            line(x,py+44,x+w,py+44,A(ink,.21f));
+        }
+        label(PP_WORD("施工遥测","Live telemetry"),x,y+560,15,Jade,285,Book);
+        end(FString::Printf(TEXT("%02d %%"),FMath::FloorToInt(100*p)),x+w,y+557,18,Ivory,97,Mono);
+        line(x,y+601,x+w,y+601,A(White,.19f),1.37f);
+        line(x,y+601,x+w*p,y+601,Jade,2.62f);
+        diamond(x+w*p,y+601,4,Jade,2.21f);
+        return;
+    }
     const TCHAR* names[]={PP_WORD("让龙骨重新承重","Carry the hull"),PP_WORD("借一次推力","Borrowed thrust"),
         PP_WORD("两台主机，一次点火","One last ignition"),PP_WORD("最后一格货位","One free berth")};
     const TCHAR* detail[]={
         PP_WORD("沈牧拆下最外层的休眠舱隔板。现在要决定，有多少金属值得留给落地之后。","Mu has stripped the outer sleep decks. Decide how much metal to save for the colony."),
-        PP_WORD("四组垂直喷口从腹侧接住舰体。加强姿态控制能让穿越风切变时的航向容差更大。","Four lift pods will take the weight. Reinforced controls tolerate more drift in the shear layers."),
+        PP_WORD("四组升力舱装入承力座，八条支柱分摊舰重。加强姿态控制能让穿越风切变时的航向容差更大。","Four lift pods will take the weight. Reinforced controls tolerate more drift in the shear layers."),
         PP_WORD("把降温回路接到两台还能工作的发动机上。多铺一条管，就能保住低温舱里的种苗。","Route coolant to our two surviving engines. An extra circuit could keep a full tray of seedlings alive."),
         PP_WORD("只够带走一组载荷。抵达赤道后，行星上的人可以复用这些设备。","One cargo berth remains. The people on the equator can put this hardware to work.")};
     mNameplate(x,y,w,names[j],TEXT("ICE SHELF     /     MERIDIAN"),Gold);

@@ -8,16 +8,33 @@ void FMeridianStage::Occupy(int craft){
     Platform=Q.Group();Vehicle=craft;
     const TCHAR* bodies[]={TEXT("Badger"),TEXT("Heron"),TEXT("Petrel")};
     Frame=Place(Platform,bodies[craft]);Scope=nullptr;
+    LastSpeed=BrakeLight=OpticalLink=ApproachTilt=0;
+    LinkPoint=V::ZeroVector;
     if(craft==M11::Badger){
+        for(int j=0;j<12;++j)Arms[j]=Place(Platform,TEXT("ZArm"));
         Scope=Place(Platform,TEXT("BadgerEye"),Models.Socket(TEXT("BadgerEye")));
+        Reference=Place(Platform,TEXT("ZChrono"),V(-2.671,0,3.799));
+        IndexArm=Place(Platform,TEXT("ZIndex"),V(-2.671,0,3.799));
+        FibreTip=Place(Platform,TEXT("ZProbe"));
+        for(auto*& lead:ServiceCable)lead=Place(Platform,TEXT("ZLine"));
         for(int i=0;i<6;++i)Wheel[i]=Place(Platform,i%2?TEXT("Wheel1"):TEXT("Wheel0"));
     }else if(craft==M11::Heron){
         for(int k=0;k<2;++k){
             const TCHAR* nacelle=k?TEXT("Duct1"):TEXT("Duct0");
             Duct[k]=Place(Platform,nacelle,Models.Socket(nacelle));
             Fan[k]=Place(Platform,k?TEXT("Fan1"):TEXT("Fan0"),Models.Socket(nacelle));
+            const TCHAR* tab=k?TEXT("ZElevon1"):TEXT("ZElevon0");
+            Elevon[k]=Place(Platform,tab,Models.Socket(tab));
+            BoostDuct[k].Install(Q,Platform,V(-5.186,k?.357:-.357,1.797),V(-1,0,0),.32,1);
         }
-    }else Scope=Place(Platform,TEXT("Scanner"),Models.Socket(TEXT("Scanner")));
+    }else{
+        Scope=Place(Platform,TEXT("Scanner"),Models.Socket(TEXT("Scanner")));
+        for(int k=0;k<2;++k){
+            FVector axis=Models.Socket(TEXT("ZWaterjet"))+V(0,k?1.571:-1.571,0);
+            JetGate[k]=Place(Platform,TEXT("ZWaterjet"),axis);
+            Screw[k]=Place(Platform,TEXT("ZScrew"),axis);
+        }
+    }
     Stream=Q.Triangles(Platform,Ring);
     Spray=Q.Triangles(Platform,Powder);
     Pulse=Q.Triangles(Platform,Signal);
@@ -27,6 +44,11 @@ void FMeridianStage::VehicleScene(float dt){
     auto& n=Q.J.Planet;
     const auto& c=n.Car;
     const int id=Region;
+    const bool brake=Q.DriveKeys.Stop||FMath::Abs(LastSpeed)-FMath::Abs(c.Speed)>dt*3.77f;
+    if(dt>0)LastSpeed=c.Speed;
+    BrakeLight=FMath::FInterpTo(BrakeLight,brake?1.f:0.f,dt,brake?19.f:6.9f);
+    Paint->SetVectorParameterValue(TEXT("Control"),RGB(FMath::Abs(c.Speed)/c.Limit(),BrakeLight,
+        FMath::Max(Blend(c.Ping,0,1.8f),Blend(c.Contact,0,.811f))));
     const float yaw=c.Bearing;
     const V ahead(FMath::Cos(yaw),FMath::Sin(yaw),0);
     const V across(-ahead.Y,ahead.X,0);
@@ -49,8 +71,21 @@ void FMeridianStage::VehicleScene(float dt){
             V axle(x[j/2],y,.76);
             const double body=(pos+pose.RotateVector(axle)).Z;
             axle.Z+=FMath::Clamp(bed(axle.X,axle.Y)+.76-body,-.26,.161);
-            const double steer=j<2?29.3*c.Yoke:j<4?0:-4.2*c.Yoke;
+            // The inner wheel describes a smaller circle. Position the
+            // two loaded arms at the real hub after suspension travel.
+            const double turn=FMath::Tan(.528*double(c.Yoke));
+            const double steer=j<2?Degrees(FMath::Atan2(5.83*turn,5.83-y*turn)):j<4?0:-4.2*c.Yoke;
+            const FQuat yawHub=Rot(0,steer,0).Quaternion();
             Wheel[j]->SetRelativeLocationAndRotation(axle*100.,Rot(-Degrees(c.Roll),steer,0));
+            const int out=j%2?1:-1;
+            for(int k=0;k<2;++k){
+                const int side=k?1:-1;
+                const V clevis(axle.X+.44*side,out*1.099,1.244);
+                const V hub=axle+yawHub.RotateVector(V(.218*side,-out*.351,0));
+                auto* arm=Arms[j*2+k];
+                arm->SetRelativeLocationAndRotation(clevis*100.,(hub-clevis).Rotation());
+                arm->SetRelativeScale3D(V((hub-clevis).Size(),1,1));
+            }
         }
     }else if(c.Frame==M11::Heron){
         pose.Pitch=-5.45*c.Speed/c.Limit()+1.57*FMath::Sin(Time*1.13);
@@ -58,13 +93,23 @@ void FMeridianStage::VehicleScene(float dt){
         for(int k=0;k<2;++k){
             const FQuat tilt=Rot(.94*pose.Pitch-11.6*c.Speed/c.Limit()+(k?1:-1)*c.TurnRate*4.63,0,0).Quaternion();
             Duct[k]->SetRelativeRotation(tilt);
+            const double flap=FMath::Clamp(-.812*double(c.LiftRate)+speed*7.71+(k?1:-1)*c.Yoke*16.3,-22.,23.);
+            Elevon[k]->SetRelativeRotation(Rot(flap,0,0));
             Fan[k]->SetRelativeRotation(tilt*Rot(0,(k?1.:-1.)*Degrees(c.Roll),0).Quaternion());
         }
     }else{
         pos.Z=M11::Geo::Tide(id,c.X,c.Y,Time)+.14*speed;
         pose.Pitch=2.374*c.Speed/c.Limit()+1.21*FMath::Cos(Time*1.27+c.X*.083);
         pose.Roll+=1.561*FMath::Sin(Time*.73+c.Y*.09);
-        Scope->SetRelativeRotation(Rot(0,-Time*121.,0));
+        Scope->SetRelativeRotation(Rot(0,-Time*(c.Ping>0?194.:57.),0));
+        for(int k=0;k<2;++k){
+            auto* gate=JetGate[k];
+            const FQuat hinge=Rot(0,-19.1*c.Yoke,0).Quaternion();
+            gate->SetRelativeRotation(hinge);
+            const V mount=Models.Socket(TEXT("ZScrew"))-Models.Socket(TEXT("ZWaterjet"));
+            Screw[k]->SetRelativeLocationAndRotation(gate->GetRelativeLocation()+hinge.RotateVector(mount*100.),
+                hinge*Rot(0,0,(k?1:-1)*9.*Degrees(c.Roll)).Quaternion());
+        }
     }
     Position=pos;
     Earth->SetVectorParameterValue(TEXT("Cabin"),c.Frame==M11::Badger?RGB(c.X,c.Y,yaw):RGB(-8000.f,-8000.f,0));
@@ -72,36 +117,75 @@ void FMeridianStage::VehicleScene(float dt){
     Ocean->SetVectorParameterValue(TEXT("Wake"),RGB(c.X,c.Y,c.Frame==M11::Petrel?speed:0));
     Ocean->SetVectorParameterValue(TEXT("WakeDir"),Color(c.Speed>=0?ahead:-ahead));
     const bool air=c.Frame==M11::Heron,boat=c.Frame==M11::Petrel;
-    if(Q.MeridianSeat){
+    if(!air&&!boat)ClockLink(Platform->GetActorTransform(),dt);
+    if(n.Stage==M11::Uplink){
+        // The first shot is from the rover's service head, looking straight
+        // back at the clock. Release the head to the shore receiver on page 2.
+        V focus,eye;
+        const double u=Blend(Q.PlanetAge,.011f,4.4f);
+        if(n.Page==0){
+            eye=V(-3.372-.113*u,.331+.07*u,5.776+.218*u);
+            focus=V(-2.694,.439+.041*u,4.042);
+        }else{
+            const V receiver=(Platform->GetActorTransform().InverseTransformPosition(
+                (Pos(M11::Geo::Mark(id,0))+V(0,0,8.31))*100.))*.01;
+            const V beam=V(receiver.X,receiver.Y,0.).GetSafeNormal();
+            eye=-beam*16.08+V(beam.Y,-beam.X,0.)*(11.97+u)+V(0,0,7.03);
+            focus=receiver+V(-beam.Y,beam.X,0.)*9.3+V(0,0,.7);
+        }
+        View(pos+pose.RotateVector(eye),pos+pose.RotateVector(focus),n.Page?64.f:57.f,0);
+    }else if(Q.MeridianSeat){
         // The forward optical block has a fixed mounting point. Roll and heave
         // remain visible, even with the controls at neutral.
-        const V mount=air?V(2.11,0,3.71):boat?V(1.71,0,3.84):V(2.36,0,4.417);
+        const V mount=air?V(2.11,0,3.71):boat?V(2.13,0,3.951):V(2.705,0,4.692);
         const V eye=pos+pose.RotateVector(mount);
         const Rot sensor(pose.Pitch*.49+Q.EyeTilt-(air?10.3:6.2),pose.Yaw+Q.EyeOffset,0);
-        View(eye,eye+sensor.Vector()*210.,87.f+speed*4.23f,float(pose.Roll)*.841f);
+        View(eye,eye+sensor.Vector()*210.,FMath::Clamp(87.f*Q.Dolly+speed*4.23f,48.f,103.f),float(pose.Roll)*.841f);
     }else{
         const float ready=n.Joined?0.f:1.f-Blend(Q.PlanetAge,.71f,4.1f);
         const float still=1.f-Blend(c.Run,0,9.f);
         float carry=ready*still;
         float theta=yaw+FMath::DegreesToRadians(Q.EyeOffset);
-        if(n.Stage==M11::Uplink)theta=yaw+.37f+.078f*Q.PlanetAge;
-        else theta-=.068f*(1.f-speed)+1.954f*carry;
+        theta-=.068f*(1.f-speed)+1.954f*carry;
+        // On guided approaches, reveal both ends of the active link. A
+        // mouse sample immediately returns authority to the pilot and
+        // leaves their direction in place until a deliberate recenter.
+        const bool trigger=c.Cruise||c.Contact>.001f;
+        const float lockOn=Q.ManualView||!trigger?0.f:
+            (1.f-Blend(n.Gap(),air?42.f:18.f,air?168.f:92.f));
+        const float goal=lockOn*(air?.866f:1.f);
+        const float speedPan=dt>0?dt:.016f;
+        ApproachTilt=FMath::FInterpTo(ApproachTilt,goal,speedPan,5.8f);
+        const float guide=ApproachTilt;
         float radius=air?22.63f:boat?24.7f:19.7f;
         float height=air?8.017f:boat?7.086f:6.617f;
-        radius+=speed*(air?4.f:1.61f)+carry*6.38f;
+        radius+=speed*(air?4.f:1.61f)+carry*6.38f+guide*(air?12.33f:3.73f);
+        height+=guide*(air?19.63f:boat?3.27f:2.76f);
         const float vertical=FMath::DegreesToRadians(-Q.EyeTilt);
         V virtualAxis(FMath::Cos(theta),FMath::Sin(theta),0);
+        radius*=Q.Dolly;
+        height*=FMath::Sqrt(Q.Dolly);
         V eye=pos-virtualAxis*radius*FMath::Cos(vertical);
         eye.Z+=height+radius*FMath::Sin(vertical)+carry*4.991;
-        if(!air){
-            const float water=boat?.92f:float(M11::Geo::Grade(id,float(eye.X),float(eye.Y)))+1.26f;
+        {
+            const float water=FMath::Max(.92f,float(M11::Geo::Grade(id,float(eye.X),float(eye.Y)))+1.26f);
             eye.Z=FMath::Max(eye.Z,double(water));
         }
         V aim=pos+virtualAxis*(air?7.961:boat?5.377:4.93);
         aim.Z+=air?.45:boat?.951:1.23;
         aim.Z+=FMath::Tan(Radians(pose.Pitch))*(air?4.12:2.14);
-        if(n.Stage==M11::Uplink)aim+=across*4.3+V(0,0,.32);
-        View(eye,aim,(air?68.f:boat?63.f:61.f)+speed*6.1f,float(c.Bank)*.165f);
+        if(guide>.0001f){
+            const V toTerminal=Pos(c.Flush>0&&n.Task()!=M11::Record?M11::Geo::Mark(id,c.Frame):n.Aim())-pos;
+            const V target=toTerminal.GetSafeNormal2D();
+            const double away=FVector::DotProduct(ahead,target);
+            if(away>-.82)aim+=target*double(guide)*(boat?3.8:air?1.1:2.55);
+            aim.Z+=guide*(air?-6.22:boat?.91:1.81);
+        }
+        View(eye,aim,(air?68.f:boat?63.f:61.f)+speed*6.1f+guide*(air?11.3f:5.8f),float(c.Bank)*.165f);
+    }
+    if(air)for(int k=0;k<2;++k){
+        const float power=FMath::Clamp(c.Speed/c.Limit()+(k?-.16f:.16f)*c.Yoke,0.f,1.f);
+        BoostDuct[k].Fire(Q.LastEye,power*.917f,2.8+7.31*power,Time,k*1.71f);
     }
     if(n.Task()!=M11::NoTask)SignalAge+=dt;
     DriveFX();
@@ -111,9 +195,9 @@ void FMeridianStage::DriveFX(){
     const auto& c=n.Car;
     const FTransform xform=Platform->GetActorTransform();
     const float speed=FMath::Abs(c.Speed)/c.Limit();
-    Hull wake,dust,lit;
+    CoastBatch wake,dust,lit;
     auto local=[&](V p){return xform.InverseTransformPosition(p*100.);};
-    if(n.Task()!=M11::NoTask&&!n.NeedsEcho()){
+    if(n.Driving()&&n.Task()!=M11::NoTask&&!n.NeedsEcho()){
         const V aim=Pos(n.Aim());
         const V up=V::UpVector;
         const V right=LookAt.RotateVector(V::RightVector);
@@ -125,48 +209,33 @@ void FMeridianStage::DriveFX(){
         lit.Quad(local(point-r*right-r*up),local(point-r*right+r*up),
             local(point+r*right+r*up),local(point+r*right-r*up),flash);
         const float pulse=FMath::Frac(SignalAge*.369f);
-        for(int j=0;j<40;++j){
-            const float t0=j*UE_TWO_PI/40.f,t1=(j+1)*UE_TWO_PI/40.f;
-            const double rad=(c.Frame==M11::Heron?16.5:10.)+2.64*pulse;
+        for(int j=0;j<96;++j){
+            if(j%24>=19)continue;
+            const float t0=j*UE_TWO_PI/96.f,t1=(j+1)*UE_TWO_PI/96.f;
+            const double rad=(c.Frame==M11::Heron?15.4:8.4)+1.97*pulse;
             V a(FMath::Cos(t0),FMath::Sin(t0),0),b(FMath::Cos(t1),FMath::Sin(t1),0);
-            const V base=aim+up*(c.Frame==M11::Heron?0.:1.204);
-            wake.Quad(local(base+a*(rad-.59)),local(base+a*(rad+.59)),local(base+b*(rad+.59)),
-                local(base+b*(rad-.59)),.86f*(1.f-pulse));
+            const V base=aim+up*(c.Frame==M11::Heron?-7.2:c.Frame==M11::Petrel?.26:.51);
+            const double wide=j%24==0?.43:.234;
+            wake.Quad(local(base+a*(rad-wide)),local(base+a*(rad+wide)),local(base+b*(rad+wide)),
+                local(base+b*(rad-wide)),.69f*(1.f-pulse),6.f);
         }
     }
-    // A visible physical action for each sensor. The diagnostic fibre sags
-    // under its own weight, the airborne scanner fans out over the dish and
+    // The airborne scanner fans out over the dish and
     // a hull transducer draws concentric range returns on the water.
     const float install=n.Stage==M11::Uplink?1.f:c.Contact;
-    if(install>.001f||c.Flush>2.27f){
+    if(c.Frame!=M11::Badger&&(install>.001f||c.Flush>2.27f)){
         const bool copying=(c.Contact>0?n.Task()==M11::ReturnVisit:Q.ScanKey==M11::ReturnVisit);
         V station=copying?Pos(M11::Geo::Cache(n.Site,c.Frame)):Pos(M11::Geo::Mark(n.Site,c.Frame));
         const float fill=install>0?M11::Ramp(install*1.98f):Blend(c.Flush,2.27f,3.49f);
-        if(c.Frame==M11::Badger){
-            station.Z+=copying?2.21:5.481;
-            const V target=local(station);
-            const V feed(-71,0,451);
-            auto wire=[&](double z){
-                V a=FMath::Lerp(feed,target,z);
-                a.Z-=FMath::Sin(z*UE_DOUBLE_PI)*FMath::Min(247.,.166*target.Size());return a;
-            };
-            for(int i=0;i<30;++i){
-                V p=wire(fill*i/30.),q=wire(fill*(i+1)/30.);
-                V width=V::CrossProduct(q-p,p-xform.InverseTransformPosition(Q.LastEye)).GetSafeNormal()*14.;
-                wake.Quad(p-width,p+width,q+width,q-width,.69f);
-                if(FMath::Frac(.072f*i-Time*1.95f)<.13f){
-                    V span(0,19,0);
-                    lit.Quad(p-span-V(0,0,19),p-span+V(0,0,19),p+span+V(0,0,19),p+span-V(0,0,19),1.18f);
-                }
-            }
-        }else if(c.Frame==M11::Heron){
+        if(c.Frame==M11::Heron){
             V start(339,0,47);
-            station.Z-=copying?52.f:27.f;
+            station.Z-=copying?52.f:n.Site==5?10.5:n.Site==1?20.:26.;
             const V mid=local(station);
             const float sweep=FMath::Sin(Time*6.4f)*1273.f;
             for(int k=-6;k<=6;++k){
                 V hit=mid+V(k*157.,sweep,0.);
-                wake.Quad(start-V(18,0,0),start+V(18,0,0),hit+V(104,0,0),hit-V(104,0,0),.34f*fill);
+                const V side=V::CrossProduct((hit-start).GetSafeNormal(),(local(Q.LastEye*.01)-start).GetSafeNormal()).GetSafeNormal();
+                wake.Quad(start-side*2.1,start+side*2.1,hit+side*43.,hit-side*43.,.42f*fill,7.f);
             }
         }else{
             for(int k=0;k<3;++k){
@@ -175,7 +244,7 @@ void FMeridianStage::DriveFX(){
                 const double rad=458.+u*1889.;
                 for(int j=0;j<45;++j){
                     V a=Rot(0,j*8.,0).Vector(),b=Rot(0,(j+1)*8.,0).Vector();
-                    wake.Quad(p+a*(rad-59.),p+a*(rad+59.),p+b*(rad+59.),p+b*(rad-59.),fill*(1.12f-u));
+                    wake.Quad(p+a*(rad-33.),p+a*(rad+33.),p+b*(rad+33.),p+b*(rad-33.),fill*(.94f-u*.89f),6.f);
                 }
             }
         }
@@ -215,7 +284,7 @@ void FMeridianStage::DriveFX(){
                 p.Z=c.Frame==M11::Petrel?.42:M11::Geo::Grade(Region,float(p.X),float(p.Y))+1.;
                 return local(p);
             };
-            wake.Quad(sonar(a*.976),sonar(a*1.023),sonar(b*1.023),sonar(b*.976),1.f-s);
+            wake.Quad(sonar(a*.976),sonar(a*1.023),sonar(b*1.023),sonar(b*.976),1.f-s,6.f);
         }
     }
     const bool boat=c.Frame==M11::Petrel;

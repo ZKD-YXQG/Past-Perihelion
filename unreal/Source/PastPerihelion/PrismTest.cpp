@@ -2,6 +2,9 @@
 #include "PrismPawn.h"
 #if WITH_EDITOR
 #include "HAL/PlatformMemory.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
+#include "InputKeyEventArgs.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Serialization/MemoryWriter.h"
@@ -25,6 +28,8 @@
 #include "AudioMixerPlatformNonRealtime.h"
 #include "HAL/IConsoleManager.h"
 #include "../../Tests/MeridianFrames.h"
+#include "MeridianStage.h"
+#include "ZenithDock.h"
 #endif
 #include "Components/AudioComponent.h"
 #include "Camera/CameraComponent.h"
@@ -96,6 +101,9 @@ void APrismPawn::Test(float dt){
     };
     if(!J.Valid()){fail(TEXT("invalid state"));return;}
     if(TickCount<10)return;
+#include "../../Tests/ZenithProof.inl"
+#include "../../Tests/ZenithDockProof.inl"
+#include "../../Tests/ZenithPorts.inl"
 #include "../../Tests/MeridianListener.inl"
 #include "../../Tests/MeridianProof.inl"
 #include "../../Tests/MeridianTour.inl"

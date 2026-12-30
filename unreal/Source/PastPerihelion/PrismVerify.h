@@ -4,7 +4,7 @@
 class APrismPawn;
 
 // Only an explicit, isolated, offscreen Windows check can run this code.
-// No save slots, console, test scenario files or input injection are involved.
+// Synthetic events are local to the game viewport. No desktop input or user saves.
 namespace PrismVerify {
 #if PLATFORM_WINDOWS
 bool Active();

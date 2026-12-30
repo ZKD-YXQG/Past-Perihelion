@@ -11,7 +11,7 @@ using Int=std::int32_t;
 constexpr Int Hours=6; // one fixed tick = ten local minutes
 constexpr float Step=1.f/Hours;
 enum Site : Int {
-    Berths, Switchyard, Breakers, Melt, Wind, Passage, Array, Shelf, Garden,
+    Berths, Switchyard, Breakers, Melt, Thermion, Passage, Array, Shelf, Garden,
     Relay, Forecast, Hangar, Geothermal, Battery, Stores, Recorder, Causeway, Sites
 };
 enum Unit : Int {Mechanic, Geologist, Pilot, Rook, Wren, Kite, Units};
@@ -53,7 +53,7 @@ inline constexpr Plot Map[Sites] = {
     {-22420,-16110,5, 3.6f, .1f, Breakers, Pilot},
     { 18450,-23400,13,8.6f, 0.f, Forecast, Pilot}
 };
-inline constexpr Int Link[Buses]={Relay,Switchyard,Wind,Array,Passage,Recorder};
+inline constexpr Int Link[Buses]={Relay,Switchyard,Thermion,Array,Passage,Recorder};
 inline constexpr Int GateCost[Buses]={3,2,3,4,2,2};
 inline constexpr Int TrialHours=144;
 inline constexpr Int StormStart[]={18,41,67,102,130};

@@ -7,6 +7,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
 #include "MeridianText.h"
+#include "ZenithJet.h"
+#include "ZenithDrive.h"
 
 namespace M11Art {
 using Proc=UProceduralMeshComponent;
@@ -29,7 +31,7 @@ struct Part {
     int First=0,Num=0,Begin=0,Faces=0;
     V Origin=V::ZeroVector;
 };
-struct Hull {
+struct CoastBatch {
     TArray<V> P,N;
     TArray<int32> Faces;
     TArray<UV> Tile,Finish,Metal;
@@ -43,8 +45,8 @@ struct Rig {
     TArray<FColor> Tint;
     TArray<int32> Indices;
     TMap<FName,Part> Library;
-    bool Load();
-    void Stamp(Hull& out,const TCHAR* key,V at=V::ZeroVector,Rot face=Rot::ZeroRotator,V scale=V::OneVector,float shade=1.f)const;
+    bool Load(bool thermalOnly=false);
+    void Stamp(CoastBatch& out,const TCHAR* key,V at=V::ZeroVector,Rot face=Rot::ZeroRotator,V scale=V::OneVector,float shade=1.f)const;
     V Socket(const TCHAR* key)const;
 };
 struct Loc {
@@ -68,21 +70,40 @@ struct FMeridianStage {
     UDirectionalLightComponent *Key=nullptr,*SkyLight=nullptr;
     Ink *Evergreen=nullptr,*Leaf=nullptr,*Rush=nullptr;
     Ink *Firmament=nullptr,*Survey=nullptr,*Paint=nullptr,*Earth=nullptr,*Ocean=nullptr;
-    Ink *Exhaust=nullptr,*Lift=nullptr,*Cloud=nullptr,*Signal=nullptr,*Powder=nullptr,*Ring=nullptr;
+    Ink *Cloud=nullptr,*Signal=nullptr,*Powder=nullptr,*Ring=nullptr;
     Proc *Scope=nullptr,*Frame=nullptr,*Civic=nullptr,*Runner=nullptr;
     Proc *Duct[2]={},*Fan[2]={},*Wheel[6]={};
-    Proc *SkyPlumes=nullptr,*Flare=nullptr,*Rime=nullptr,*Stream=nullptr,*Spray=nullptr,*Pulse=nullptr;
-    Proc *Stand[4]={},*Prop[4]={},*Splice[2]={},*Heat[2]={};
+    Proc *Reference=nullptr,*IndexArm=nullptr,*FibreTip=nullptr,*ServiceCable[18]={};
+    float OpticalLink=0,ApproachTilt=0;
+    V LinkPoint=V::ZeroVector;
+    void ClockLink(const FTransform& xform,float dt);
+    Proc *Arms[12]={},*Elevon[2]={},*JetGate[2]={},*Screw[2]={};
+    ZenithJet::Thruster BoostDuct[2];
+    float LastSpeed=0,BrakeLight=0;
+    Proc *Rime=nullptr,*Stream=nullptr,*Spray=nullptr,*Pulse=nullptr;
+    FZenithDrive RescueDrive;
+    ZenithJet::Thruster Boosters[2],Downdraft[4],Hoist[8],Vernier[12];
+    Proc *Prop[4]={},*Splice[2]={},*Bridge[4]={},*Dogs[4]={};
+    Proc *Bollards=nullptr,*Hooks[8]={},*Tender[4]={};
+    V Eyes[8]={};
+    UStaticMeshComponent* Slings[8]={};
+    struct Undercarriage {
+        Proc *Oleo=nullptr,*Barrel=nullptr,*Rod=nullptr,*Jack=nullptr,*Shoe=nullptr;
+        double Stroke=0,Gap=0,Fold=0;
+    } Landing[8];
+    V ServiceEye=V::ZeroVector,ServiceAim=V::ZeroVector;
+    double ServiceFov=59.;
     Proc* Tugs[2]={};
     UStaticMeshComponent* Ropes[8]={};
     TArray<TPair<Proc*,V>> Beacons;
-    TArray<Proc*> Turbines;
+    TArray<Proc*> Collectors;
     TArray<TPair<int,Proc*>> Rigging;
     TArray<M11Art::Loc> Shrubs;
     TArray<Proc*> Shoals;
     int32 Region=-9,Vehicle=-1,Last=-1,PlantX=-99,PlantY=-99,Order=-1;
     float Time=0,SignalAge=0;
     bool Ready=false;
+    TSharedPtr<class FZenithExposure,ESPMode::ThreadSafe> AirOptics;
     double Fov=69.;
     V CameraOrigin=V::ZeroVector,Skylight=V::ZeroVector,Position=V::ZeroVector;
     Rot LookAt=Rot::ZeroRotator;
@@ -103,6 +124,10 @@ struct FMeridianStage {
     void DriveFX();
     void ResetClock();
     void Flight();
+    void BuildRecoveryKit();
+    void RigStep(bool landed,float t,float rise);
+    void WorkshopView(float dt,const V& ship);
+    void Legs(int pod,FVector centre,float spread,bool shore,bool visible);
     void Transport(float dt);
     void LiftFX(float burn,float density);
     void Globe(float dt);

@@ -4,6 +4,24 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
+#include "SceneViewExtension.h"
+#include "SceneView.h"
+
+class FZenithExposure final:public FWorldSceneViewExtension {
+public:
+    bool Crossing=false;
+    FZenithExposure(const FAutoRegister& reg,UWorld* world):FWorldSceneViewExtension(reg,world){}
+    void SetupViewFamily(FSceneViewFamily& family) override {
+        // Cloud samples move in kilometres of gas, not with the eye-centred
+        // shell. Integrating the shell's history paints parallel trails across
+        // fast climbs. Use the engine's spatial resolve for this viewport only.
+        if(!IsInGameThread()||!Crossing)return;
+        auto* world=GetWorld();
+        auto* game=world?world->GetGameViewport():nullptr;
+        if(game&&game->Viewport&&family.RenderTarget==game->Viewport)
+            family.EngineShowFlags.SetTemporalAA(false);
+    }
+};
 
 using namespace M11Art;
 
@@ -25,6 +43,7 @@ void FMeridianStage::Retire(AActor*& root){
     root->Destroy();root=nullptr;
 }
 void FMeridianStage::Destroy(){
+    AirOptics.Reset();
     Retire(Platform);Retire(Port);Retire(Liner);Retire(Sky);
 }
 Ink* FMeridianStage::Make(const TCHAR* key){
@@ -37,23 +56,23 @@ void FMeridianStage::Setup(){
         Q.Tell(PP_WORD("缺失载具模型，请校验运行包。","Coastal geometry missing. Verify the build."),true,30.f);
         UE_LOG(LogTemp,Error,TEXT("MERIDIAN_MESH_MISSING Flotilla.m11"));return;
     }
+    AirOptics=FSceneViewExtensions::NewExtension<FZenithExposure>(Q.GetWorld());
     Sky=Q.Group();
-    CloudDeck=Make(TEXT("M11Overcast"));
-    Firmament=Make(TEXT("M11Firmament"));Survey=Make(TEXT("M11Survey"));
+    CloudDeck=Make(TEXT("Z12Strata"));
+    Firmament=Make(TEXT("Z12Sky"));Survey=Make(TEXT("M11Survey"));
     Evergreen=Make(TEXT("M11Fir"));Leaf=Make(TEXT("M11Leaf"));Rush=Make(TEXT("M11Reed"));
-    Paint=Make(TEXT("M11Craft"));Earth=Make(TEXT("M11Coast"));Ocean=Make(TEXT("M11Tide"));
+    Paint=Make(TEXT("Z12Alloy"));Earth=Make(TEXT("M11Coast"));Ocean=Make(TEXT("M11Tide"));
 #if WITH_EDITOR
-    for(auto& item:Q.Materials)if(item.Key.ToString().StartsWith(TEXT("M11"))&&item.Value)
+    for(auto& item:Q.Materials)if((item.Key.ToString().StartsWith(TEXT("M11"))||item.Key.ToString().StartsWith(TEXT("Z12")))&&item.Value)
         item.Value->EnsureIsComplete();
 #endif
     auto fx=[&](float mode,RGB color){
         auto* m=Make(TEXT("M11Mist"));m->SetScalarParameterValue(TEXT("Mode"),mode);
         m->SetVectorParameterValue(TEXT("Colour"),color);return m;
     };
-    Exhaust=fx(0,RGB(.071f,.56f,1.928f));Lift=fx(0,RGB(.337f,.72f,1.281f));
     Cloud=fx(4,RGB(.972f,.893f,.775f));Signal=fx(3,RGB(1.18f,.733f,.112f));
     Powder=fx(1,RGB(.507f,.471f,.361f));Ring=fx(2,RGB(.384f,.906f,1.1f));
-    Heaven=Q.Solid(Sky,{},V(6700000.),Firmament,true);
+    Heaven=Q.Solid(Sky,{},V(21200000.),Firmament,true);
     Heaven->SetCastShadow(false);
     Cirrus=Q.Solid(Sky,{},V(243000.),CloudDeck,true);
     Cirrus->SetCastShadow(false);Cirrus->SetVisibility(false);
@@ -75,7 +94,7 @@ void FMeridianStage::Lighting(V sun,float power,const RGB& hue,bool space){
     Key->SetWorldRotation((-Skylight).Rotation());Key->SetLightColor(hue);Key->SetIntensity(power);
     SkyLight->SetWorldRotation((Skylight*.58-V(0,0,.78)).Rotation());
     SkyLight->SetLightColor({.415f,.633f,.963f});SkyLight->SetIntensity(space?.63f:1.7f);
-    for(auto* m:{Firmament,Paint,Ocean})m->SetVectorParameterValue(TEXT("Sun"),Color(Skylight));
+    for(auto* m:{Firmament,CloudDeck,Paint,Ocean,Earth})m->SetVectorParameterValue(TEXT("Sun"),Color(Skylight));
 }
 void FMeridianStage::View(V eye,V aim,double fov,float roll){
     CameraOrigin=eye;
@@ -130,13 +149,9 @@ void FMeridianStage::Drawing(float dt){
     const auto& n=Q.J.Planet;
     for(auto& m:Q.MeridianPaint)if(m&&m!=Earth)m->SetScalarParameterValue(TEXT("Epoch"),Time);
     const bool globe=n.OnMap();
-    const float cloudHeight=n.Hop.Height();
-    bool passing=n.Stage==M11::Transfer&&cloudHeight>188.f&&cloudHeight<19137.f;
-    Cirrus->SetVisibility(passing);
-    if(passing){
-        CloudDeck->SetVectorParameterValue(TEXT("Flight"),RGB(cloudHeight,n.Hop.Seconds,0));
-        CloudDeck->SetVectorParameterValue(TEXT("Sun"),Color(Skylight));
-    }
+    const float crossingHeight=n.Stage==M11::Transfer?n.Hop.Height():0.f;
+    AirOptics->Crossing=crossingHeight>832.f&&crossingHeight<31800.f;
+    if(globe)Cirrus->SetVisibility(false);
     if(Last!=n.Stage)Heaven->SetMaterial(0,globe?Survey:Firmament);
     if(globe){
         if(Last!=n.Stage){
@@ -154,11 +169,18 @@ void FMeridianStage::Drawing(float dt){
         if(Last!=n.Stage){Key->SetVisibility(true);SkyLight->SetVisibility(true);}
         if(Port->IsHidden()!=high)Port->SetActorHiddenInGame(high);
         if(!high){
-            if(Runner&&Runner->IsVisible()){
-                const float azimuth=Time*64.81f;
-                Runner->SetRelativeRotation(Rot(0,azimuth,0));
+            if(Region>=0){
+                const bool outage=(n.Storm&M11::Bit(Region))!=0;
+                const bool relay=n.SecondLight()&&(Region==1||Region==2);
+                const bool alternate=relay&&n.EclipsePhase()>=4;
+                const double station=121.76-22.47*Region+Time*.314+17.5*n.EclipsePhase()+(alternate?7.:0.);
+                const double tilt=outage?0.:29.+9.41*FMath::Sin(.014*Time+.317*Region);
+                if(Runner&&Runner->IsVisible())Runner->SetRelativeRotation(Rot(.376*tilt,station,0));
+                for(int i=0;i<Collectors.Num();++i){
+                    const double delay=.045*i;
+                    Collectors[i]->SetRelativeRotation(Rot(tilt,station-delay,0));
+                }
             }
-            for(int i=0;i<Turbines.Num();++i)Turbines[i]->SetRelativeRotation(Rot(0,0,Time*47.6+37.92*i));
             for(auto& point:Beacons){
                 V location=point.Value;
                 if(location.Z<.35f)point.Key->SetRelativeLocationAndRotation(
@@ -179,6 +201,26 @@ void FMeridianStage::Drawing(float dt){
             Transport(dt);
             Order=-1;
         }
+    }
+    if(!globe){
+        const bool journey=n.Stage==M11::Transfer;
+        double altitude=CameraOrigin.Z;
+        if(journey)altitude+=FMath::Max(0.,double(n.Hop.Height())-7995.);
+        const float t=journey?n.Hop.Seconds:0.f;
+        const int id=FMath::Max(0,Region);
+        const bool storm=n.InPort()&&(n.Storm&M11::Bit(id));
+        const RGB air(float(FMath::Max(0.,altitude)),journey?t+26.f:n.InPort()?80.f+Q.PlanetAge:Time,storm?1.f:n.InPort()?(id==2?.49f:.027f):.154f);
+        for(auto* layer:{Firmament,CloudDeck})layer->SetVectorParameterValue(TEXT("Flight"),air);
+        Earth->SetVectorParameterValue(TEXT("Landing"),RGB(Time,journey?1.f:0.f,journey?Blend(t,51.4f,53.99f):1.f));
+        const bool shore=n.InPort()||t>=28.f;
+        // On both sides of the hop the relative displacement already lives
+        // in CameraOrigin. Never advect the shadow a second time across the apron.
+        const RGB bank(id*8.19f+(shore?10.559f:5.41f),id*3.84f+(shore?23.829f:24.681f),air.G);
+        for(auto* target:{Ocean,Earth})target->SetVectorParameterValue(TEXT("Drift"),bank);
+        CloudDeck->SetVectorParameterValue(TEXT("Offset"),
+            RGB(float(CameraOrigin.X*.001)+bank.R,float(CameraOrigin.Y*.001)+bank.G,0.f));
+        CloudDeck->SetScalarParameterValue(TEXT("Budget"),Q.Handheld?0.f:float(Q.Quality));
+        Cirrus->SetVisibility(altitude<30000.);
     }
     Last=n.Stage;
 }

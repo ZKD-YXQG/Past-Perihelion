@@ -1,4 +1,8 @@
-# 子午线 · Meridian   /   0.1.1
+# 天穹 · Zenith   /   0.1.2
+
+[光圈、离港、舰钟与大气制作笔记](Art/Zenith/README.md)记录三部新摄影工程的帧号、光照、传动装置、散射材质和底片要求。三台载具、六站地标和起落架采用同一部件库。地球表面与云图沿用 Solar System Scope 的署名素材。
+
+[Production notes](Art/Zenith/README.md#english) list the three camera masters, frame ranges, mechanical parts, light transport, atmospheric materials and source requirements. All vehicles, six landmarks and the recovery legs use a shared parts library. The Earth maps and clouds retain their Solar System Scope credits.
 
 新章的三种载具、两艘拖船使用的同型机、腹部升力架、港区及联合设施使用本项目的 [Blender 母工程](Art/Meridian/Flotilla.blend)。[制作记录](Art/Meridian/README.md)说明网格、轴心、地貌、海面和风场。沿岸使用的 [12 张贴图](Art/Meridian/Samples/sources.json)来自 [Poly Haven](https://polyhaven.com/license)，CC0 1.0。作者见 [署名](NOTICE.txt)。其余图像和影片的来源如下。
 

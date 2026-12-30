@@ -24,7 +24,7 @@ void Frame::mFleet(float x,float y,float w){
         if(log)wrap(Exchange::Finding(n.Site,i),x+8,py+57,w-21,14.85f,Jade,1.32f);
         else label(!open?PP_WORD("等待链路","Offline"):!linked?PP_WORD("可用于现场接驳","Relay service"):
             track?PP_WORD("已观测   /   还有一份记录","Surveyed   /   One field note left"):
-            i==0?PP_WORD("合金   /   地质采样","Alloy   /   Core sample"):i==1?PP_WORD("电力   /   风场采样","Power   /   Wind profile"):PP_WORD("补给   /   潮汐采样","Stores   /   Tide log"),x+9,py+58,15,open?White:Mute,w-19,Book,0,true);
+            i==0?PP_WORD("合金   /   地质采样","Alloy   /   Core sample"):i==1?PP_WORD("电力   /   导频标定","Power   /   Pilot signal"):PP_WORD("补给   /   潮汐采样","Stores   /   Tide log"),x+9,py+58,15,open?White:Mute,w-19,Book,0,true);
     }
     label(PP_WORD("更换载具会回到该站的出发点。","Switching craft returns you to the local depot."),x,y+548,15,Mute,w);
 }

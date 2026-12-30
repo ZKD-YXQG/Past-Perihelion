@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: MIT
+float3 view=d;
+
+float depthView=min(103.,SceneRange*.00001);
+float remote=smoothstep(6.1,17.6,depthView);
+float veilWeight=max(smoothstep(2.33,5.08,h),remote);
+if(h<2.7)sky=lerp(sky,float3(.336,.505,.676),.44*remote*exp(-pow(max(0.,d.z)*6.7,2.)));
+float4 clean=float4(sky,veilWeight);
+float3 key=normalize(Sun.rgb);
+float altitude=Flight.x*.001;
+float wetness=Flight.z;
+float windClock=Flight.y;
+float denom=(view.z>=0.?1.:-1.)*max(abs(view.z),.001);
+float2 e=(float2(.87,8.88)-altitude)/denom;
+float begin=max(0.,min(e.x,e.y));
+float end=min(min(65.,depthView*1.16),max(e.x,e.y));
+if(altitude>30. || end<=begin) return clean;
+float envelope=(1.-smoothstep(16.6,29.9,altitude))*(1.-smoothstep(22.,65.,begin));
+if(envelope<.001)return clean;
+float3 start=float3(Offset.xy,altitude);
+float3 fieldScale=float3(.0343,.0339,.0633);
+float3 shift=float3(.376+.00137*windClock,.623-.000381*windClock,.437);
+float sunAngle=dot(view,key);
+float fwd=pow(saturate(sunAngle),11.);
+float miePhase=.391+.174*sunAngle*sunAngle+1.97*fwd+.218*saturate(sunAngle);
+float extinction=1.;
+float3 energy=0.;
+int steps=Budget<.5?21:Budget<1.5?46:78;
+// March the curved banks with short, jittered cells. Resample the same
+// field on the light ray; preserve the broad masses before eroding edges.
+float run=min(end-begin,lerp(27.,39.,smoothstep(7.,13.,altitude)));
+float stretch=.693*(1.-smoothstep(4.,16.,begin))*smoothstep(9.,22.,run);
+float2 keyJet=key.xy+key.z*float2(.63,-.419);
+float2 keyBraid=float2(dot(keyJet,float2(.857,.516)),dot(keyJet,float2(-.516,.857)));
+float3 upshift=float3(keyJet,key.z)*fieldScale+float3(.00372*keyBraid,0.);
+float3 smallSun=float3(keyBraid*.141,key.z*.192);
+float lightWrap=lerp(.41,1.,smoothstep(.04,.44,key.z));
+float pattern=frac(52.982*frac(dot(floor(Parameters.SvPosition.xy),float2(.06711056,.00583715))));
+float sunHeight=saturate(key.z*1.6);
+float distWeight=0.;
+float3 skylightInBank=lerp(float3(.174,.256,.431),float3(.207,.347,.538),sunHeight);
+float stormFront=smoothstep(.233,.785,wetness);
+float3 cloudSun=lerp(float3(1.246,1.056,.823),float3(.864,.893,.927),stormFront);
+float localFwd=smoothstep(.37,1.,sunAngle);
+[loop] for(int i=0;i<steps;++i){
+    // Resolve adjacent wisps before taking long strides across the
+    // background. Integrate with the actual optical length of each interval.
+    float left=float(i)/steps;
+    float r=frac(pattern+.618033989*float(i));
+    float stepLen=run*(1.+stretch*(2.*left+1./steps-1.))/steps;
+    float dist=begin+run*left*(1.+stretch*(left-1.))+(.012+.976*r)*stepLen;
+    float3 q=start+view*dist;
+    q.z+=dot(q.xy-start.xy,q.xy-start.xy)/10772.;
+    float2 jet=q.xy+float2(.63,-.419)*q.z;
+    float2 braid=float2(dot(jet,float2(.857,.516)),dot(jet,float2(-.516,.857)));
+    float3 large=float3(braid*.0131,q.z*.01461)+shift*.654;
+    float4 front=sampleSky.fields(Air,AirSampler,large);
+    float3 base=float3(jet,q.z)*fieldScale+shift;
+    base.xy+=.123*(front.bg-.515)+.00372*braid;
+    base.z+=.093*(front.a-.41);
+    float4 cell=sampleSky.fields(Air,AirSampler,base);
+    float shape=sampleSky.band(q,cell,front,wetness);
+    if(shape>.006){
+        // Distort a storm cell at two scales. Erode its edge with cellular
+        // noise. The backlit side and the view towards the sun revisit the
+        // very same billows rather than shading a smooth density envelope.
+        float3 small=float3(braid*.141,q.z*.192)+shift*3.774+.127*cell.bga;
+        float4 ridge=sampleSky.fields(Air,AirSampler,small);
+        float3 detailUV=small*3.73+ridge.bga*.151;
+        float4 foam=sampleSky.fields(Air,AirSampler,detailUV);
+        float coarse=smoothstep(.164,.784,stepLen);
+        float billow=.914*(ridge.r-.52)+.954*(ridge.g-.51);
+        float substructure=.56*(foam.g-.51)+.413*(foam.r-.51);
+        float clump=saturate(.51+(1.-.312*coarse)*billow+(1.-.879*coarse)*substructure);
+        float peel=(1.-clump)*(.53+.17*(1.-saturate(shape)));
+        float volume=saturate((1.09*shape-peel)*1.413)*(.52+.567*clump);
+        // Detached high ice-crystal streamers remain optically thin.
+        if(q.z>6.38)volume=max(volume,shape*.426*clump);
+        if(volume>.0012){
+            float3 p1=q+key*.329;
+            float3 p2=q+key*1.117;
+            float3 p3=q+key*2.81;
+            float4 lightCell=sampleSky.fields(Air,AirSampler,base+.329*upshift);
+            float a=sampleSky.band(p1,lightCell,front,wetness);
+            float b=sampleSky.band(p2,sampleSky.fields(Air,AirSampler,base+1.117*upshift),front,wetness);
+            float c=sampleSky.band(p3,sampleSky.fields(Air,AirSampler,base+2.81*upshift),front,wetness);
+            float localShadow=.517;
+            if(Budget>.5){
+                float4 cloudlet=sampleSky.fields(Air,AirSampler,small+.329*smallSun+.127*(lightCell.bga-cell.bga));
+                localShadow=saturate(.51+.91*(cloudlet.r-.52)+1.037*(cloudlet.g-.51));
+            }
+            float sunward=saturate((a*1.069-(1.-localShadow)*.559)*1.29);
+            float tau=.232*volume+.716*sunward+1.23*max(0.,b-.186)+1.6*max(0.,c-.196);
+            float direct=exp(-3.16*tau);
+            float bounce=.407*exp(-.732*tau);
+            float powder=1.-exp(-3.42*volume);
+            float silver=pow(saturate(1.-volume),4.)*direct*(.123+.587*localFwd);
+            float3 ambient=skylightInBank*(.197+.552*smoothstep(1.14,5.29,q.z));
+            float3 radiance=ambient*(1.-.392*b)+cloudSun*lightWrap*(
+                (direct*(miePhase+.247)+bounce*(.752+.293*miePhase))*(.728+.397*powder)+silver+.047);
+            float hazeWeight=1.-exp(-.0177*dist);
+            radiance=lerp(radiance,lerp(float3(.264,.368,.474),float3(.153,.286,.445),sunHeight),hazeWeight*.847);
+            float alpha=1.-exp(-volume*stepLen*(2.517+wetness*.93));
+            energy+=extinction*alpha*radiance;
+            distWeight+=extinction*alpha*dist;
+            extinction*=1.-alpha;
+        }
+    }
+    if(extinction<.009)break;
+}
+float coverage=1.-extinction;
+float3 bodyColor=energy/max(.00005,coverage);
+float lowlight=saturate(.081*altitude);
+float fade=lerp(.91,.965,smoothstep(.08,.35,abs(view.z)));
+float opacity=coverage*envelope*fade*(1.-.87*smoothstep(27.,68.,distWeight/max(.0001,coverage)));
+float3 massLit=max(0.,bodyColor)*(.92+.117*lowlight);
+float finalA=opacity+(1.-opacity)*veilWeight;
+return float4((massLit*opacity+sky*(1.-opacity)*veilWeight)/max(.0001,finalA),finalA);

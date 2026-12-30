@@ -232,6 +232,11 @@ def finish(label,data,loc):
     bm.polygons.foreach_set('material_index',[references[m] for m in data.mat])
     bm.polygons.foreach_set('use_smooth',data.shade)
     bm.update()
+    if label.split('.')[0] in ('Badger','Heron','Petrel','Duct0','Duct1','Wheel0','Wheel1','Scanner'):
+        # Smooth the curved pressings, retain the folded edge of each seam.
+        bm.polygons.foreach_set('use_smooth',[True]*len(bm.polygons))
+        bm.set_sharp_from_angle(angle=radians(31.))
+        bm.update()
     obj=bpy.data.objects.new(label,bm)
     loc.objects.link(obj)
     return obj
@@ -239,7 +244,7 @@ def export(blend,blob):
     folders={};records=[]
     blob.parent.mkdir(exist_ok=True,parents=True)
     stream=bytearray(b'MRD11A01'+struct.pack('<I',len(parts)))
-    import time
+    import Occlusion
     for part_ in parts.values():
         if part_.group not in folders:
             folder=bpy.data.collections.new(part_.group)
@@ -288,6 +293,27 @@ def export(blend,blob):
                 axle.empty_display_size=.23
                 for ob in part_.objects:
                     inst=ob.copy();folder.objects.link(inst);inst.parent=axle
+        if part_.key in {'ZWaterjet','ZScrew'}:
+            root.location.y-=1.571
+            tandem=bpy.data.objects.new(part_.key+' / starboard',None)
+            folder.objects.link(tandem);tandem.location=root.location+Y*3.142
+            for child in part_.objects:
+                copy=child.copy();folder.objects.link(copy);copy.parent=tandem
+        if part_.key=='ZArm':
+            for i,(x,y) in enumerate([(2.943,1.993),(-.723,2.021),(-2.929,2.015)]):
+                for j in [-1,1]:
+                    for k in [-1,1]:
+                        unit=root if i==0 and j==k==-1 else bpy.data.objects.new('ZArm / link',None)
+                        if unit!=root:
+                            folder.objects.link(unit)
+                            for child in part_.objects:
+                                copy=child.copy();folder.objects.link(copy);copy.parent=unit
+                        pt=V((x+.44*k,1.099*j,1.244))
+                        delta=V((x+.218*k,(y-.351)*j,.76))-pt
+                        unit.location=pt+offset
+                        unit.rotation_euler=delta.to_track_quat('X','Z').to_euler()
+                        unit.scale.x=delta.length
+        Occlusion.finish(part_.key,payload,faces)
         stats['vertices']=len(verts);stats['triangles']=len(faces)//3;stats['objects']=len(part_.objects)
         records.append(stats)
         assert len(part_.key)<32 and len(faces)

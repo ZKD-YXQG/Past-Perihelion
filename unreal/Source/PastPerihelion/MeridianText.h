@@ -3,7 +3,7 @@
 #include "Meridian.h"
 #include "PPText.h"
 namespace MeridianText {
-enum Control {Camera,Desk,Sense,Lean,ResetPlot,Ledger,NextEvent,ProjectPage,Broadcast,TraceSample};
+enum Control {Camera,Desk,Sense,Lean,ResetPlot,Ledger,NextEvent,ProjectPage,Broadcast,TraceSample,OpenChart,SetAnchor,ClearAnchor,ScaleChart,PlotLink};
 const TCHAR* Charter(int32 job);
 const TCHAR* Port(int32 i);
 const TCHAR* Craft(int32 i);

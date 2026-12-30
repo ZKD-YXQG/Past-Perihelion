@@ -61,6 +61,7 @@ void APrismPawn::DriveRig(int32 id){
         Lamp7(Connector,{0.,-47.,78.},FLinearColor(.1f,.611f,1.f),2271.f,305.f);
     }
     if(Remote<0)BeforeRemote=Pace;
+    ManualView=false;EyeOffset=EyeTilt=0;Dolly=DollyGoal=1;FreshLook=true;
     Remote=id;Follow=id;Selected=-1;Pace=0;FlightCamera=false;
     RigSpeed=TurnSpeed=RigAnim=Coupling=0.f;RigAnchor=RigPoint=base;
     float yaw=float((Pad-base).Rotation().Yaw);

@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Stop'
 if (![IO.Path]::IsPathRooted($env:LOCALAPPDATA)) { throw 'Missing local profile' }
 $old = Join-Path $env:LOCALAPPDATA 'PastPerihelion-Relay-HD\Saved\SaveGames'
-$new = Join-Path $env:LOCALAPPDATA 'PastPerihelion-Meridian-HD\Saved\SaveGames'
+$new = Join-Path $env:LOCALAPPDATA 'PastPerihelion-Zenith-HD\Saved\SaveGames'
 function Confirm-RecordLocation([string]$Folder) {
     $part = [IO.DirectoryInfo]::new($Folder)
     while ($part -and $part.FullName -ne $env:LOCALAPPDATA) {
@@ -22,7 +22,11 @@ foreach ($i in 0..3) {
     $source = Join-Path $old $name
     $copy = Join-Path $new $name
     if (!(Test-Path -LiteralPath $source -PathType Leaf)) { continue }
-    if ((Test-Path -LiteralPath $copy) -or (Test-Path -LiteralPath (Join-Path $new "PerihelionPrism011_$i.sav"))) {
+    $used = $false
+    foreach ($id in '012','011','010','009','007') {
+        if (Test-Path -LiteralPath (Join-Path $new "PerihelionPrism${id}_$i.sav")) { $used=$true }
+    }
+    if ($used) {
         Write-Output "Slot $i is in use. Skipped."
         continue
     }

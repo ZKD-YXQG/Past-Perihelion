@@ -6,6 +6,13 @@
 
 Dates use China Standard Time (UTC+8). Public editions have Git tags. Local previews are marked separately.
 
+## [0.1.2 · 天穹 / Zenith](unreal/RELEASE-012.md) · 本地预览 / Local preview
+
+- 地球大气和近地云海分层绘制。六台主机的喷管与舰背热百叶响应实际推力。工程拖船扶正残舰，支脚在八个点位落地。
+- 新增光圈、离港和舰钟摄影工程。三台载具可独立环视，六张海图可缩放和留标。南风岬加入轨道受电时段和食季。旧档可以选择性复制。
+- Atmospheric limb and local cloud layers, moving nozzle petals and dorsal shutters. Two tugs right the hull before the lift pods deploy eight shoes.
+- Three new editable camera masters, independent vehicle cameras and six local charts. Cape Auster draws power from orbit and experiences eclipses. Import older records only on request.
+
 ## [0.1.1 · 子午线 / Meridian](unreal/RELEASE-011.md) · 本地预览 / Local preview
 
 - 重写序曲并统一六卷的配乐时间线。冰原两条结局都能前往赤道。校准时钟、接入六站、亲身勘探、传授复航路线并推进联合工程。新章可单独开局，进度独立。

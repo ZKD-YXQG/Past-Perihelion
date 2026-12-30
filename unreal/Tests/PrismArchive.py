@@ -54,7 +54,7 @@ def same_text(a,b):
 def portable_notes(z,names):
     # The source repository also has a README. A portable player should
     # land in the playtest guide and be able to read all local attributions.
-    docs=('README.md','ART.md','Orbit.md','RELEASE-011.md','STORY.md',
+    docs=('README.md','ART.md','Orbit.md','RELEASE-012.md','STORY.md',
           'Audio/README.md','LICENSES/README.md')
     version=json.loads((root.parent/'docs/project/releases.json').read_text('utf8'))['current']
     release='RELEASE-'+version.replace('.','')+'.md'
@@ -81,10 +81,10 @@ def portable_notes(z,names):
 def windows(z,names,uhd):
     portable_notes(z,names)
     for key in ('PastPerihelion.exe','试玩说明.txt','Controls.en.txt','NOTICE.txt','ART.md','Orbit.md',
-                'RELEASE-011.md','STORY.md','Art/Meridian/Samples/sources.json','LICENSES/MIT.txt','LICENSES/OFL.txt'):
+                'RELEASE-012.md','STORY.md','Art/Meridian/Samples/sources.json','LICENSES/MIT.txt','LICENSES/OFL.txt'):
         require(key in names and z.getinfo(key).file_size>200,key)
     if 'Start-HD.cmd' in names:
-        for file in ('Start-HD.cmd','Import-010.cmd','Import-010.ps1','SHIPYARD.txt'):
+        for file in ('Start-HD.cmd','Import-010.cmd','Import-010.ps1','Import-011.cmd','Import-011.ps1','SHIPYARD.txt'):
             require(same_text(z.read(file),(root/'Art/Prologue'/file).read_bytes()), 'Mismatch in '+file)
     require(same_text(z.read('NOTICE.txt'),(root/'NOTICE.txt').read_bytes()), 'Stale attribution')
     require(len([k for k in names if k.startswith('LICENSES/kenney-')])==3,'Archive sound licenses')

@@ -15,7 +15,7 @@ from OptionalCC import initial_off
 
 HERE=Path(__file__).resolve().parent
 UE=HERE.parent
-NAME='Meridian-0.1.1'
+NAME='Zenith-0.1.2'
 def run(ff,*args):
     subprocess.run([str(ff),'-nostdin','-v','error','-xerror','-y',*map(str,args)],check=True)
 def source(ff,name,duration):
@@ -170,7 +170,7 @@ def conform(ff,studio,delivery,install):
             '-metadata:s:s:1','language=eng','-disposition:s:0','0','-disposition:s:1','0','-map_chapters','4']
         else:opts+=['-map_chapters','-1']
         tmp=file.with_suffix('.part.mp4')
-        run(ff,*opts,'-metadata','title=Past Perihelion / Meridian','-metadata','artist=ZKD-YXQG',
+        run(ff,*opts,'-metadata','title=Past Perihelion / Zenith','-metadata','artist=ZKD-YXQG',
             '-c:v','copy','-c:a','aac','-b:a','320k' if master else '224k','-ar','48000','-ac','2',
             '-af',f'atrim=end_sample={duration*48000},asetpts=PTS-STARTPTS','-t',duration,
             '-movie_timescale','60000','-video_track_timescale','60000','-movflags','+faststart',tmp)

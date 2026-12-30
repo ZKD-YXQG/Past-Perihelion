@@ -2,7 +2,7 @@
 # A self-test of a Windows build. Runs its own offscreen render and creates
 # a fresh profile. No keyboard events, real save slots, desktop or mic access.
 [CmdletBinding()]
-param([string]$Root="$PSScriptRoot/../ReleaseBuild/0.1.1/Win64",
+param([string]$Root="$PSScriptRoot/../ReleaseBuild/0.1.2/Win64",
       [string]$Engine,[switch]$Compact,[switch]$English,[switch]$RequireMaster)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/.."
@@ -27,7 +27,7 @@ if(!$task.WaitForExit(284000)){
     if(!$task.WaitForExit(12000)){$task.Kill($true)}
     throw 'Offscreen test timed out'
 }
-$r=@(Get-ChildItem -LiteralPath $path -Filter 'Check.txt' -File -Recurse|Where-Object {$_.Directory.Name -eq 'Install011'})
+$r=@(Get-ChildItem -LiteralPath $path -Filter 'Check.txt' -File -Recurse|Where-Object {$_.Directory.Name -eq 'Install012'})
 if($r.Count -ne 1){throw "Install report not found. Exit $($task.ExitCode)"}
 $report=Get-Content $r[0].FullName
 $report
@@ -38,6 +38,10 @@ if($task.ExitCode -ne 0 -or $report[-1] -ne 'INSTALL_OK step=22'){
     }
     throw 'Runtime check failed'
 }
+foreach($craft in 0,1,2){
+    if($report -notcontains "VIEWPORT_OK frame=$craft alt=1 centre=1 chart=1"){throw "Missing viewport input for craft $craft"}
+}
+if(!($report -match '^ZENITH_OK air=1 charts=6 sky=2$')){throw 'Missing Zenith chart and atmosphere bindings'}
 if(@($report|Where-Object {$_ -match '^ASSETS_OK textures=[1-9][0-9]* materials=[1-9][0-9]*$'}).Count -ne 1){throw 'Missing asset verification'}
 if(@($report|Where-Object {$_ -like '*TEST_OK system=*'}).Count -ne 5){throw 'Missing inspection views'}
 if(@($report|Where-Object {$_ -like '*RESERVE_OK*'}).Count -ne 2 -or !($report -like 'CUTOFF_OK*')){throw 'No reserve timing proof'}
@@ -54,8 +58,9 @@ foreach($marker in @(' ranging$',' unknown$',' camera$',' stored=[1-9]')) {
 }
 if($report -notcontains 'MERIDIAN_AUDIO_OK layers=19'){throw 'Missing cooked orchestra or field recordings'}
 if(@($report|Where-Object {$_ -like 'SHORE_OK*'}).Count -ne 8 -or $report -notcontains 'FLEET_OK live handoff'){throw 'Missing coastal scenes or fleet handoff'}
-for($n=0;$n -lt 36;++$n){
-    $name=if($n -lt 22){'Frame-{0:d2}.png' -f $n}elseif($n -lt 28){'Plate-{0:d2}.png' -f ($n-21)}else{'Shore-{0:d2}.png' -f ($n-28)}
+if(@($report|Where-Object {$_ -like 'AIR_OK*'}).Count -ne 4){throw 'Missing cooked approach phases'}
+for($n=0;$n -lt 40;++$n){
+    $name=if($n -lt 22){'Frame-{0:d2}.png' -f $n}elseif($n -lt 28){'Plate-{0:d2}.png' -f ($n-21)}elseif($n -lt 36){'Shore-{0:d2}.png' -f ($n-28)}else{'Air-{0:d2}.png' -f ($n-35)}
     $picture=Join-Path $r[0].DirectoryName $name
     $full=[Drawing.Image]::FromFile($picture)
     try{

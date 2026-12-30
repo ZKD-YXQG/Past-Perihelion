@@ -1,12 +1,14 @@
-# 近日点之后 · 0.1.1 子午线 / Past Perihelion · Meridian
+# 近日点之后 · 0.1.2 天穹 / Past Perihelion · Zenith
 
-[简体中文](#简体中文) · [English](#english) · [更新说明 / What's new](RELEASE-011.md)
+[简体中文](#简体中文) · [English](#english) · [更新说明 / What's new](RELEASE-012.md)
 
 ## 简体中文
 
+**试航和环视**　轨道上左拖转向，右拖只转镜头。到了子午线，移动鼠标就能看四周。按住 Alt 叫出指针。滚轮变焦，中键回正，V 换镜头。M 暂停并打开海图，可滚轮缩放、左键留标、右键清除。食季前记得查看南风岬的次日供电。
+
 **直接试玩新篇**　主菜单选「子午线」。前哨回电后，选三道抢修工序和一组载荷。升空按 G 接通引导。降落后再按 G，引导岩獾接近交换机。等车停下，按住 F，跟随来电接入行星临时互联网。接着试试「航路 → 交由车队复航 → 接入复航镜头」。手动转向可以中途接管。
 
-[载具、联合工程与旧档导入](RELEASE-011.md#简体中文) · L 中英切换 · F1 指引 · Tab 切回行星调度 · Esc 暂停
+[载具、联合工程与旧档导入](RELEASE-012.md#简体中文) · L 中英切换 · F1 指引 · Tab 切回行星调度 · Esc 暂停
 
 解压完整文件夹，双击 **Start-HD.cmd**。从「新的远航」听完整片头配乐。「冰原开局」直接尝试船员复苏和资源调度。远航与子午线各自自动保存。两条航程共用三个手动槽位。旧版本的进度保留在原处。
 
@@ -20,9 +22,11 @@
 
 ## English
 
+**Flight and free look**　In orbit, left drag steers and right drag pans the lens. In Meridian, move the mouse directly. Hold Alt for the cursor. Scroll zooms, middle click centres and V switches the camera. M pauses on the chart. Scroll to zoom, click to mark or right click to clear. Before an eclipse, check tomorrow’s supply at Cape Auster.
+
 **Play the new chapter**　Choose Meridian. Listen to the call, fit three ship systems and load one cargo. Press G on ascent for guidance. After touchdown, press G again to guide Badger to the exchange. Stop, hold F and follow the call to join the emergency internet. Try Routes → Assign autonomous fleet → Ride with fleet. Steer at any time to take over.
 
-[Vehicles, joint works and save import](RELEASE-011.md#english) · L language · F1 guide · Tab planet · Esc pause
+[Vehicles, joint works and save import](RELEASE-012.md#english) · L language · F1 guide · Tab planet · Esc pause
 
 Extract the entire archive and launch **Start-HD.cmd**. New voyage plays the opening score from assembly. Cold start begins with revival and ice management. Voyage and Meridian autosave separately. They share three manual slots. Earlier versions keep their own records.
 

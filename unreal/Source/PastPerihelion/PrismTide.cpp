@@ -53,7 +53,14 @@ Balance State::Flow()const{
     for(Int i=1;i<Sites;++i)if(On(i)){
         if(Map[i].Draw<0){
             float output=-Map[i].Draw*(D[i].Tier==2?1.49f:1.f);
-            if(i==Wind)output*=.79f+.32f*f.Storm+.127f*twilight-.583f*Range((f.Storm-.74f)/.26f,0.f,1.f);
+            // Recover waste heat from the sealed start cartridges. The
+            // cold junction benefits from cold air, then loses conduction
+            // under rime. A jacket limits this loss during a storm.
+            if(i==Thermion){
+                const float gradient=Range((-f.Air-26.f)/44.f,0.f,1.f);
+                const float fouling=Range((f.Storm-.58f)/.42f,0.f,1.f);
+                output*=(.812f+.183f*gradient)*(1.f-(D[i].Shield>0?.154f:.483f)*fouling);
+            }
             if(i==Switchyard)output*=(Has(Power)?1.f:.683f)*(Option(Wires)?.881f:1.f);
             if(i==Geothermal&&Resolved(Buried)&&!Option(Buried))output+=2.f;
             f.Watts+=output;
@@ -103,7 +110,7 @@ float State::Pace(Int unit,Int site)const{
     float rate=machine?(unit==Rook?.871f:unit==Wren?.951f:1.164f):1.078f;
     if(!machine){
         if(Map[site].Specialist==unit)rate*=1.68f;
-        if(unit==Mechanic&&(site==Battery||site==Breakers||site==Wind||site==Array))rate*=1.17f;
+        if(unit==Mechanic&&(site==Battery||site==Breakers||site==Thermion||site==Array))rate*=1.17f;
         if(unit==Pilot&&site==Recorder)rate*=1.28f;
         rate*=1.f-.0048f*a.Fatigue-.003f*a.Stress;
         if(Scheme==Overtime)rate*=1.36f;
@@ -428,7 +435,7 @@ Result State::Resolve(bool firstOption){
         else{Meals+=3;TrustBy(4);}
         break;
     case GreySky:
-        if(firstOption){if(Metal<9)return NoMetal;Metal-=9;Charge+=37;for(Int i:{Melt,Wind,Geothermal})if(Intact(i))D[i].Shield=27;}
+        if(firstOption){if(Metal<9)return NoMetal;Metal-=9;Charge+=37;for(Int i:{Melt,Thermion,Geothermal})if(Intact(i))D[i].Shield=27;}
         else{TrustBy(-3);for(auto& a:A)if(a.Awake)a.Fatigue=Range(a.Fatigue+8,0,100);}
         break;
     case LastWatch:
@@ -449,13 +456,13 @@ Int State::Goal()const{
     if(!Has(Power))return -2;
     if(Meals<4&&!On(Garden))return Stores;
     if(Water<4&&!On(Melt))return Melt;
-    if(Charge<31&&Tier(Switchyard)<2&&!On(Wind)&&Metal>=Price(Switchyard,Expand))return Switchyard;
+    if(Charge<31&&Tier(Switchyard)<2&&!On(Thermion)&&Metal>=Price(Switchyard,Expand))return Switchyard;
     if(!Intact(Breakers))return Breakers;
     if(AwakeCount()==1&&Charge>=16&&Temp>3&&Meals>=2&&Water>=2)return -3;
     if(!Intact(Melt))return Melt;
     if(!On(Melt))return -100-Melt;
     if(Metal<9)return Breakers;
-    if(!Intact(Wind))return Wind;
+    if(!Intact(Thermion))return Thermion;
     if(!Intact(Passage))return Metal>=Map[Passage].Credit?Passage:Breakers;
     if(!Has(Life))return On(Passage)?-4:-100-Passage;
     if(AwakeCount()<3&&AllowWake(!A[0].Awake?0:!A[1].Awake?1:2)==Accepted)return -3;
@@ -556,8 +563,8 @@ void State::Tick(){
         if(!On(j)||d.Shield>0||j==Passage||j==Switchyard||j==Array||j==Berths||j==Breakers||j==Stores)continue;
         // Exposed districts accumulate different amounts of rime. Structural
         // damage never deletes a constructed district or its paid upgrade.
-        float rate=(j==Wind||j==Relay||j==Melt||j==Forecast)?5.8f:3.63f;
-        if(Has(Deflection)&&On(Wind))rate*=.674f;
+        float rate=(j==Thermion||j==Relay||j==Melt||j==Forecast)?5.8f:3.63f;
+        if(Has(Deflection)&&On(Thermion))rate*=.674f;
         if(d.Tier==2)rate*=.72f;
         if(Lina)rate*=.858f;
         if(!clear)d.Wear=Range(d.Wear+rate*f.Storm*Step,0,100);
@@ -567,7 +574,7 @@ void State::Tick(){
         if(ToClear()||ToFront()<=2*Hours)Heater=Charge>28?2:1;
         else Heater=Charge<14?0:1;
         for(Int i:{Wren,Rook})if(A[i].Duty==Idle){
-            for(Int j:{Melt,Wind,Geothermal,Garden,Relay,Forecast,Shelf,Battery}){
+            for(Int j:{Melt,Thermion,Geothermal,Garden,Relay,Forecast,Shelf,Battery}){
                 if(D[j].Tier&&D[j].Wear>=69.f&&JobsAt(j)==0&&Send(i,j,Patch)==Accepted)break;
             }
         }

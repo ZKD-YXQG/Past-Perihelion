@@ -55,7 +55,7 @@ if(QA&&FParse::Param(FCommandLine::Get(),TEXT("PrismWatch"))){
             Act(U::PickPage,U::Crew);Act(U::PickUnit,h);Act(U::Wake,h);return;
         }
     }
-    if(pair&&!s.Lina&&s.On(P::Wind)&&s.Consent()==P::Accepted){
+    if(pair&&!s.Lina&&s.On(P::Thermion)&&s.Consent()==P::Accepted){
         Act(U::PickPage,U::Machine);Act(U::Offer);Act(U::AssignLina);
         if(!s.Lina){fail(TEXT("authorised wake refused"));return;}
         return;

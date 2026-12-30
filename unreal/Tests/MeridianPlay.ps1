@@ -56,7 +56,7 @@ if($geometry){
     if($LASTEXITCODE){throw 'Typography check failed'}
 }
 if($movie){
-    & $Python -B -u "$PSScriptRoot/MeridianCapture.py" "$profile/Saved" "$profile/Meridian-0.1.1-Gameplay60.mp4" --gallery $id --ffmpeg $FFmpeg
+    & $Python -B -u "$PSScriptRoot/MeridianCapture.py" "$profile/Saved" "$profile/Zenith-0.1.2-Gameplay60.mp4" --gallery $id --ffmpeg $FFmpeg
     if($LASTEXITCODE){throw 'Movie verification failed'}
 }
 Select-String -LiteralPath $log -Pattern 'PRISM_PASS|MERIDIAN_.*_OK|MERIDIAN_FRAME_QUEUE|MERIDIAN_LEGATO' |

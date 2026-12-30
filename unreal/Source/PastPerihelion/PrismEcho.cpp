@@ -453,9 +453,18 @@ void APrismPawn::TrackImpacts(const FVector& centre,const FQuat& pose){
     }
 }
 void APrismPawn::ViewFromSensors(float dt,const FVector& centre,const FQuat& pose){
-    // No free chase camera. The two sources are the dorsal optical pickup
-    // and a fixed reconstruction using transponders on the propulsion deck.
+    // Pan a real dorsal optic or change the angle of the ranging reconstruction.
+    // Neither source contributes a control moment or a world-space sightline.
     const auto at=Vessel->GetActorLocation();
+#if WITH_EDITOR
+    if(Capture&&BenchCamera){
+        const FVector lenses[]={{-305.,-334.,56.},{-495.,-102.,60.},{-251.,-98.,37.},{-187.,-28.,85.},{-54.,-187.,88.}};
+        const FVector targets[]={{-252.,0.,0.},{-187.,0.,0.},{-262.,-21.,10.},{-80.,-13.,41.},{-40.,-10.,45.}};
+        const FVector eye=at+pose.RotateVector(100.*lenses[BenchCamera-1]);
+        Look(eye,at+pose.RotateVector(100.*targets[BenchCamera-1]),BenchCamera==3?42.f:64.f);
+        return;
+    }
+#endif
     const double t=PhaseAge;
     if(J.PhaseId==PP7::Checklist){
         // This camera is the shipyard telemetry reconstruction. Anchor its
@@ -491,7 +500,12 @@ void APrismPawn::ViewFromSensors(float dt,const FVector& centre,const FQuat& pos
         Look(FMath::Lerp(start,point+100.*ray,ramp),FMath::Lerp(centre+FVector(0.,0.,850.),point,ramp),
             FMath::Lerp(62.2f,lens,float(ramp)),FMath::Lerp(-6.f,FMath::Lerp(-3.7f,bank,float(toView)),float(ramp)));
     }else if(J.IsFlight()&&PilotPlan){
-        Look(centre+FVector(-62300.,-41400.,38700.),centre+FVector(-5100.,0.,600.),53.4f);
+        const FVector target=centre+FVector(-5100.,0.,600.);
+        const FVector arm(-57200.,-41400.,38100.);
+        FRotator axis=arm.Rotation();
+        axis.Yaw+=EyeOffset;
+        axis.Pitch=FMath::Clamp(axis.Pitch-EyeTilt,-46.,74.);
+        Look(target+axis.Vector()*(arm.Size()*Dolly),target,53.4f);
     }else{
         // Impact tremor is short, local to the camera and never changes the
         // steering solution. The primary view follows the real hull roll.
@@ -500,6 +514,9 @@ void APrismPawn::ViewFromSensors(float dt,const FVector& centre,const FQuat& pos
         const bool navigation=J.PhaseId==PP7::Destination||J.PhaseId==PP7::Handoff;
         const FVector ray=FVector(100000.,(navigation?26500.:6377.)+sway*1491.,-8720.+sway*1060.);
         const float roll=pose.Rotator().Roll+float(sway*.93);
-        Look(eye,eye+pose.RotateVector(ray),navigation?66.5f:74.1f,roll);
+        const bool pilot=J.IsFlight();
+        const FVector lens=pilot?FRotator(EyeTilt,EyeOffset,0).RotateVector(ray):ray;
+        const float field=pilot?FMath::Clamp(74.1f*Dolly,47.f,98.f):navigation?66.5f:74.1f;
+        Look(eye,eye+pose.RotateVector(lens),field,roll);
     }
 }

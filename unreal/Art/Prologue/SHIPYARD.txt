@@ -1,9 +1,12 @@
-近日点之后    •    0.1.1    子午线 · 本地预览
+近日点之后    •    0.1.2    天穹 · 本地预览
 
-解压全部文件，双击 Start-HD.cmd。这个入口使用独立目录 PastPerihelion-Meridian-HD，旧版的手动档和自动档留在原处。请勿混用旧版 4K 影片。
+解压全部文件，双击 Start-HD.cmd。这个入口使用独立目录 PastPerihelion-Zenith-HD，旧版的手动档和自动档留在原处。请勿混用旧版 4K 影片。
+
+独立镜头
+  试航时左键拖动转向，右键拖动环视。在子午线驾驶时直接移动鼠标，按住 Alt 可以点击按钮，M 打开当地海图。中键回正。
 
 想先去赤道
-  主菜单「子午线」。选三道工序和一项载荷。G 引导，F 接驳，Tab 切回调度，F1 指引。详见 RELEASE-011.md。
+  主菜单「子午线」。选三道工序和一项载荷。G 引导，F 接驳，Tab 切回调度，F1 指引。详见 RELEASE-012.md。
 
 想先看模型
   主菜单 → 系统剖视。拖动旋转，滚轮或双指缩放。点名称定位，点「全景」返回，R 恢复视角。
@@ -15,20 +18,23 @@
 想先试驾驶
   「新的远航」开始后，第一段影片共 58 秒。按空格跳到检查，点按检查行，等待三项演示完成后按 F 接管。
   按 V 在舰背镜头和测距重建之间切换。试着按住 D 两秒再松手，看舰体在反向喷气时继续转动、逐渐停稳。
-  WASD 或拖动调整姿态。小金菱形预示松键后的朝向。让目标圈套住准星，稳住再按空格点火。需要帮助可按住 F。
+  WASD 或左拖调整姿态。小金菱形预示松键后的朝向。让目标圈套住准星，稳住再按空格点火。需要帮助可按住 F。
   碎石持续撞击，超新星冲击后由你完成最后一次变轨。看右上方的推力通道。
   电网过载后，应急电源可供主计算机运行 30 秒。可按提示提前断电，超时由独立回路接管。
   坠地后派船员到断路站合闸，并在核心空间接通电力。点问号派出勘察单位。
   影片全长 4 分 46 秒，有短时强光和撞击声。C 切换字幕，L 切换语言。文字模式可在设置中开启。
 
-子午线 · 本地预览    /    0.1.1    •    详情见 试玩说明.txt
+天穹 · 本地预览    /    0.1.2    •    详情见 试玩说明.txt
 
-PAST PERIHELION    •    0.1.1    Meridian
+PAST PERIHELION    •    0.1.2    Zenith
 
-Extract everything and launch Start-HD.cmd. Its PastPerihelion-Meridian-HD profile leaves previous manual and automatic saves untouched. Keep older 4K video packs separate.
+Extract everything and launch Start-HD.cmd. Its PastPerihelion-Zenith-HD profile leaves previous manual and automatic saves untouched. Keep older 4K video packs separate.
+
+Camera controls
+  In the orbital trial, left drag steers and right drag looks around. When driving in Meridian, move the mouse directly. Hold Alt for a pointer, M for the chart and middle click to centre the view.
 
 Fly to the equator
-  Open Meridian. Choose three fittings and one cargo. G guides, F connects, Tab returns to command, F1 opens help. See RELEASE-011.md.
+  Open Meridian. Choose three fittings and one cargo. G guides, F connects, Tab returns to command, F1 opens help. See RELEASE-012.md.
 
 Explore the ship
   Open Ship systems. Drag to orbit. Scroll or pinch to zoom. Select a label to focus or Wide to return. R resets the view.
@@ -40,10 +46,10 @@ Explore the ship
 Fly a trial
   In New voyage, watch the first 58 seconds or skip with Space. Run each check, wait for the results and press F.
   Press V for the dorsal camera or a range reconstruction. Hold D for two seconds and release. Watch the hull continue to turn as the opposite jets bring it to rest.
-  Steer with WASD or drag. The small gold diamond predicts the final heading. Centre the target, settle, then hold Space to burn. Hold F for assistance.
+  Steer with WASD or left drag. The small gold diamond predicts the final heading. Centre the target, settle, then hold Space to burn. Hold F for assistance.
   Debris keeps hitting. Watch the six channels at the top right during your final correction.
   The main computer has 30 seconds on emergency power. Shut down early or let the protection circuit cut power at zero.
   After impact, send crew to the breaker and connect Power in the Prism. Select a question mark to start a survey.
   The 4 min 46 s film contains flashes and impact sounds. C toggles captions. L changes language. A text log is available in Settings.
 
-Local preview    /    0.1.1    •    See Controls.en.txt
+Local preview    /    0.1.2    •    See Controls.en.txt

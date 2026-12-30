@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MIT
+// World metres. A row of low-intensity approach sequencers changes to green
+// as load transfers to the eight pads. Idle aprons keep just their paint.
+float3 ambient=Colour.rgb*SkyFill.rgb;
+float2 p=XY-Berth.xy;
+float2 delta=abs(p);
+float2 g=abs(delta-Hardpoint.xy);
+float2 shoe=float2(g.x-Hardpoint.z,g.y);
+float r=length(shoe);
+float w=clamp(max(fwidth(p).x,fwidth(p).y),.11,1.91);
+float notch=1.-smoothstep(.59,1.19+w,min(abs(shoe.x),abs(shoe.y)));
+float lamps=notch*(1.-smoothstep(.61,.98+w,abs(r-16.33)));
+float approach=1.-smoothstep(.44,1.+w,abs(delta.y-108.));
+float intervals=frac((p.x+7.)*.043);
+approach*=smoothstep(.29,.35,intervals)*(1.-smoothstep(.57,.64,intervals))*(1.-smoothstep(218.,225.,delta.x));
+float on=smoothstep(.412,.862,cos(.0212*p.x-Landing.x*3.36));
+float3 colour=lerp(float3(1.,.376,.061),float3(.117,1.,.676),saturate(Landing.z));
+return ambient+colour*(lamps*1.638+approach*(.41+2.91*on))*Berth.z*(.233+.767*Landing.y);

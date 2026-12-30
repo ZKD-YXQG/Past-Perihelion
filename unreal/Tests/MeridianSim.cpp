@@ -318,9 +318,96 @@ void Diary(){
     std::printf("DIARY_OK sessions=240 steps=57600 valid=%d links=%d changes=%d storms=%d decisions=%d launches=%d rejoin=%d\n",
         total,stats[Dispatch],stats[Helm],stats[Protect],stats[Vote],stats[Commission],stats[Rejoin]);
 }
+void Zenith(){
+    Network n{};
+    // The same non-linear flight clock drives ground range and indicated
+    // speed. Verify even short routes and cross-check the analytic derivative.
+    int clocks=0;
+    for(double km:{20.,2800.,5162.,7642.,11346.,16719.}){
+        M11::Journey leg{};
+        double travelled=0.,previous=0.;
+        for(int i=0;i<=54*60;++i){
+            leg.Seconds=i/60.f;
+            const auto path=leg.Track(km);
+            MUST(path.Fraction>=previous&&path.Fraction<=1.);
+            MUST(std::abs(km*1000.*(1.-path.Fraction)-path.ToGo)<1.e-5);
+            MUST(path.Speed>=0.&&path.Speed<7410.&&path.Scale>=1.);
+            if(km>=2800.&&leg.Height()<4800.f){
+                const double remaining=leg.Seconds<28.f?path.Fraction*km*1000.:-path.ToGo;
+                MUST(std::abs(remaining-path.Local)<.01);
+                if(leg.Seconds>40.f)MUST(path.Speed<410.);
+            }
+            if(i==0)MUST(path.Fraction==0.&&path.Speed==0.);
+            if(i==54*60)MUST(path.ToGo==0.&&path.Speed==0.);
+            travelled+=path.Speed*path.Scale/60.;
+            previous=path.Fraction;
+            ++clocks;
+        }
+        MUST(std::abs(travelled-km*1000.)<12.);
+    }
+    std::printf("TRACK_OK %d clock samples, endpoints and speed integrals\n",clocks);
+    n.Joined=1;
+    int routes=0;
+    for(I alliances=0;alliances<8;++alliances){
+        n.JointWorks=alliances;
+        for(I joined=1;joined<=All;joined+=2)for(I outages=0;outages<=All;outages+=2){
+            n.Joined=joined;n.Storm=outages&joined;
+            for(I goal=0;goal<Sites;++goal){
+                const int next=n.FirstHop(goal);++routes;
+                MUST(next>=0&&next<Sites&&n.Nearby(next));
+                if(n.Nearby(goal)){MUST(goal==next);continue;}
+                MUST(n.Requested(next));
+                I seen=Bit(goal),edge=seen;
+                for(I pass=0;pass<Sites;++pass){
+                    if(edge&n.Border()){MUST(edge&Bit(next));break;}
+                    I wave=0;
+                    for(I site=0;site<Sites;++site)if(n.Peers(site)&edge)wave|=Bit(site);
+                    edge=wave&~seen;seen|=edge;
+                    MUST(edge!=0);
+                }
+            }
+        }
+    }
+    n={};n.Joined=All;
+    for(int i=0;i<Sites;++i){
+        const auto feature=Geo::Centre(i);
+        const auto vehicle=Atlas[i].Pilot;
+        MUST(!Geo::Clear(i,vehicle,feature.X,feature.Y,0));
+        const auto goal=Geo::Mark(i,vehicle);
+        if(vehicle==Heron){
+            MUST(Length(goal.X-feature.X,goal.Y-feature.Y)<.01f);
+            MUST(Geo::Roof(i,goal.X,goal.Y)<goal.Z);
+            MUST(Geo::Clear(i,Heron,goal.X,goal.Y,goal.Z));
+        }else{
+            MUST(Length(goal.X-feature.X,goal.Y-feature.Y)>feature.R+21.f);
+        }
+        if(i!=2)for(int k=0;k<32;++k){
+            const float x=feature.X+feature.R*std::cos(Tau*k/32),y=feature.Y+feature.R*std::sin(Tau*k/32);
+            MUST(std::abs(Geo::Grade(i,x,y)-Geo::Grade(i,feature.X,feature.Y))<.001f);
+        }
+        for(I vessel=0;vessel<3;++vessel){
+            const auto base=Geo::Dock(i,vessel);
+            MUST(Geo::Clear(i,vessel,base.X,base.Y,base.Z));
+        }
+    }
+    int single=0,dual=0;
+    for(int day=0;day<6;++day){
+        n.Day=day;n.JointWorks=0;n.Storm=0;
+        const int original=n.Beam();
+        MUST(n.EclipsePhase(-1)==(day+5)%6&&n.EclipsePhase(1)==(day+1)%6);
+        MUST(n.Beam()==n.Beam(6)&&n.Beam(1)==n.Beam(-5));
+        single+=original;
+        n.JointWorks=Bit(1);
+        MUST(n.SecondLight()&&n.Beam()>=6&&n.Beam()>=original);
+        dual+=n.Beam();n.Storm=Bit(2);
+        MUST(!n.SecondLight()&&n.Beam()==original);
+    }
+    MUST(dual==40&&single==36);
+    std::printf("ZENITH_RULES_OK routes=%d six_day_grid=%d twin=%d pads=6 berths=18\n",routes,single,dual);
+}
 int main(int argc,char** argv){
     if(argc==2&&!std::strcmp(argv[1],"--diary")){Diary();return 0;}
-    Physics();
+    Physics();Zenith();
     for(I trek=0;trek<2;++trek)for(I f=0;f<3;++f)for(I kit=0;kit<8;++kit){
         auto n=Shore(trek,f,kit,(kit+trek)%3,kit!=5,kit%2?24:60);
         MUST(n.Car.Frame==Badger);

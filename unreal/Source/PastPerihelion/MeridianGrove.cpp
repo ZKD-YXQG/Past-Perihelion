@@ -9,7 +9,7 @@ constexpr Sheet Spruce[]={{.295f,.437f,.653f,.813f},{.635f,.419f,.965f,.836f},{.
 constexpr Sheet Ash[]={{.445f,.075f,.838f,.653f},{.023f,.11f,.424f,.382f}};
 constexpr Sheet Sedge[]={{.139f,.137f,.284f,.879f},{.473f,.09f,.624f,.743f},{.789f,.124f,.855f,.856f}};
 struct Screen {
-    Hull data;
+    CoastBatch data;
     void Branch(V root,V tip,V side,const Sheet& uv,float phase,float bend,FColor c){
         const int i=data.P.Num();
         const V normal=FVector::CrossProduct(tip-root,side).GetSafeNormal();
@@ -43,8 +43,8 @@ void FMeridianStage::Wood(){
     FRandomStream seed(189513+Region*418);
     auto rnd=[&](double a=0.,double b=1.){return double(seed.FRandRange(float(a),float(b)));};
     Screen pine,ash,roots,brush;
-    Hull stones;
-    auto upload=[&](Hull& m,Ink* material,bool shadow){
+    CoastBatch stones;
+    auto upload=[&](CoastBatch& m,Ink* material,bool shadow){
         if(m.P.Num()){
             auto* instance=Q.Triangles(Port,material);
             m.Send(instance,shadow);instance->SetBoundsScale(1.07f);

@@ -136,11 +136,8 @@ piece('Independent suspension')
 centres=[(2.943,1.993),(-.723,2.021),(-2.929,2.015)]
 for i,(x,y) in enumerate(centres):
     for s in (-1,1):
-        # two actual trailing links, hydraulic cylinder and fluid hose
-        for j in (-1,1):
-            collar((x+.38*j,1.07*s,1.31),(x+.214*j,y*s,.747),.126,slate,soot)
-        collar((x-.523,1.743*s,1.603),(x-.04,y*s,.747),.126,paint,slate)
-        cyl((x,1.57*s,.762),Y,.32,1.014,midnight,18)
+        # Twin quarter shafts and the shock are posed from the live axles.
+        cyl((x,1.292*s,.904),Y,.32,.447,midnight,24,.06)
         tube([(x+.47,1.529*s,1.733),(x+.516,1.901*s,1.484),(x+.41,1.974*s,1.11),(x+.21,y*s,.82)],.039,brass)
         box((x,s*y,1.716),(1.615,1.057,.165),pearl if i==0 else greige,.046)
         for j in (-1,1):
@@ -164,7 +161,7 @@ lens((-.39,0,0),-X,.153)
 for k,s in enumerate((-1,1)):
     part('Wheel'+str(k),(2.943,s*1.993,.76),bay)
     # Runtime reuses each hub six times in three mirrored pairs.
-    lathe(O,Y,[(-.384,.469),(-.327,.649),(-.231,.715),(.231,.715),(.327,.649),(.384,.469),(.331,.369),(-.331,.369)],tyre,44,True)
+    lathe(O,Y,[(-.384,.469),(-.327,.649),(-.231,.715),(.231,.715),(.327,.649),(.384,.469),(.331,.369),(-.331,.369)],tyre,80,True)
     for i in range(36):
         theta=360*i/36
         for shift in (-1,1):

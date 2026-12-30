@@ -8,7 +8,7 @@ const TCHAR* Port(int32 i){
     return names[FMath::Clamp(i,0,5)];
 }
 const TCHAR* Charter(int32 job){
-    const TCHAR* names[]={PP_WORD("海底的第二只钟","The other clock"),PP_WORD("风从盐湾来","Brinewind"),PP_WORD("浮在水上的田","Floating gardens")};
+    const TCHAR* names[]={PP_WORD("海底的第二只钟","The other clock"),PP_WORD("第二束光","Second light"),PP_WORD("浮在水上的田","Floating gardens")};
     return names[FMath::Clamp(job,0,2)];
 }
 const TCHAR* Craft(int32 i){
@@ -28,8 +28,8 @@ const TCHAR* Study(int32 i){
     return names[FMath::Clamp(i,0,2)];
 }
 const TCHAR* Region(int32 i){
-    const TCHAR* names[]={PP_WORD("赤道南岸   /   行星交换中心","Equator   /   Internet exchange"),
-        PP_WORD("暖流西界   /   海上风场","West current   /   Wind farm"),
+    const TCHAR* names[]={PP_WORD("赤道海岸   /   行星交换中心","Equator   /   Internet exchange"),
+        PP_WORD("暖流西界   /   轨道受电场","West current   /   Power downlink"),
         PP_WORD("红树林海   /   养殖水道","Estuary   /   Aquaculture"),
         PP_WORD("雨影河口   /   种源温室","River mouth   /   Seed bank"),
         PP_WORD("玄武岩岸   /   冶炼船坞","Basalt coast   /   Foundry"),
@@ -93,12 +93,20 @@ const TCHAR* FieldTask(const M11::Network& n){
     }
     switch(n.Task()){
         case M11::Demonstrate:return PP_WORD("记录新路线，停在首个信标旁","Teach a route to the first beacon");
-        case M11::FirstMile:return PP_WORD("把舰载时钟送到海岸交换机","Carry ship time to the shore exchange");
+        case M11::FirstMile:return PP_WORD("将舰钟送到隔离交换机校时","Sync the isolated exchange with the ship clock");
         case M11::Blackout:return PP_WORD("现场重启中继电源","Restart the dark relay");
-        case M11::Retune:return PP_WORD("校准前哨天线","Align the outpost link");
+        case M11::Retune:{
+            const TCHAR* align[]={PP_WORD("复核主时标","Verify the master clock"),
+                PP_WORD("进入导频航线，校准受电相位","Align the array above the ridge"),
+                PP_WORD("在水听器旁重接海缆","Patch the hydrophone cable"),
+                PP_WORD("同步种源库的气密门控制器","Sync the seed-vault controller"),
+                PP_WORD("校准船坞引导信标","Register the yard beacon"),
+                PP_WORD("飞到长夜台上空校时","Calibrate time above Vigil")};
+            return align[FMath::Clamp(n.Site,0,5)];
+        }
         case M11::ReturnVisit:return PP_WORD("寻回第二份野外样本","Recover the second field sample");
         case M11::Record:return n.Car.Frame==0?PP_WORD("接驳陆上勘探桩","Read the core sampler"):
-            n.Car.Frame==1?PP_WORD("采集高空风廓线","Sample the wind profile"):PP_WORD("标定沿岸潮位浮标","Calibrate the tide gauge");
+            n.Car.Frame==1?PP_WORD("标定轨道导频","Calibrate the orbital pilot signal"):PP_WORD("标定沿岸潮位浮标","Calibrate the tide gauge");
         default:return PP_WORD("本航线完成   /   自由探索","Route complete   /   Free exploration");
     }
 }
@@ -111,11 +119,11 @@ const TCHAR* Finding(int32 site,int32 craft){
         PP_WORD("旧时标下埋着第一批登陆者的签名。","Names of the first landing party, under the clock."),
         PP_WORD("从高处能看清港区曾有两条平行跑道。","A second runway lies under the reeds."),
         PP_WORD("海底光缆没有断。它一直在等一个时间戳。","Fibre intact. It was waiting for a timestamp."),
-        PP_WORD("沙层里混着第一代风机的陶瓷叶片。","First-generation ceramic vanes in the dunes."),
-        PP_WORD("巨行星入夜时，高空风向会反转。","The high jet reverses when the giant sets."),
-        PP_WORD("风机锚链上长出浅色的石灰质群落。","Pale limestone colonies on the turbine chains."),
+        PP_WORD("砂层下的陶瓷片上还刻着首批受电阵元的相位表。","A buried ceramic tile carries the original array phases."),
+        PP_WORD("供能星掠过巨行星的影子，导频仍然清晰。","The orbital pilot tone survives the giant’s shadow."),
+        PP_WORD("海底馈线的护甲上附着苍白的钙质群落。","Pale calcium colonies cling to the armoured cable."),
         PP_WORD("岸边盐壳下，地下水的盐度反而更低。","Fresh water under a crust of salt."),
-        PP_WORD("湾口有一股全年不断的上升气流。","A permanent updraft guards the inlet."),
+        PP_WORD("接收器朝东转了七度，黑夜里出现了第二束导频。","Seven degrees east, a second pilot tone crosses the night."),
         PP_WORD("旧网箱里还有能繁殖的海藻种株。","Viable kelp in the abandoned sea pens."),
         PP_WORD("引水渠刻着二十一次收获的水位。","Water marks record twenty-one harvests."),
         PP_WORD("温室屋顶排成了一个求救标记。","The roof vents spell a distress call."),

@@ -1,5 +1,5 @@
 """The three cooperative works stand on the vacant services apron.
-Geometry in metres. The anemometer and wind runner rotate together about Z."""
+Metres. A separate tracking head follows the active orbital transmitter."""
 # SPDX-License-Identifier: MIT
 from Fabric import *
 
@@ -63,7 +63,7 @@ for i in range(30):
 cyl(centre,nose,1.51,.89,ash)
 cyl(centre+7.16*nose,nose,.959,1.849,paint,20,.14)
 lens(centre+8.12*nose,nose,.71,nav)
-footing('WindHouse','20  /  Brinewind')
+footing('PhaseHall','20  /  Two clocks')
 piece('Power converters')
 for side in (-1,1):
     p=V((side*6.09,0,6.12))
@@ -74,30 +74,9 @@ for side in (-1,1):
         for k in range(6):
             box(p+V(((k-2.5)*1.023,j*5.72,.07)),(.622,.266,3.556),ash,.088)
         box(p+V((0,5.923*j,1.416)),(5.163,.145,.212),warm,.067)
-piece('Rotor mount')
+piece('Ball joint')
 for h,r,m,z in [(7,2.83,sea,6.92),(3,2.46,pearl,11.84),(1,2.816,paint,13.72),(.72,2.237,slate,14.54)]:
-    cyl((0,0,z),Z,r,h,m,24,.112)
-part('WindRunner',(0,0,14.9),'20  /  Brinewind')
-piece('Shaft')
-cyl((0,0,12),Z,.862,24,sea,20,.18)
-for z in (1,12,23):
-    cyl((0,0,z),Z,1.29,1.64,slate,20,.14)
-    cyl((0,0,z+.68),Z,1.32,.21,nav,20)
-piece('Three ceramic helices')
-for i in range(3):
-    def rib(z):
-        turn=rz(120*i+6.2*z)
-        return turn,turn@V((6.74,0,z))
-    for k in range(40):
-        z=1+.55*k
-        a,b=rib(z);c,d=rib(z+.55)
-        station=[(.0,-1.97),(.317,-1.27),(.309,.77),(.05,2.123),(-.204,.77),(-.236,-1.697)]
-        join([[p+t@V((m,n,0)) for m,n in station] for p,t in ((b,a),(d,c))],paint if k<3 or k>36 else pearl)
-    for z in (1.,12.,23.):
-        t,p=rib(z)
-        rail((0,0,z),p,.76,.34,greige)
-        rod((0,0,z+.54),p,.093,brass)
-sphere((0,0,24.11),(.466,.466,.529),led)
+    cyl((0,0,z),Z,r,h,m,32,.112)
 footing('RaftWorks','21  /  Floating gardens')
 leaf1=Finish('New leaves','81aa36',.67)
 leaf2=Finish('Old leaves','3e732f',.71)

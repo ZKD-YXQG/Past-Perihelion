@@ -60,13 +60,20 @@ def verify(path,folder):
     print(f"MERIDIAN_TAKE_OK {seen} frames / {len(errors)} source checks. Max RGB MAE {max(errors):.3f}. Audio {lufs:.2f} LUFS. Quietest interior half-second {min(values[2:-2]):.2f} dBFS.")
 
 def main():
+    global POINTS,SECONDS,FRAMES
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('saved',type=Path,help='Saved directory in the temporary, isolated witness profile')
     p.add_argument('output',type=Path)
     p.add_argument('--gallery',default='Meridian')
     p.add_argument('--ffmpeg',default='ffmpeg')
     p.add_argument('--check-only',action='store_true')
+    p.add_argument('--trial',action='store_true',help='Check the standalone 55-second departure trial')
     a=p.parse_args()
+    if a.trial:
+        SECONDS=55
+        FRAMES=55*FPS
+        POINTS=[10,116,321,509,660,827,968,1063,1171,1251,1368,1481,1633,1741,1923,2051,2168,2232,2296,2405,
+                2473,2494,2588,2669,2710,2813,2944,3004,3041,3090,3134,3226,3295]
     folder=a.saved/'Screenshots'/a.gallery
     require({f.name for f in folder.glob('M*.png')}=={f'M{i:05}.png' for i in range(FRAMES)},'Incomplete source take')
     wav,gain=mix(a.saved)
@@ -81,7 +88,7 @@ def main():
               '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',
               '-af',f'volume={gain:.4f}dB,apad=pad_dur=0.05,atrim=duration={SECONDS},afade=t=out:st={SECONDS-.65:.3f}:d=0.65',
               '-c:a','aac','-b:a','256k','-ar',str(RATE),'-movflags','+faststart',
-              '-metadata','title=Past Perihelion / Meridian / Gameplay','-metadata','artist=ZKD-YXQG',str(pending)]
+              '-metadata','title=Past Perihelion / Zenith / Gameplay','-metadata','artist=ZKD-YXQG',str(pending)]
         subprocess.run(args,check=True)
         verify(pending,folder)
         pending.rename(a.output)

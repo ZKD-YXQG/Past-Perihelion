@@ -39,7 +39,7 @@ static void weather(){
     CHECK(Outlook(s,1).Window==4*Hours);s.A[Pilot].Awake=1;
     CHECK(Outlook(s,1).Window==7*Hours);s.D[Forecast].Tier=1;
     CHECK(Outlook(s,1).Window==13*Hours);
-    s.D[Switchyard].Tier=s.D[Array].Tier=s.D[Wind].Tier=2;
+    s.D[Switchyard].Tier=s.D[Array].Tier=s.D[Thermion].Tier=2;
     s.Attuned=(1<<Power)|(1<<Compute);s.A[Kite].Awake=s.A[Wren].Awake=1;
     s.Seen=(1<<Crises)-1;s.Clock=56*Hours;
     CHECK(s.SetCompanion(true)==Accepted);CHECK(s.Valid());
@@ -75,7 +75,7 @@ static void rackChoice(){
     for(int first=0;first<3;++first){
         State s;s.Start(0,0);CHECK(s.Wake(first)==Accepted);
         denied(s,NoLink);
-        s.D[Switchyard].Tier=s.D[Array].Tier=s.D[Wind].Tier=2;
+        s.D[Switchyard].Tier=s.D[Array].Tier=s.D[Thermion].Tier=2;
         s.Attuned=(1<<Power)|(1<<Compute);s.A[Kite].Awake=s.A[Wren].Awake=1;
         s.Seen=(1<<Crises)-1;s.Clock=56*Hours;
         s.Charge=21.999f;denied(s,NoEnergy);
@@ -87,7 +87,7 @@ static void rackChoice(){
             CHECK(projection.Window<21*Hours);
             CHECK(fields(s)==snapshot);
         }
-        State dim=s;dim.D[Switchyard].Tier=1;dim.D[Wind].Tier=0;dim.Heater=2;
+        State dim=s;dim.D[Switchyard].Tier=1;dim.D[Thermion].Tier=0;dim.Heater=2;
         CHECK(dim.Flow().Net()<2.6f);denied(dim,NoPower);
         auto off=s;CHECK(off.SetStation(Array,false)==Accepted);
         denied(off,NoLink);CHECK(off.SetStation(Array,true)==Accepted);
@@ -168,7 +168,7 @@ static void samples(){
     CHECK(x.Send(Kite,Breakers,Build)==Accepted);
     CHECK(x.SetCompanion(true)==NeedsRecall);
     CHECK(x.Recall(Kite)==Accepted);
-    x.D[Wind].Tier=1;x.D[Melt].Tier=1;x.Charge=60;
+    x.D[Thermion].Tier=1;x.D[Melt].Tier=1;x.Charge=60;
     CHECK(x.SetCompanion(true)==Accepted);
     CHECK(x.LinaEver&&x.Lina&&!x.Auto);CHECK(x.Charge==52);
     CHECK(x.Send(Kite,Breakers,Build)==NoThreads);
@@ -215,7 +215,7 @@ static State finish(int hero,int route,bool companion,int shore,int rating,int s
         for(int g=0;g<Buses;g++)x.Connect(g);
         if(x.AwakeCount()<3&&x.Charge>35&&x.Meals>5&&x.Water>4)
             for(int h=0;h<3;h++)if(x.Wake(h)==Accepted)break;
-        if(companion&&!x.Lina&&x.Consent()==Accepted&&x.On(Wind)){
+        if(companion&&!x.Lina&&x.Consent()==Accepted&&x.On(Thermion)){
             CHECK(x.SetCompanion(true)==Accepted);x.Auto=1;
         }
         if(!companion)CHECK(!x.Lina&&!x.LinaEver&&!x.Auto);

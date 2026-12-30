@@ -39,15 +39,16 @@ if(FParse::Param(FCommandLine::Get(),TEXT("MeridianProof"))){
     if(f==59)send(M11::Listen);
     if(f==78)still(TEXT("03-Tug"));
     if(f==81)send(M11::Listen);
-    if(f==92)PlanetAge=4.6f;
+    if(f==92){PlanetAge=5.98f;SwitchAge=5.98f;}
     if(f==107)still(TEXT("04-Refit"));
     if(f==109)send(M11::Adapt,1);
+    if(f==121)SwitchAge=4.05f;
     if(f==125)still(TEXT("05-Frame"));
     if(f==127)send(M11::Adapt,0);
-    if(f==129)SwitchAge=1.8f;
+    if(f==129)SwitchAge=3.76f;
     if(f==148)still(TEXT("06-Pods"));
     if(f==150)send(M11::Adapt,1);
-    if(f==153)SwitchAge=1.88f;
+    if(f==153)SwitchAge=4.42f;
     if(f==166)send(M11::Manifest,2);
     if(f==180)still(TEXT("07-Payload"));
     if(f==185){send(M11::Lift);MeridianCommand(M11::Assist);}

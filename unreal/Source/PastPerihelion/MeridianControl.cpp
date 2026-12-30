@@ -25,10 +25,18 @@ int32 APrismPawn::MeridianTheme()const{
     if(n.Stage==M11::Workshop||n.Stage==M11::Hail)return 8;
     return 10;
 }
+float APrismPawn::FittingProgress()const{
+    // Native playback time. Loaded saves already own their completed joints.
+    constexpr float duration[]={5.46f,3.71f,3.56f,4.09f};
+    return FitSequence<0||FitSequence>=4?1.f:FMath::Clamp(SwitchAge/duration[FitSequence],0.f,1.f);
+}
 void APrismPawn::MeridianChanged(int32 before,bool save){
     auto& n=J.Planet;
     if(before!=n.Stage){
-        QuietHUD=false;PlanetAge=0;SwitchAge=0;DailyAge=0;DriveKeys={};ChartEntry=-1;MeridianSeat=false;MeridianCue=0;FeedbackCode=0;EyeOffset=EyeTilt=0;
+        LocalChart=MarkerSet=false;
+        if(n.Driving())LoadLocalChart();
+        FitSequence=before==M11::Hail&&n.Stage==M11::Workshop?0:-1;
+        QuietHUD=false;PlanetAge=0;SwitchAge=0;DailyAge=0;DriveKeys={};ChartEntry=-1;MeridianSeat=false;MeridianCue=0;FeedbackCode=0;EyeOffset=EyeTilt=0;Dolly=DollyGoal=1.f;ManualView=false;FreshLook=true;
         WasHeld=true;Buttons.Reset();KeyButton={};Down={};Hover={};HoldTime=0;Inhibit=.218f;MeridianHold=false;
         if(n.Stage==M11::Globe&&before==M11::Docket&&n.Completed()){
             FocusTab=3;ActiveTech=n.Answered()?2:0;
@@ -52,11 +60,23 @@ void APrismPawn::MeridianCommand(int32 op,int32 arg){
     const int before=n.Stage;
     if(op>=M11::Orders){
         switch(op-M11::Orders){
+            case MeridianText::OpenChart:ShowLocalChart(!LocalChart);return;
+            case MeridianText::SetAnchor:if(LocalChart)DropMarker();return;
+            case MeridianText::ClearAnchor:MarkerSet=false;break;
+            case MeridianText::ScaleChart:
+                if(LocalChart)ChartGain=FMath::Clamp(ChartGain+.5f*arg,1.f,3.f);
+                return;
             case MeridianText::Camera:
                 if(n.Driving()||n.Stage==M11::Transfer){
-                    MeridianSeat=!MeridianSeat;EyeOffset=EyeTilt=0;
+                    MeridianSeat=!MeridianSeat;EyeOffset=EyeTilt=0;Dolly=DollyGoal=1.f;ManualView=false;FreshLook=true;
                 }
                 break;
+            case MeridianText::PlotLink:
+                if(n.OnMap()&&!n.Nearby(n.Site)){
+                    const int hop=n.FirstHop(n.Site);
+                    if(hop>=0){MeridianCommand(M11::Focus,hop);return;}
+                }
+                return;
             case MeridianText::Desk:
                 FocusTab=FMath::Clamp(arg,0,5);ChartEntry=-1;SwitchAge=0;
                 if(FocusTab==4){
@@ -77,7 +97,7 @@ void APrismPawn::MeridianCommand(int32 op,int32 arg){
                 return;
             case MeridianText::Lean:MapRange=FMath::Clamp(MapRange+.1f*arg,.78f,1.65f);break;
             case MeridianText::ResetPlot:
-                MapRange=1;AimDistrict=n.Site;MapPan=0;EyeOffset=EyeTilt=0;break;
+                MapRange=1;AimDistrict=n.Site;MapPan=0;EyeOffset=EyeTilt=0;Dolly=DollyGoal=1.f;ManualView=false;FreshLook=true;break;
             case MeridianText::Ledger:ChartEntry=FMath::Clamp(arg,0,M11::Fleet-1);break;
             case MeridianText::Broadcast:MeridianBroadcast();return;
             case MeridianText::ProjectPage:ActiveTech=FMath::Clamp(arg,0,2);SwitchAge=0;break;
@@ -99,17 +119,21 @@ void APrismPawn::MeridianCommand(int32 op,int32 arg){
         }
         Sound(TEXT("P7_Click"),.236f);return;
     }
+    if(Fitting()&&(op==M11::Adapt||op==M11::Manifest||op==M11::Lift))return;
     const auto result=n.Apply(op,arg);
     if(result!=M11::Ok){
         Tell(MeridianText::Deny(result),true,2.02f);return;
     }
+    if(op==M11::Adapt)FitSequence=n.Build;
+    else if(op==M11::Manifest)FitSequence=-1;
     switch(op){
         case M11::Focus:
             AimDistrict=n.Site;MapPan=0;FocusTab=0;SwitchAge=0;
             break;
         case M11::Lift:Sound(TEXT("P7_Thrust"),.42f,.76f);break;
         case M11::Helm:case M11::Recall:
-            MeridianSeat=false;EyeOffset=EyeTilt=0;SwitchAge=0;FeedbackCode=0;MeridianCue=0;
+            MarkerSet=false;LocalChart=false;
+            MeridianSeat=false;EyeOffset=EyeTilt=0;Dolly=DollyGoal=1.f;ManualView=false;FreshLook=true;SwitchAge=0;FeedbackCode=0;MeridianCue=0;
             break;
         case M11::Route:ChartEntry=arg;SwitchAge=0;break;
         case M11::Research:SwitchAge=0;break;
@@ -134,6 +158,16 @@ void APrismPawn::MeridianInput(float dt,int32 digit,bool active,bool drag,FVecto
     auto on=[&](FKey k){return pc->IsInputKeyDown(k);};
     auto& n=J.Planet;
     const float h=FMath::Max(1.f,float(Screen.Y));
+    if(n.Driving()&&tap(EKeys::M)){ShowLocalChart(!LocalChart);return;}
+    if(LocalChart){
+        if(tap(EKeys::Tab)){ShowLocalChart(false);return;}
+        if(tap(EKeys::RightMouseButton))MarkerSet=false;
+        if(tap(EKeys::Home)||tap(EKeys::MiddleMouseButton))ChartGain=1.f;
+        if(tap(EKeys::E)){ShowLocalChart(false);MeridianCommand(M11::Orders+MeridianText::Sense);return;}
+        const int zoom=int(tap(EKeys::MouseScrollUp))-int(tap(EKeys::MouseScrollDown));
+        if(zoom)ChartGain=FMath::Clamp(ChartGain+.5f*zoom,1.f,3.f);
+        return;
+    }
     if(tap(EKeys::H)){QuietHUD=!QuietHUD;return;}
     if(tap(EKeys::F1)){Open(PrismUI::Help);return;}
     const bool left=on(EKeys::A)||on(EKeys::Left);
@@ -167,7 +201,7 @@ void APrismPawn::MeridianInput(float dt,int32 digit,bool active,bool drag,FVecto
         return;
     }
     if(n.Stage!=M11::Transfer&&!n.Driving())return;
-    if(tap(EKeys::G))MeridianCommand(M11::Assist);
+    if(tap(EKeys::G)){MarkerSet=false;MeridianCommand(M11::Assist);}
     if(tap(EKeys::V))MeridianCommand(M11::Orders+MeridianText::Camera);
     if(n.Driving()){
         if(tap(EKeys::Tab)&&n.Joined){MeridianCommand(M11::TakeMap);return;}
@@ -175,11 +209,7 @@ void APrismPawn::MeridianInput(float dt,int32 digit,bool active,bool drag,FVecto
         if(tap(EKeys::E))MeridianCommand(M11::Orders+MeridianText::Sense);
         if(n.Joined&&digit>=0&&digit<3&&digit!=n.Car.Frame){MeridianCommand(M11::Helm,digit);return;}
     }
-    if(drag){
-        EyeOffset=FMath::UnwindDegrees(EyeOffset+float(delta.X*183./h));
-        EyeTilt=FMath::Clamp(EyeTilt-float(delta.Y*105./h),-29.f,45.f);
-        DriveLatch=2.16f;
-    }
+    Gimbal(dt,drag,delta,false);
     if(active&&!Down.Op&&!WasHeld)ControlAxis+=FVector2D(Pointer.X-CursorStart.X,CursorStart.Y-Pointer.Y)/FMath::Max(42.,Screen.Y*.105);
     DriveKeys.Turn=FMath::Clamp(across+float(ControlAxis.X)+pc->GetInputAnalogKeyState(EKeys::Gamepad_LeftX),-1.f,1.f);
     DriveKeys.Gas=FMath::Clamp(along+float(ControlAxis.Y)+pc->GetInputAnalogKeyState(EKeys::Gamepad_LeftY),-1.f,1.f);
@@ -193,14 +223,14 @@ void APrismPawn::MeridianInput(float dt,int32 digit,bool active,bool drag,FVecto
     if(active&&Down.Op==PrismUI::MeridianTouch&&Down.Arg==0)DriveKeys.Stop=true;
 }
 void APrismPawn::MeridianStep(float dt){
+    if(LocalChart)return;
     auto& n=J.Planet;
-    PlanetAge+=dt;SwitchAge+=dt;DailyAge+=dt;
-    DriveLatch=FMath::Max(0.f,DriveLatch-dt);
-    MeridianCue=FMath::Max(0.f,MeridianCue-dt);
-    if(DriveLatch<=0.f&&n.Driving()&&FMath::Abs(n.Car.Speed)>3.f){
-        EyeOffset=FMath::FInterpTo(EyeOffset,0,dt,2.4f);EyeTilt=FMath::FInterpTo(EyeTilt,0,dt,2.4f);
+    if(n.Driving()&&MarkerSet&&n.Car.Distance(MarkHere)<19.f){
+        MarkerSet=false;
+        Tell(PP_WORD("到达自定标记。","Waypoint reached."),false,2.7f);
     }
-    if(MeridianSeat)EyeOffset=FMath::Clamp(EyeOffset,-97.f,97.f);
+    PlanetAge+=dt;SwitchAge+=dt;DailyAge+=dt;
+    MeridianCue=FMath::Max(0.f,MeridianCue-dt);
     const auto before=n.Stage,gate=n.Hop.Samples;
     const auto scan=n.Task();
     const bool latched=n.Car.Contact>0.f;

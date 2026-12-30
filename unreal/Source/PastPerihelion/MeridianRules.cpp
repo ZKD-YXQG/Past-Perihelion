@@ -104,6 +104,28 @@ I Network::Border()const{
     for(I i=0;i<Sites;++i)if(Available(live,i))fringe|=Peers(i);
     return fringe&~live;
 }
+// Walk backwards from the requested site to the nearest live frontier.
+// Treat a paired trunk as an edge, including during an outage. At equal
+// distance prefer a dark installed relay, then a convoy already in transit.
+I Network::FirstHop(I station)const{
+    if(!Within(station,0,Sites-1))return -1;
+    if(Nearby(station))return station;
+    const I border=Border();
+    I layer=Bit(station),visited=layer;
+    for(I pass=0;layer&&pass<Sites;++pass){
+        const I choices=layer&border;
+        if(choices){
+            I pick=choices&Storm;
+            if(!pick)pick=choices;
+            if(Within(Convoy,0,Sites-1)&&Available(pick,Convoy))return Convoy;
+            for(I i=0;i<Sites;++i)if(Available(pick,i))return i;
+        }
+        I next=0;
+        for(I i=0;i<Sites;++i)if(Available(layer,i))next|=Peers(i);
+        layer=next&~visited;visited|=layer;
+    }
+    return -1;
+}
 I Network::Population()const{
     I n=0,live=Online();
     for(I i=0;i<Sites;++i)if(Available(live,i))n+=Atlas[i].People;
@@ -148,6 +170,14 @@ bool Network::IsReady()const{
     return Online()==All&&Answer(Assembly)&&Answer(Floodgate)&&Resolve()==3&&
         Count(Works)>=2&&Count(Science)>=1&&Trust>=40;
 }
+// Two spacecraft have complementary transmission windows. Until the
+// crew have recovered both local timing records the second pilot is unusable.
+// Six-day planning cycle, independent of whether the player opens this screen.
+I Network::Beam(I offset)const{
+    constexpr I supply[]={6,8,8,6,3,5};
+    const I scheduled=supply[EclipsePhase(offset)];
+    return SecondLight()?std::max(6,scheduled):scheduled;
+}
 Account Network::Flow()const{
     // Asteria carries stores and an isotope cell. The capital can bootstrap
     // a broken economy even with no other producer connected.
@@ -157,7 +187,7 @@ Account Network::Flow()const{
         if(!Available(live,i))continue;
         const bool tier=Available(Works,i);
         const bool fast=Available(Boost,i);
-        I rate=Atlas[i].Makes==Power?6:Atlas[i].Makes==Food?4:2;
+        I rate=Atlas[i].Makes==Power?Beam():Atlas[i].Makes==Food?4:2;
         if(tier)rate+=i==1?4:2;
         if(fast)rate+=i==1?4:2;
         change[Atlas[i].Makes]+=rate;

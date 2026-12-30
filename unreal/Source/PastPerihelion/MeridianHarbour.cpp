@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "MeridianStage.h"
+#include "ZenithDock.h"
 #include "Components/ExponentialHeightFogComponent.h"
 
 using namespace M11Art;
@@ -9,7 +10,20 @@ float Step(int i,int lo,int hi,float scale){
     const float a=float(i-edge);
     // The far mesh continues past the fog cut-off in every direction.
     // Preserve the central eight-metre lattice used for suspension contact.
-    return edge*scale+a*(scale+.194f*FMath::Abs(a)+.033f*a*a);
+    const float r=FMath::Abs(a);
+    return edge*scale+a*(scale+r*(.05f+r*(.00129f+.000021f*r)));
+}
+// Preserve the vehicle survey grid. Offshore, keep enough samples
+// to resolve individual coves before coarsening into the haze.
+float StrandY(int i){
+    if(i<13)return Step(i,-200,12,8.f);
+    const float u=float(i-12);
+    return 96.f+u*(8.f+.0091f*u+.000463f*u*u);
+}
+float FirnGrid(int i){
+    const int edge=FMath::Clamp(i,-100,100);
+    const float u=float(i-edge);
+    return 8.f*edge+u*(8.f+.052f*FMath::Abs(u)+.00138f*u*u);
 }
 float Ice(float x,float y){
     using M11::Geo;
@@ -21,27 +35,105 @@ float Ice(float x,float y){
     const float d=Geo::Relief(.0011f*x,.00177f*y);
     const float ridge=1.f-FMath::Abs(Geo::Relief((x+91.f*b)*.0035f,.0027f*y));
     const float deposit=2.7f*a+2.1f*b+1.45f*c;
-    const float far=Blend(r,951.f,4677.f);
+    const float far=Blend(r,942.f,3187.f);
     const float spurs=Blend(r,331.f,1081.f);
-    const float range=far*(282.f+118.f*d+56.f*a+54.f*ridge+13.f*b+6.f*c);
-    const float relief=spurs*(28.f+33.f*a+27.f*ridge+12.f*b+5.f*c);
+    const float p=(x+.63f*y)*.00054f+.117f*d;
+    const float q=(y-.63f*x)*.00062f;
+    const float driftA=Geo::Relief(p*1.27f,q*.79f);
+    const float mass=Geo::Relief(p*.62f+7.1f,q*.47f-3.8f);
+    const float ridgeA=1.f-FMath::Abs(Geo::Relief(p*3.19f+.68f*driftA,q*1.98f));
+    const float bank=FMath::Pow(Blend(.53f+.584f*mass+.21f*driftA,.11f,.976f),1.28f);
+    const float channel=Blend(FMath::Abs(q+.536f*mass+.201f*driftA),.091f,.711f);
+    const float range=far*(78.f+153.f*bank+channel*(341.f+256.f*mass+91.f*driftA+
+        (88.f+118.f*bank)*ridgeA*ridgeA+31.f*d+12.f*a+33.f*ridge));
+    const float relief=spurs*(18.f+18.f*a+13.f*ridge+(1.f-far)*8.f*b+3.f*c);
     const float path=FMath::Abs(across+.067f*main+6.91f*a+4.31f*b);
     const float trench=FMath::Exp(-FMath::Square(path/73.f));
     const float lip=FMath::Exp(-FMath::Square((path-96.f)/34.f));
     const float drift=Blend(main,-1059,-300)*(1.f-Blend(main,257,394));
-    return 5.94f+deposit+range+relief+drift*(lip*(9.52f+b*6.142f+c*3.672f)-trench*6.99f);
+    float h=5.94f+deposit+range+relief+drift*(lip*(9.52f+b*6.142f+c*3.672f)-trench*6.99f);
+    // Eight compression zones on the trench berm are levelled by the
+    // winch crew. These are baked into the same grid used for the feet.
+    if(r<232.f)for(int pod=0;pod<4;++pod)for(int side:{-1,1}){
+        const V footprint=M11Ferry::Footprint(pod,side);
+        const float dx=float(footprint.X)-x,dy=float(footprint.Y)-y;
+        const float fall=Blend(FMath::Max(FMath::Abs(dx),FMath::Abs(dy)),15.1f,23.77f);
+        const float bench=11.81f+1.87f*Geo::Relief(float(footprint.X)*.0061f,float(footprint.Y)*.0102f);
+        h=FMath::Lerp(bench,h,fall);
+    }
+    return h;
+}
+// The survey lattice is authoritative throughout the drive area. Beyond
+// the vehicle fence use wider terrain bands instead of stretching an 8 m
+// sample of trail rubble onto triangles hundreds of metres across.
+float Inland(int place,float x){
+    const float blend=Blend(FMath::Abs(x),1640.f,3840.f);
+    if(!blend)return M11::Geo::Beach(place,x);
+    const float u=x*.001f+place*3.612f;
+    const float bay=413.f*M11::Geo::Relief(u*.381f,2.613f)+112.f*M11::Geo::Relief(u*.9f,1.38f);
+    return FMath::Lerp(M11::Geo::Beach(place,x),bay,blend);
+}
+float Headland(int place,float x,float y,float coast){
+    const float reach=FMath::Max(FMath::Abs(x),-y);
+    const float skirt=Blend(reach,1610.f,2538.f);
+    if(!skirt)return M11::Geo::Bed(place,x,y);
+    if(y>coast+149.f)return -8.7f;
+    using M11::Geo;
+    // Scale in kilometres. Rotate every octave independently, bend the
+    // valley axis and put a low apron between the ridge and the surf.
+    const float u=x*.001f+place*5.61f,v=y*.001f-place*9.63f;
+    const float w=Geo::Relief(.38f*u-.216f*v,.27f*u+.4f*v);
+    const float f=Geo::Relief(.129f*u+.07f*v+34.f,-.069f*u+.121f*v);
+    const float along=.611f*u+.692f*v+.439f*w+.237f*f;
+    const float side=.77f*v-.382f*u+.34f*w;
+    const float hill=Geo::Relief(.66f*along+12.433f,.637f*side);
+    const float facet=Geo::Relief(.74f*u-.58f*v+hill,.51f*u+.652f*v-.671f*w);
+    const float cleft=Geo::Relief(1.326f*along-.317f*facet,.892f*side+.993f);
+    const float spur=FMath::Square(1.082f-FMath::Sqrt(.018f+cleft*cleft));
+    const float talus=Geo::Relief(1.92f*u+2.32f*v-.681f*hill,2.53f*u-1.417f*v+facet);
+    const float width=1.f-Blend(reach,4390.f,7903.f);
+    const float valley=Blend(FMath::Abs(side+.588f*hill+.7f*f+3.18f),.1f,1.321f);
+    const float block=192.f+155.f*hill+94.f*f+46.f*facet;
+    const float strips=valley*(252.f+146.f*hill+76.f*facet+148.f*w+123.f*spur)+64.f*spur;
+    const float high=FMath::Max(73.f,block+strips+52.f*width*talus);
+    const float sea=coast-y;
+    const float result=-8.7f+Blend(sea,-126.f,211.f)*42.f
+        +Blend(sea,18.f,1740.f+389.f*facet+317.f*hill)*high;
+    return skirt>=1.f?result:FMath::Lerp(Geo::Bed(place,x,y),result,skirt);
 }
 float Terrain(int place,float x,float y){
     if(place<0)return Ice(x,y);
-    const float bed=M11::Geo::Bed(place,x,y);
-    if(y<=604||y>8500)return bed;
-    // Broken offshore shelves, beyond the navigable sound.
-    float shoal=FMath::Abs(y-3050.f-428.f*FMath::Cos(x*.00162f+place));
-    float outer=1.f-Blend(shoal,48,771);
-    return bed+outer*(68.f+64.f*FMath::Sin(x*.0059f+place)+34.f*FMath::Sin(y*.01f)+
-        14.f*FMath::Sin(x*.033f-y*.047f));
+    const float bed=Headland(place,x,y,Inland(place,x));
+    if(y<=1710||y>12300)return bed;
+    // A drowned, faulted coastline. The two outcrops are fragments of
+    // one inclined ridge; their submarine shelf is outside the pilot area.
+    const float seed=241.7f*place;
+    const float a=(x+seed)*.001f,b=(y-620.f*place)*.001f;
+    const float curl=M11::Geo::Relief(a*.71f-71.73f,b*.57f+38.15f);
+    const float pocket=M11::Geo::Relief(a*2.43f+.382f*curl,b*2.79f-1.34f);
+    const float fine=M11::Geo::Relief(2.42f*a+1.79f*b+.86f,b*3.06f-a*1.63f+.71f*curl);
+    const float major=M11::Geo::Relief(a*.36f+.71f,b*.47f-9.71f);
+    const float spine=1.f-FMath::Abs(M11::Geo::Relief(a*1.7f,b*3.04f+.411f*curl));
+    const float u=FMath::Abs(y-3438.f-573.f*curl-138.f*pocket-.158f*x);
+    const float v=FMath::Abs(y-5577.f+883.f*curl-256.f*pocket+.34f*x);
+    const float ridge=(1.f-Blend(u,167,871))*(.63f+.39f*major+.4f*curl);
+    const float opposite=(1.f-Blend(v,171,1098))*(.51f+.67f*major-.51f*curl);
+    const float bank=FMath::Max(ridge,opposite);
+    const float margin=Blend(y,1710,2316)*(1.f-Blend(y,8061,12053));
+    const float head=bank*(174.f+161.f*spine+86.f*pocket+48.f*fine);
+    const float reach=1.f-Blend(FMath::Abs(x),7124.f,10811.f);
+    return bed+margin*reach*(head-86.f+59.f*pocket+21.f*fine);
 }
-void Grid(Hull& out,int k,int nx){
+double Contact(int place,double x,double y){
+    const float x0=FMath::FloorToFloat(float(x*.125))*8.f;
+    const float y0=FMath::FloorToFloat(float(y*.125))*8.f;
+    const double a=(x-x0)*.125,b=(y-y0)*.125;
+    // Two triangles per 8 m cell, same diagonal as Grid.
+    const float sw=Terrain(place,x0,y0),ne=Terrain(place,x0+8.f,y0+8.f);
+    if(a>=b)return sw*(1.-a)+ne*b+Terrain(place,x0+8.f,y0)*(a-b);
+    return sw*(1.-b)+ne*a+Terrain(place,x0,y0+8.f)*(b-a);
+}
+void Grid(CoastBatch& out,int k,int nx){
     const int a=k-nx-1;
     out.Faces.Append({a,k,a+1,a,k-1,k});
 }
@@ -49,7 +141,7 @@ void Grid(Hull& out,int k,int nx){
 void FMeridianStage::Site(int id){
     Region=id;
     Retire(Port);Port=Q.Group();Order=-1;
-    Beacons.Reset();Turbines.Reset();Rigging.Reset();Shoals.Reset();Shrubs.Reset();
+    Beacons.Reset();Collectors.Reset();Rigging.Reset();Shoals.Reset();Shrubs.Reset();
     PlantX=PlantY=-999;
     Civic=Runner=nullptr;
     const bool cold=id==-1;
@@ -57,12 +149,14 @@ void FMeridianStage::Site(int id){
     auto* mist=NewObject<UExponentialHeightFogComponent>(Port);
     Port->AddInstanceComponent(mist);mist->SetupAttachment(Port->GetRootComponent());
     mist->SetRelativeLocation(V(0,0,3326));
-    mist->SetFogDensity(cold?.0191f:.0125f+.007f*weather);
+    mist->SetFogDensity(cold?.0157f:.00793f+.0088f*weather);
     mist->SetFogInscatteringColor(cold?RGB(.406f,.527f,.692f):RGB(.387f,.568f,.727f));
     mist->SetDirectionalInscatteringColor(cold?RGB(.101f,.122f,.143f):RGB(.248f,.208f,.163f));
     mist->SetDirectionalInscatteringExponent(5.2f);
-    mist->SetFogHeightFalloff(.093f);mist->SetFogMaxOpacity(.906f);mist->SetStartDistance(3639.f);
-    mist->SetFogCutoffDistance(1530000.f);
+    mist->SetFogHeightFalloff(.283f);mist->SetFogMaxOpacity(.993f);mist->SetStartDistance(3639.f);
+    // Cut beyond the entire coastline including the offshore banks and
+    // every camera orbit. The sky is separate and never fogged a second time.
+    mist->SetFogCutoffDistance(6800000.f);
     if(!Q.Handheld&&Q.Quality>=2){mist->SetVolumetricFog(true);mist->SetVolumetricFogDistance(47822.f);mist->SetVolumetricFogExtinctionScale(.669f);}
     mist->RegisterComponent();
     Shore();
@@ -71,15 +165,15 @@ void FMeridianStage::Site(int id){
             const float ground=M11::Geo::Grade(id,float(x),float(y));
             return Place(Port,name,V(x,y,ground+z),Rot(0,yaw,0),V(scale));
         };
-        // Reserved construction apron. Foundations and rotor share a datum
+        // Reserved construction apron. Foundations and tracking head share a datum
         // inside the workshop footprint, out of the path of vehicles on the quay.
         const int works=M11::Alliance(id);
-        const TCHAR* facility[]={TEXT("Seaclock"),TEXT("WindHouse"),TEXT("RaftWorks")};
+        const TCHAR* facility[]={TEXT("Seaclock"),TEXT("PhaseHall"),TEXT("RaftWorks")};
         const V berth(74.,-177.,M11::Geo::Grade(id,74.f,-177.f));
         Civic=Place(Port,facility[works],berth);
         Civic->SetVisibility(false);
         if(works==1){
-            Runner=Place(Port,TEXT("WindRunner"),berth+Models.Socket(TEXT("WindRunner")));
+            Runner=Place(Port,TEXT("PilotArray"),berth+Models.Socket(TEXT("PilotArray")));
             Runner->SetVisibility(false);
         }
         // The exchange stands on the seaward side of a marked service road.
@@ -98,7 +192,7 @@ void FMeridianStage::Site(int id){
                 fixed(TEXT("Cache"),4.+k*5,-218+s*20.237,0,s*5.193,1.524);
             }
         }
-        M11Art::Hull lane;
+        M11Art::CoastBatch lane;
         for(int k=-8;k<=64;k++){
             for(int side:{-1,1}){
                 const float a=19.f*k;
@@ -107,6 +201,37 @@ void FMeridianStage::Site(int id){
                 auto hub=M11::Geo::Mark(id,0);
                 if(FMath::Abs(hub.X-a)<51.f||FMath::Abs(a-77.f)<5.f||a>hub.X+85.f)continue;
                 Models.Stamp(lane,TEXT("Marker"),V(a,b,M11::Geo::Grade(id,a,b)),Rot::ZeroRotator,V(1.));
+            }
+        }
+        // These addresses are also used for ground clearance, roof limits
+        // and chart footprints. A service mast stays on the open side, out of
+        // the pressurised vault. Connect it to the wall by a surveyed feeder.
+        const auto pad=M11::Geo::Centre(id);
+        const auto anchor=M11::Geo::Mark(id,M11::Atlas[id].Pilot);
+        const double padGrade=M11::Geo::Grade(id,pad.X,pad.Y);
+        const V origin(pad.X,pad.Y,padGrade);
+        const TCHAR* keys[]={TEXT("ZExchange"),TEXT("ZPlinth"),TEXT("ZPens"),
+            TEXT("ZNursery"),TEXT("ZFoundry"),TEXT("ZObservatory")};
+        if(id==2){
+            const V raft(pad.X,pad.Y,0.);
+            Place(Port,keys[id],raft);
+        }else{
+            Place(Port,keys[id],origin);
+            if(id==1){
+                Collectors.Add(Place(Port,TEXT("ZReceiver"),origin+Models.Socket(TEXT("ZReceiver"))));
+            }
+        }
+        if(M11::Atlas[id].Pilot==M11::Badger){
+            const double stop=pad.Y-(id==4?11.:pad.R-2.5);
+            const double begin=anchor.Y+3.9;
+            const int runs=FMath::Max(1,FMath::CeilToInt((stop-begin)/4.93));
+            auto station=[&](int k){
+                const double y=FMath::Lerp(begin,stop,double(k)/runs);
+                return V(pad.X,y,M11::Geo::Grade(id,pad.X,float(y))+.051);
+            };
+            for(int k=0;k<runs;++k){
+                V p=station(k),q=station(k+1),axis=q-p;
+                Models.Stamp(lane,TEXT("ZFeed"),(p+q)*.5,axis.Rotation(),V(axis.Size(),1.,1.));
             }
         }
         lane.Send(Q.Triangles(Port,Paint),true);
@@ -135,10 +260,11 @@ void FMeridianStage::Site(int id){
             V cache=Pos(M11::Geo::Cache(id,craft));
             if(craft==0){
                 marker(TEXT("Clock"),mark);
+                Place(Port,TEXT("ZSyncDock"),mark);
                 marker(TEXT("Cache"),cache,1.47f);
             }else if(craft==1){
                 mark.Z-=44.;cache.Z-=65.;
-                marker(TEXT("Array"),mark);
+                if(id!=5&&id!=1)marker(TEXT("Array"),mark);
                 marker(TEXT("Array"),cache,.754f);
             }else{
                 marker(TEXT("Buoy"),mark);marker(TEXT("Buoy"),cache,1.378f);
@@ -155,14 +281,13 @@ void FMeridianStage::Site(int id){
         Place(Port,TEXT("Hoist"),V(158,26,3.97),Rot(0,48,0),V(1.43));
         Place(Port,TEXT("Hoist"),V(158,63,3.93),Rot(0,-138,0));
         // Each region has a different industrial footprint visible from a canopy.
-        const int mills=id==1?16:id==5?3:6;
-        for(int k=0;k<mills;++k){
-            const float factor=(id==1?2.f:1.1f)+.15f*(k%4);
+        for(int k=0;k<M11::Geo::DishCount(id);++k){
+            const float factor=M11::Geo::Aperture(id,k);
             M11::Point foot;
-            if(!M11::Geo::Rotor(id,k,foot))continue;
-            V a=Pos(foot);
-            Place(Port,TEXT("WindPost"),a,Rot::ZeroRotator,V(factor));
-            Turbines.Add(Place(Port,TEXT("Turbine"),a+Models.Socket(TEXT("Turbine"))*factor,Rot::ZeroRotator,V(factor)));
+            if(!M11::Geo::Receiver(id,k,foot))continue;
+            const V a=Pos(foot);
+            Place(Port,TEXT("ZPlinth"),a,Rot::ZeroRotator,V(factor));
+            Collectors.Add(Place(Port,TEXT("ZReceiver"),a+Models.Socket(TEXT("ZReceiver"))*factor,Rot::ZeroRotator,V(factor)));
         }
         if(id==5||id==0){
             for(int i=0;i<(id?9:2);++i)fixed(TEXT("Array"),-320-i*104,-735.-236.*FMath::Cos(double(i)),-1.,-73.,id?1.606:1.);
@@ -190,6 +315,11 @@ void FMeridianStage::Shore(){
     const RGB tones[]={{.829f,1.092f,.80f},{1.31f,1.15f,.722f},{.62f,1.f,.891f},
         {.771f,1.264f,.817f},{1.228f,.702f,.534f},{.748f,.944f,1.133f}};
     Earth->SetVectorParameterValue(TEXT("ZoneTint"),tones[FMath::Max(Region,0)]);
+    const V datum=(M11Ferry::Footprint(0,-1)+M11Ferry::Footprint(3,-1))*.5;
+    const V spacing=M11Ferry::Pads[3]-M11Ferry::Pads[0];
+    Earth->SetVectorParameterValue(TEXT("Berth"),RGB(float(datum.X),float(datum.Y),Region==0?1.f:0.f));
+    Earth->SetVectorParameterValue(TEXT("Hardpoint"),RGB(float(.5*spacing.X),
+        float(.5*spacing.Y+2.5),float(M11Ferry::Shoulder+M11Ferry::Reach)));
     Earth->SetScalarParameterValue(TEXT("Ground"),cold?0:1.f);
     Earth->SetScalarParameterValue(TEXT("Frost"),cold?1.f:0);
     Earth->SetVectorParameterValue(TEXT("SkyFill"),cold?RGB(.193f,.303f,.474f):RGB(.107f,.154f,.197f));
@@ -198,20 +328,27 @@ void FMeridianStage::Shore(){
         {.014f,.099f,.124f},{.023f,.071f,.093f},{.009f,.054f,.079f}};
     Ocean->SetVectorParameterValue(TEXT("Water"),waters[FMath::Max(Region,0)]);
     {
-        Hull soil;
-        const int w=286,h=389,nx=w*2+1;
+        CoastBatch soil;
+        const int w=cold?316:360,h=cold?549:667,nx=w*2+1;
         soil.P.Reserve(nx*h);soil.Faces.Reserve(6*nx*h);
         for(int iy=0;iy<h;++iy){
-            float y=Step(iy-277,-200,12,8.f);
+            float y=cold?FirnGrid(iy-h/2)-496.f:StrandY(iy-360);
+            const float dy=cold?FMath::Clamp(.29f*(FirnGrid(iy-h/2+1)-FirnGrid(iy-h/2-1)),4.f,133.f):
+                FMath::Clamp(.31f*(StrandY(iy-359)-StrandY(iy-361)),4.f,313.f);
             for(int ix=-w;ix<=w;++ix){
-                float x=Step(ix,-200,200,8.f);
+                float x=cold?FirnGrid(ix):Step(ix,-200,200,8.f);
                 float z=Terrain(Region,x,y);
-                V normal(Terrain(Region,x-4,y)-Terrain(Region,x+4,y),Terrain(Region,x,y-4)-Terrain(Region,x,y+4),8.);
+                const float dx=cold?FMath::Clamp(.29f*(FirnGrid(ix+1)-FirnGrid(ix-1)),4.f,133.f):
+                    FMath::Clamp(.31f*(Step(ix+1,-200,200,8.f)-Step(ix-1,-200,200,8.f)),4.f,313.f);
+                V normal((Terrain(Region,x-dx,y)-Terrain(Region,x+dx,y))/dx,
+                         (Terrain(Region,x,y-dy)-Terrain(Region,x,y+dy))/dy,2.);
                 normal.Normalize();
                 int k=soil.P.Emplace(x*100.,y*100.,z*100.);
                 soil.N.Add(normal);soil.Tile.Emplace(x,y);
-                soil.Finish.Emplace(z,cold?1220.f:M11::Geo::Beach(Region,x)-y);
-                const float dust=.486f+.388f*FMath::Sin(x*.021f+y*.014f)+.34f*FMath::Sin(y*.0232f+x*.02738f);
+                const float inland=cold?1220.f:Inland(Region,x)-y;
+                soil.Finish.Emplace(z,!cold&&y>1710.f?FMath::Max(.0f,z*5.7f):inland);
+                const float dust=.447f+.426f*M11::Geo::Relief(.0043f*x+.0021f*y,.0038f*y-.0019f*x)
+                    +.284f*M11::Geo::Relief(.009f*x,.0075f*y);
                 soil.Metal.Emplace(1.-normal.Z,Blend(dust,.536f,.991f)*(Region==4?1.03f:.724f));
                 if(iy&&ix!=-w)Grid(soil,k,nx);
             }
@@ -219,15 +356,18 @@ void FMeridianStage::Shore(){
         soil.Send(Q.Triangles(Port,Earth),true);
     }
     if(cold)return;
-    Hull sea;
-    constexpr int w=289,h=309,nx=w*2+1;
+    CoastBatch sea;
+    constexpr int w=360,h=387,nx=w*2+1;
     for(int iy=0;iy<h;++iy){
-        const float y=Step(iy-16,-16,202,8.f);
+        const float y=StrandY(iy-80);
         for(int ix=-w;ix<=w;++ix){
             const float x=Step(ix,-200,200,8.f);
             int k=sea.P.Emplace(x*100.,y*100.,0.);
             sea.N.Add(V::UpVector);sea.Tile.Emplace(x,y);
-            sea.Finish.Emplace(y-M11::Geo::Beach(Region,x),FMath::Sqrt(x*x+y*y));
+            // Share the exact offshore vertices and coastline with the bed.
+            // The shoal shader uses signed depth, even where an islet cuts
+            // across a crest. Never use the distance from the world origin.
+            sea.Finish.Emplace(y-Inland(Region,x),y>1710.f?-Terrain(Region,x,y):128.f);
             if(iy&&ix!=-w)Grid(sea,k,nx);
         }
     }
@@ -236,7 +376,7 @@ void FMeridianStage::Shore(){
 }
 void FMeridianStage::Foliage(){
     if(Region>=0){Wood();return;}
-    Hull rocks;
+    CoastBatch rocks;
     FRandomStream rng(14263);
     for(int i=0;i<1448;++i){
         float x=rng.FRandRange(-1832.f,1814.f);

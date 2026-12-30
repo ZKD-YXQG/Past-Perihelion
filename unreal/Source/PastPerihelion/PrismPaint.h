@@ -95,6 +95,8 @@ struct Frame {
     void mWorkshop();
     void mHop();
     void mRover();
+    void mLocalChart();
+    void mCourseMarker();
     void mGlobe();
     void mDocket();
     void mHelp();

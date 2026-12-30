@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MIT
+// Local wetness in km. Periodic, manually trilinear noise is stored as 128
+// protected 124x124 slices. The surface and the ship can both see through gaps.
+struct Atmosphere {
+    float4 fields(Texture2D lut,SamplerState ss,float3 p){
+        float3 u=frac(p)*float3(124.,124.,128.);
+        float k=floor(u.z);
+        float t=k+1.-128.*step(127.,k);
+        float4 tiles=float4(k-16.*floor(k/16.),floor(k/16.),t-16.*floor(t/16.),floor(t/16.));
+        float4 c=(tiles*128.+u.xyxy+2.)*float4(.00048828125,.0009765625,.00048828125,.0009765625);
+        return lerp(Texture2DSampleLevel(lut,ss,c.xy,0.),Texture2DSampleLevel(lut,ss,c.zw,0.),u.z-k);
+    }
+    float band(float3 p,float4 cell,float4 weather,float wet){
+        float above=p.z;
+        float cover=saturate(.478+1.17*(weather.r-.494)+.196*(weather.g-.51)+.138*wet);
+        float low=1.196+.338*weather.b-.193*cell.b+.091*cell.g;
+        float cauliflower=saturate((cell.g-.484)*2.96+(cell.a-.435)*1.24+.312);
+        float top=2.23+2.64*cover+.734*weather.b+1.28*cell.r+.947*cauliflower;
+        float column=saturate((above-low)/max(.501,top-low));
+        float lift=smoothstep(.0,.189,column)*(1.-smoothstep(.36,1.,column));
+        float puffs=saturate((cell.r-.564)*1.91+(cell.g-.474)*.61+(cover-.401)*1.42+.372);
+        float lo=smoothstep(0.,.257,column);
+        float mass=saturate((puffs+lift*.66-.616)*1.73)*lo;
+        mass*=1.-smoothstep(.621,1.,column);
+        float cap=smoothstep(6.38,6.91,above)*(1.-smoothstep(7.21,8.36,above));
+        return mass+.078*cap*saturate(1.352*weather.a+.727*cell.b-.982);
+    }
+};
+Atmosphere sampleSky;

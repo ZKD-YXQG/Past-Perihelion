@@ -7,9 +7,9 @@
       0.0,
       0.0
     ],
-    "vertices": 52290,
-    "triangles": 38540,
-    "objects": 7
+    "vertices": 114240,
+    "triangles": 81296,
+    "objects": 13
   },
   {
     "part": "BadgerEye",
@@ -19,9 +19,9 @@
       0.0,
       4.4679999351501465
     ],
-    "vertices": 4628,
-    "triangles": 4460,
-    "objects": 1
+    "vertices": 11836,
+    "triangles": 10524,
+    "objects": 3
   },
   {
     "part": "Wheel0",
@@ -31,9 +31,9 @@
       -1.9930000305175781,
       0.7599999904632568
     ],
-    "vertices": 12296,
-    "triangles": 8304,
-    "objects": 1
+    "vertices": 26022,
+    "triangles": 19136,
+    "objects": 2
   },
   {
     "part": "Wheel1",
@@ -43,9 +43,9 @@
       1.9930000305175781,
       0.7599999904632568
     ],
-    "vertices": 12296,
-    "triangles": 8304,
-    "objects": 1
+    "vertices": 26016,
+    "triangles": 19136,
+    "objects": 2
   },
   {
     "part": "Heron",
@@ -55,9 +55,9 @@
       0.0,
       0.0
     ],
-    "vertices": 23045,
-    "triangles": 20256,
-    "objects": 4
+    "vertices": 56428,
+    "triangles": 44478,
+    "objects": 8
   },
   {
     "part": "Duct0",
@@ -67,9 +67,9 @@
       -4.184000015258789,
       2.11299991607666
     ],
-    "vertices": 7136,
-    "triangles": 5636,
-    "objects": 2
+    "vertices": 48144,
+    "triangles": 35356,
+    "objects": 3
   },
   {
     "part": "Fan0",
@@ -79,8 +79,8 @@
       -4.184000015258789,
       2.11299991607666
     ],
-    "vertices": 1530,
-    "triangles": 900,
+    "vertices": 5782,
+    "triangles": 7088,
     "objects": 1
   },
   {
@@ -91,9 +91,9 @@
       4.184000015258789,
       2.11299991607666
     ],
-    "vertices": 7136,
-    "triangles": 5636,
-    "objects": 2
+    "vertices": 48144,
+    "triangles": 35356,
+    "objects": 3
   },
   {
     "part": "Fan1",
@@ -103,8 +103,8 @@
       4.184000015258789,
       2.11299991607666
     ],
-    "vertices": 1530,
-    "triangles": 900,
+    "vertices": 5746,
+    "triangles": 7088,
     "objects": 1
   },
   {
@@ -115,9 +115,9 @@
       0.0,
       0.0
     ],
-    "vertices": 35226,
-    "triangles": 27592,
-    "objects": 5
+    "vertices": 85851,
+    "triangles": 66251,
+    "objects": 9
   },
   {
     "part": "Scanner",
@@ -127,9 +127,9 @@
       0.0,
       4.171999931335449
     ],
-    "vertices": 464,
-    "triangles": 268,
-    "objects": 1
+    "vertices": 4300,
+    "triangles": 2932,
+    "objects": 2
   },
   {
     "part": "Exchange",
@@ -189,78 +189,6 @@
     ],
     "vertices": 3336,
     "triangles": 2000,
-    "objects": 1
-  },
-  {
-    "part": "WindPost",
-    "group": "09  /  Cape Auster",
-    "hinge": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "vertices": 1254,
-    "triangles": 924,
-    "objects": 1
-  },
-  {
-    "part": "Turbine",
-    "group": "09  /  Cape Auster",
-    "hinge": [
-      4.78000020980835,
-      0.0,
-      58.013999938964844
-    ],
-    "vertices": 984,
-    "triangles": 816,
-    "objects": 1
-  },
-  {
-    "part": "Lifter",
-    "group": "10  /  Rescue gantry",
-    "hinge": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "vertices": 24528,
-    "triangles": 22084,
-    "objects": 3
-  },
-  {
-    "part": "Foot",
-    "group": "11  /  Load bearing shoes",
-    "hinge": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "vertices": 6080,
-    "triangles": 4912,
-    "objects": 1
-  },
-  {
-    "part": "Armour",
-    "group": "12  /  Supplemental shielding",
-    "hinge": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "vertices": 5472,
-    "triangles": 2936,
-    "objects": 1
-  },
-  {
-    "part": "AuxFeed",
-    "group": "13  /  Service feed",
-    "hinge": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "vertices": 2960,
-    "triangles": 1932,
     "objects": 1
   },
   {
@@ -540,28 +468,16 @@
     "objects": 4
   },
   {
-    "part": "WindHouse",
-    "group": "20  /  Brinewind",
+    "part": "PhaseHall",
+    "group": "20  /  Two clocks",
     "hinge": [
       0.0,
       0.0,
       0.0
     ],
-    "vertices": 9652,
-    "triangles": 5832,
+    "vertices": 9908,
+    "triangles": 6088,
     "objects": 3
-  },
-  {
-    "part": "WindRunner",
-    "group": "20  /  Brinewind",
-    "hinge": [
-      0.0,
-      0.0,
-      14.899999618530273
-    ],
-    "vertices": 6454,
-    "triangles": 4040,
-    "objects": 2
   },
   {
     "part": "RaftWorks",
@@ -574,5 +490,809 @@
     "vertices": 24480,
     "triangles": 14456,
     "objects": 2
+  },
+  {
+    "part": "ZSocket",
+    "group": "28  /  Field collar",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 26024,
+    "triangles": 20752,
+    "objects": 2
+  },
+  {
+    "part": "ZVane",
+    "group": "28  /  Field collar",
+    "hinge": [
+      -0.8690000176429749,
+      9.734999656677246,
+      0.0
+    ],
+    "vertices": 2842,
+    "triangles": 1608,
+    "objects": 2
+  },
+  {
+    "part": "ZFocus",
+    "group": "28  /  Field collar",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 12588,
+    "triangles": 10112,
+    "objects": 1
+  },
+  {
+    "part": "ZValve",
+    "group": "29  /  Cold gas divergence",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 4376,
+    "triangles": 4128,
+    "objects": 1
+  },
+  {
+    "part": "ZFin",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 5636,
+    "triangles": 3148,
+    "objects": 1
+  },
+  {
+    "part": "ZSpine",
+    "group": "31  /  Conduction run",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 125641,
+    "triangles": 95040,
+    "objects": 5
+  },
+  {
+    "part": "ZPivot00",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -134.0,
+      0.0,
+      48.904090881347656
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot01",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -122.3499984741211,
+      0.0,
+      48.59355926513672
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot02",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -110.69999694824219,
+      0.0,
+      47.620948791503906
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot03",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -99.05000305175781,
+      0.0,
+      46.571266174316406
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot04",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -87.4000015258789,
+      0.0,
+      45.40625762939453
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot05",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -75.75,
+      0.0,
+      44.03627014160156
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot06",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -64.0999984741211,
+      0.0,
+      42.76342010498047
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot07",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -52.45000076293945,
+      0.0,
+      41.32556915283203
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot08",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -40.79999923706055,
+      0.0,
+      40.331512451171875
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot09",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -29.149999618530273,
+      0.0,
+      39.35627746582031
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot10",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -17.5,
+      0.0,
+      38.87709045410156
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot11",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      -5.849999904632568,
+      0.0,
+      38.691192626953125
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot12",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      5.800000190734863,
+      0.0,
+      38.42852020263672
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot13",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      17.450000762939453,
+      0.0,
+      38.28730010986328
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot14",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      29.100000381469727,
+      0.0,
+      38.248146057128906
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot15",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      40.75,
+      0.0,
+      39.250999450683594
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "ZPivot16",
+    "group": "30  /  Primary heat rejection",
+    "hinge": [
+      52.400001525878906,
+      0.0,
+      39.04840087890625
+    ],
+    "vertices": 72,
+    "triangles": 44,
+    "objects": 1
+  },
+  {
+    "part": "Lifter",
+    "group": "10  /  Rescue gantry",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 52454,
+    "triangles": 47540,
+    "objects": 6
+  },
+  {
+    "part": "ZStrut",
+    "group": "11  /  Oil gas undercarriage",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 5522,
+    "triangles": 5604,
+    "objects": 1
+  },
+  {
+    "part": "ZPiston",
+    "group": "11  /  Oil gas undercarriage",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 3672,
+    "triangles": 3840,
+    "objects": 1
+  },
+  {
+    "part": "ZRam",
+    "group": "11  /  Oil gas undercarriage",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 2770,
+    "triangles": 3588,
+    "objects": 1
+  },
+  {
+    "part": "ZLink",
+    "group": "11  /  Oil gas undercarriage",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 768,
+    "triangles": 520,
+    "objects": 1
+  },
+  {
+    "part": "Foot",
+    "group": "11  /  Oil gas undercarriage",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 3838,
+    "triangles": 2736,
+    "objects": 1
+  },
+  {
+    "part": "ZBridge0",
+    "group": "12  /  Conformal load bridge",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 10834,
+    "triangles": 8104,
+    "objects": 2
+  },
+  {
+    "part": "ZBridge1",
+    "group": "12  /  Conformal load bridge",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 10954,
+    "triangles": 8164,
+    "objects": 2
+  },
+  {
+    "part": "ZBridge2",
+    "group": "12  /  Conformal load bridge",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 10942,
+    "triangles": 8164,
+    "objects": 2
+  },
+  {
+    "part": "ZBridge3",
+    "group": "12  /  Conformal load bridge",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 10906,
+    "triangles": 8144,
+    "objects": 2
+  },
+  {
+    "part": "ZDogs",
+    "group": "12  /  Conformal load bridge",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1052,
+    "triangles": 736,
+    "objects": 1
+  },
+  {
+    "part": "ZFeed0",
+    "group": "13  /  Service feed",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 29735,
+    "triangles": 25136,
+    "objects": 2
+  },
+  {
+    "part": "ZFeed1",
+    "group": "13  /  Service feed",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 29735,
+    "triangles": 25136,
+    "objects": 2
+  },
+  {
+    "part": "ZBollards",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 8736,
+    "triangles": 5728,
+    "objects": 8
+  },
+  {
+    "part": "ZCleat0",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      -132.60000610351562,
+      -23.0,
+      52.064640045166016
+    ],
+    "vertices": 320,
+    "triangles": 384,
+    "objects": 1
+  },
+  {
+    "part": "ZCleat1",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      -132.60000610351562,
+      23.0,
+      52.073055267333984
+    ],
+    "vertices": 320,
+    "triangles": 384,
+    "objects": 1
+  },
+  {
+    "part": "ZCleat2",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      -97.4000015258789,
+      -23.0,
+      46.66018295288086
+    ],
+    "vertices": 320,
+    "triangles": 384,
+    "objects": 1
+  },
+  {
+    "part": "ZCleat3",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      -97.4000015258789,
+      23.0,
+      46.66133499145508
+    ],
+    "vertices": 320,
+    "triangles": 384,
+    "objects": 1
+  },
+  {
+    "part": "ZCleat4",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      98.4000015258789,
+      -23.0,
+      40.33051681518555
+    ],
+    "vertices": 320,
+    "triangles": 384,
+    "objects": 1
+  },
+  {
+    "part": "ZCleat5",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      98.4000015258789,
+      23.0,
+      40.32925033569336
+    ],
+    "vertices": 320,
+    "triangles": 384,
+    "objects": 1
+  },
+  {
+    "part": "ZCleat6",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      133.60000610351562,
+      -23.0,
+      36.4537467956543
+    ],
+    "vertices": 320,
+    "triangles": 384,
+    "objects": 1
+  },
+  {
+    "part": "ZCleat7",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      133.60000610351562,
+      23.0,
+      36.449527740478516
+    ],
+    "vertices": 320,
+    "triangles": 384,
+    "objects": 1
+  },
+  {
+    "part": "ZCatch",
+    "group": "32  /  Salvage and recovery",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1056,
+    "triangles": 788,
+    "objects": 1
+  },
+  {
+    "part": "ZThermion",
+    "group": "35  /  Emergency thermal skid",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 30080,
+    "triangles": 21536,
+    "objects": 2
+  },
+  {
+    "part": "ZColdSide",
+    "group": "35  /  Emergency thermal skid",
+    "hinge": [
+      0.0,
+      1.5700000524520874,
+      8.15999984741211
+    ],
+    "vertices": 10280,
+    "triangles": 5488,
+    "objects": 2
+  },
+  {
+    "part": "ZPlinth",
+    "group": "09  /  Cape Auster receiving field",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 5108,
+    "triangles": 4400,
+    "objects": 1
+  },
+  {
+    "part": "ZReceiver",
+    "group": "09  /  Cape Auster receiving field",
+    "hinge": [
+      0.0,
+      0.0,
+      20.75
+    ],
+    "vertices": 10204,
+    "triangles": 6420,
+    "objects": 1
+  },
+  {
+    "part": "PilotArray",
+    "group": "20  /  Two clocks",
+    "hinge": [
+      0.0,
+      0.0,
+      14.899999618530273
+    ],
+    "vertices": 9120,
+    "triangles": 8144,
+    "objects": 1
+  },
+  {
+    "part": "ZObservatory",
+    "group": "36  /  Vigil optical aperture",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 35344,
+    "triangles": 26760,
+    "objects": 3
+  },
+  {
+    "part": "ZNursery",
+    "group": "37  /  Terraces climate bank",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 47483,
+    "triangles": 49676,
+    "objects": 2
+  },
+  {
+    "part": "ZExchange",
+    "group": "38  /  Morrow atomic switch",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 29418,
+    "triangles": 25280,
+    "objects": 2
+  },
+  {
+    "part": "ZFoundry",
+    "group": "39  /  Cinder magrail",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 55727,
+    "triangles": 41584,
+    "objects": 2
+  },
+  {
+    "part": "ZPens",
+    "group": "40  /  Brinewater marine laboratory",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 27793,
+    "triangles": 25964,
+    "objects": 1
+  },
+  {
+    "part": "ZFeed",
+    "group": "41  /  Harbour trunk",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1880,
+    "triangles": 1088,
+    "objects": 1
+  },
+  {
+    "part": "ZArm",
+    "group": "01  /  RM-36 Badger",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 1088,
+    "triangles": 968,
+    "objects": 1
+  },
+  {
+    "part": "ZElevon0",
+    "group": "02  /  E-14 Heron",
+    "hinge": [
+      -4.178999900817871,
+      -2.1589999198913574,
+      2.1489999294281006
+    ],
+    "vertices": 1166,
+    "triangles": 616,
+    "objects": 1
+  },
+  {
+    "part": "ZElevon1",
+    "group": "02  /  E-14 Heron",
+    "hinge": [
+      -4.178999900817871,
+      2.1589999198913574,
+      2.1489999294281006
+    ],
+    "vertices": 1166,
+    "triangles": 616,
+    "objects": 1
+  },
+  {
+    "part": "ZWaterjet",
+    "group": "03  /  C-08 Petrel",
+    "hinge": [
+      -5.9730000495910645,
+      0.0,
+      0.06800000369548798
+    ],
+    "vertices": 2368,
+    "triangles": 2352,
+    "objects": 1
+  },
+  {
+    "part": "ZScrew",
+    "group": "03  /  C-08 Petrel",
+    "hinge": [
+      -6.257999897003174,
+      0.0,
+      0.06800000369548798
+    ],
+    "vertices": 472,
+    "triangles": 328,
+    "objects": 1
+  },
+  {
+    "part": "ZChrono",
+    "group": "42  /  A07 optical frequency reference",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 71648,
+    "triangles": 59506,
+    "objects": 4
+  },
+  {
+    "part": "ZIndex",
+    "group": "42  /  A07 optical frequency reference",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 4614,
+    "triangles": 3064,
+    "objects": 1
+  },
+  {
+    "part": "ZProbe",
+    "group": "42  /  A07 optical frequency reference",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 2244,
+    "triangles": 1872,
+    "objects": 1
+  },
+  {
+    "part": "ZLine",
+    "group": "42  /  A07 optical frequency reference",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 360,
+    "triangles": 212,
+    "objects": 1
+  },
+  {
+    "part": "ZSyncDock",
+    "group": "42  /  A07 optical frequency reference",
+    "hinge": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "vertices": 10500,
+    "triangles": 8000,
+    "objects": 1
   }
 ]

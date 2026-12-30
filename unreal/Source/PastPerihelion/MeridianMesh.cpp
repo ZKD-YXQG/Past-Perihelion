@@ -6,7 +6,7 @@
 #include "Serialization/MemoryReader.h"
 
 namespace M11Art {
-void Hull::Send(Proc* mesh,bool shadows,bool update){
+void CoastBatch::Send(Proc* mesh,bool shadows,bool update){
     if(!mesh)return;
     mesh->SetCastShadow(shadows);
     if(!P.Num()){mesh->ClearAllMeshSections();return;}
@@ -14,21 +14,21 @@ void Hull::Send(Proc* mesh,bool shadows,bool update){
         mesh->UpdateMeshSection(0,P,N,Tile,Finish,Metal,{},Pigment,{});
     }else mesh->CreateMeshSection(0,P,Faces,N,Tile,Finish,Metal,{},Pigment,{},false);
 }
-void Hull::Quad(V a,V b,V c,V d,float strength,float phase){
+void CoastBatch::Quad(V a,V b,V c,V d,float strength,float phase){
     int k=P.Num();P.Append({a,b,c,d});
     const FVector n=FVector::CrossProduct(c-a,b-a).GetSafeNormal();
     for(int i=0;i<4;++i){N.Add(n);Finish.Add({phase,strength});Pigment.Add(FColor::White);}
     Tile.Append({UV(0,0),UV(0,1),UV(1,1),UV(1,0)});
     Faces.Append({k,k+1,k+2,k,k+2,k+3});
 }
-bool Rig::Load(){
+bool Rig::Load(bool thermalOnly){
     TArray<uint8> blob;
     if(!FFileHelper::LoadFileToArray(blob,*(FPaths::ProjectContentDir()/TEXT("Geometry/Flotilla.m11"))))return false;
     if(blob.Num()<12||FMemory::Memcmp(blob.GetData(),"MRD11A01",8))return false;
     FMemoryReader reader(blob);
     reader.Seek(8);
     int32 count=0;reader<<count;
-    if(count<=0||count>100)return false;
+    if(count<=0||count>128)return false;
     for(int j=0;j<count;++j){
         if(reader.TotalSize()-reader.Tell()<52)return false;
         char name[33]={};float pivot[3];
@@ -38,6 +38,11 @@ bool Rig::Load(){
         if(!name[0]||name[31]||part.Num<3||part.Num>600000||part.Faces<=0||part.Faces>2400000||part.Faces%3||
            reader.TotalSize()-reader.Tell()<int64(part.Num)*28+int64(part.Faces)*4||part.Origin.ContainsNaN())return false;
         const FName key(UTF8_TO_TCHAR(name));
+
+        if(thermalOnly&&key!=TEXT("ZThermion")&&key!=TEXT("ZColdSide")){
+            reader.Seek(reader.Tell()+int64(part.Num)*28+int64(part.Faces)*4);
+            continue;
+        }
         if(Library.Contains(key))return false;
         Library.Add(key,part);
         for(int32 i=0;i<part.Num;++i){
@@ -56,6 +61,7 @@ bool Rig::Load(){
         reader.Serialize(Indices.GetData()+part.Begin,part.Faces*sizeof(int32));
         for(int i=part.Begin;i<Indices.Num();++i)if(Indices[i]<0||Indices[i]>=part.Num)return false;
     }
+    if(thermalOnly&&Library.Num()!=2)return false;
     UE_LOG(LogTemp,Display,TEXT("MERIDIAN_MESH sections=%d faces=%d"),Library.Num(),Indices.Num()/3);
     return reader.AtEnd()&&!reader.IsError();
 }
@@ -63,7 +69,7 @@ V Rig::Socket(const TCHAR* key)const{
     const auto* part=Library.Find(FName(key));
     return part?part->Origin:V::ZeroVector;
 }
-void Rig::Stamp(Hull& out,const TCHAR* key,V at,Rot face,V scale,float shade)const{
+void Rig::Stamp(CoastBatch& out,const TCHAR* key,V at,Rot face,V scale,float shade)const{
     const Part* part=Library.Find(FName(key));
     if(!part){UE_LOG(LogTemp,Error,TEXT("MERIDIAN_MESH_MISSING %s"),key);return;}
     const FQuat turn=face.Quaternion();
@@ -86,7 +92,7 @@ void Rig::Stamp(Hull& out,const TCHAR* key,V at,Rot face,V scale,float shade)con
 } // namespace M11Art
 
 FMeridianStage::Proc* FMeridianStage::Place(AActor* parent,const TCHAR* key,V at,Rot rotation,V scale,bool shadow){
-    M11Art::Hull shape;Models.Stamp(shape,key);
+    M11Art::CoastBatch shape;Models.Stamp(shape,key);
     Proc* mesh=Q.Triangles(parent,Paint);
     mesh->SetRelativeTransform(FTransform(rotation,at*100.,scale));
     shape.Send(mesh,shadow);

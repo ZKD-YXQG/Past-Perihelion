@@ -55,7 +55,9 @@ def check():
     require(editions[-1]["stage"] != "local" or editions[-1]["tag"] is None, "Local builds have no public tag")
     common={"windows","hd","zh","en","source"}
     if editions[-1]["stage"]=="local":
-        require(set(FILES)==common|{"shipyard","viewer","demo"}, "Unexpected local preview set")
+        previews={"shipyard","viewer","demo"}
+        if "Zenith" in FILES.get("shipyard",""):previews.add("trial")
+        require(set(FILES)==common|previews, "Unexpected local preview set")
     else:
         required=common|{"android","harmony","suite","portable"}
         extras=set(FILES)-required
@@ -179,7 +181,16 @@ def verify_pair(output):
         require({"Asteria-Assembly.blend","Decks.json","Services.json","Propulsion.json","NOTICE.txt","Shipyard.md"}<=set(kit),"Incomplete yard archive")
         viewer=(output/FILES["viewer"]).read_text("utf8")
         require(FILES["hd"] in viewer and FILES["demo"] in viewer,"Viewer must refer to both films")
-        if "Meridian" in FILES["shipyard"]:
+        if "Zenith" in FILES["shipyard"]:
+            require(FILES["trial"] in viewer,"No flight track")
+            require({"Zenith/Stages/IrisC.blend","Zenith/Stages/Holdover.blend","Zenith/Stages/Departure.blend",
+                     "Zenith/README.md","Zenith/Splice.py","Zenith/Expose.py"}<=set(kit),
+                    "Missing camera or editorial asset")
+            require({"Import-011.cmd","Import-011.ps1"}<=set(base),"Missing optional Meridian importer")
+            for shot in ("Splice.py","Transfer.py","Chronometry.py","Conform.py","README.md"):
+                entry="Zenith/"+shot
+                require(same_source(output/FILES["shipyard"],entry,kit.get(entry),GAME/"Art"/entry),f"Stale shooting script {shot}")
+        if any(k in FILES["shipyard"] for k in ("Meridian","Zenith")):
             for filename in ("Flotilla.blend", "Flotilla.json", "Samples/sources.json"):
                 src=GAME/("Content/Geometry" if filename.endswith("Flotilla.json") else "Art/Meridian")/filename
                 key="Meridian/"+filename
@@ -214,7 +225,7 @@ def sums(output, seal):
         with file.open("x", encoding="ascii", newline="\n") as f:
             f.write(expected)
     require(file.read_text("ascii") == expected, "Manifest mismatch. Investigate before regenerating.")
-    print("SHA-256 OK", len(lines), "public files")
+    print("SHA-256 OK", len(lines), "files")
 
 
 if __name__ == "__main__":

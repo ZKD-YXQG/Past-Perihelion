@@ -104,7 +104,7 @@ def build(args):
     reels = [n for n,(key,_) in enumerate(segments) if not args.reel or args.reel==key]
     if args.preview:
         if args.reel or args.frames or args.study:raise ValueError('Use a single preview mode')
-        movies=[root/'Meridian-0.1.1-HD60.mp4']
+        movies=[root/'Zenith-0.1.2-HD60.mp4']
     elif args.study:
         if args.reel or args.frames:raise ValueError('Use the complete HD preview in study mode')
         movies=[root/'Review/Asteria-HD60.mp4']
@@ -129,6 +129,19 @@ def build(args):
         for group,start,end,_,zh,en in flatten():
             if group==i:
                 data['subs'].append([cursor/FPS+start, cursor/FPS+end, zh, en])
+        if args.preview:
+            import sys
+            sys.path.insert(0,str(HERE.parent/'Zenith'))
+            import Splice
+            data.setdefault("optics",[])
+            for first,count,item in Splice.segments(segments[i][0]):
+                small=thumbnail(args.ffmpeg,movies[0],cursor+item.still)
+                n=Splice.NEW[item.roll] if item.roll in Splice.NEW else length[item.roll]*FPS
+                if item.handle:
+                    data['optics'].append([cursor,item.handle,item.method])
+                data['shots'].append([item.roll,i+1,len(data['shots'])+1,cursor,count,item.cn,item.en,small,item.src-1,n])
+                cursor+=count
+            continue
         for key in shots:
             n = length[key]*FPS
             zh,en,still = LABELS[key]
@@ -151,7 +164,7 @@ def build(args):
     assert args.reel or (cursor==17160 and len(data['subs'])==42)
     if args.preview:
         from MeridianCues import GROUPS, CUES, FRAMES, GUIDE
-        play=root/'Meridian-0.1.1-Gameplay60.mp4'
+        play=root/'Zenith-0.1.2-Gameplay60.mp4'
         cues=CUES
         demo=dict(sources=[url(play)],tracks=GROUPS,frames=FRAMES,raw='',shots=[],
             poster=thumbnail(args.ffmpeg,play,4434,True),subs=GUIDE)
@@ -160,6 +173,16 @@ def build(args):
             assert start<=hero<end
             demo['shots'].append(['ue',group,i+1,start,end-start,zh,en,thumbnail(args.ffmpeg,play,hero,gameplay=True),start,demo['frames']])
         data['demo']=demo
+        import TrialCues
+        startFile=root/'Zenith-0.1.2-Flight60.mp4'
+        trial=dict(sources=[url(startFile)],tracks=TrialCues.GROUPS,frames=TrialCues.FRAMES,raw='',shots=[],
+            poster=thumbnail(args.ffmpeg,startFile,2168,True),subs=TrialCues.GUIDE)
+        for i,(start,group,hero,zh,en) in enumerate(TrialCues.CUES):
+            end=TrialCues.CUES[i+1][0] if i+1<len(TrialCues.CUES) else trial['frames']
+            assert start<=hero<end
+            trial['shots'].append(['trial',group,i+1,start,end-start,zh,en,
+                thumbnail(args.ffmpeg,startFile,hero,gameplay=True),start,trial['frames']])
+        data['trial']=trial
         # Keep shortcuts, active segments and review links on the same frame
         # addresses as the cut list, even if the assembly is edited again.
         data['highlights']=[]
@@ -168,17 +191,22 @@ def build(args):
             i,=[k for k,s in enumerate(shots) if s[5]==first]
             j,=[k for k,s in enumerate(shots) if s[5]==final]
             assert i<=j
-            data['highlights'].append([slug,stream is demo,shots[i][3],
+            data['highlights'].append([slug,2 if stream is trial else int(stream is demo),shots[i][3],
                                        shots[j][3]+shots[j][4],zh,en])
+        highlight('yard',data,'船坞的眼睛','拖船撤离','船坞','Shipyard')
         highlight('voice',data,'六路回声','六路回声','注入','First light')
+        highlight('time',data,'远航守时','远航守时','舰钟','Clock')
         highlight('wake',data,'冲击越限','驾驶舱接管','唤醒','Wake pulse')
         highlight('entry',data,'掠过晨昏线','首次触冰','迫降','Entry')
+        highlight('blue',trial,'舰背光学镜','独立环视','大气','Earth')
+        highlight('burn',trial,'主机全开','余热排放','推力','Thrust')
         highlight('call',demo,'第十七次广播','拖船挂索','回电','The call')
         highlight('hop',demo,'垂直离地','停机坪','越极飞行','Suborbital hop')
         highlight('handshake',demo,'送达舰钟','行星临时互联网','首次联网','Uplink')
         highlight('flight',demo,'白鹭起飞','高空扫描','白鹭','Heron')
         highlight('sea',demo,'海燕离港','潮位浮标','海燕','Petrel')
         highlight('helm',demo,'接入复航镜头','探地雷达','复航接管','Ride along')
+        highlight('chart',demo,'海图定位','海图定位','海图','Chart')
     template=(HERE/'CutRoom.html').read_text('utf-8')
     if template.count('/*CUT_DATA*/null')!=1:
         raise ValueError('Unknown layout')
@@ -196,7 +224,7 @@ if __name__=='__main__':
     p.add_argument('root',type=Path)
     p.add_argument('-o','--output',type=Path,required=True)
     p.add_argument('--ffmpeg',default='ffmpeg')
-    p.add_argument('--preview',action='store_true',help='Review the two local Meridian films side by side in the supplied directory')
+    p.add_argument('--preview',action='store_true',help='Review the three local Zenith films side by side in the supplied directory')
     p.add_argument('--study',action='store_true')
     p.add_argument('--frames',action='store_true',help='Provide direct links to local full resolution frames')
     p.add_argument('--reel',choices=[s for s,_ in segments])

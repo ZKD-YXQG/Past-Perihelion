@@ -1,4 +1,4 @@
-# 子午线 · Meridian 0.1.1
+# 子午线 · Meridian 0.1.2
 
 **连映版**　58、56、64、28、25、55 秒，共 286 秒。《子午线》从一条演奏发展，两次接续分别落在 114 和 178 秒，保持每秒 48,000 个立体声采样帧。音乐穿过总装、自检、休眠和迫降。辐射警报响起时压低铜管音量。原有对白、机械声和环境声按镜头时间重新混音。影片的图像数据直接复制。
 
@@ -24,7 +24,7 @@ $project = (Resolve-Path PastPerihelion.uproject).Path
 $import = (Resolve-Path Audio/ImportMeridian.py).Path
 python Audio/MeridianMix.py Saved/MeridianPrint Saved/Screening --install
 & "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" $project -RiftAuthor -run=pythonscript "-script=$import" "-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities" -unattended -nop4 -nosound -NullRHI
-python Tests/MeridianScore.py Saved/MeridianPrint Saved/Screening/Meridian-0.1.1-HD60.mp4
+python Tests/MeridianScore.py Saved/MeridianPrint Saved/Screening/Zenith-0.1.2-HD60.mp4
 python Tests/PrismPresentation.py Saved/Screening --study --reels Content/Movies
 ```
 

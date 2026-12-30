@@ -14,7 +14,19 @@ if(Mode<.5){
 }else if(Mode<1.5){
     opacity=pow(a,1.691)*(.41+.67*q.a);
 }else if(Mode<2.5){
-    opacity=pow(a,1.821)*(.61+q.b);c*=1.6;
+    if(Style.x>6.5){
+        float centre=max(0.,1.-abs(p.y)*2.);
+        float pulse=.34+.66*pow(saturate(cos(21.*UV.x-Clock*13.)),4.);
+        opacity=(.31+.69*centre)*smoothstep(.0,.18,UV.x)*pulse;
+        c*=2.31;
+    }else if(Style.x>5.5){
+        float dist=abs(p.y)*2.;
+        float aa=min(.54,.39*fwidth(UV.y));
+        opacity=.72*(1.-smoothstep(.136,.38+aa,dist))+.211*(1.-smoothstep(.18,1.,dist));
+        c*=1.63;
+    }else{
+        opacity=pow(a,1.821)*(.61+q.b);c*=1.6;
+    }
 }else if(Mode<3.5){
     opacity=pow(a,4.)+.627*pow(a,16.);c*=2.;
 }else{

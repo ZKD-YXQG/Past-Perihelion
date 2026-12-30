@@ -59,17 +59,24 @@ def begin(name,lit=True,trans=False):
     if hasattr(u,'MaterialFloatPrecisionMode'):
         mode=getattr(u.MaterialFloatPrecisionMode,'MFPM_FULL',None)
         if mode is not None:m.set_editor_property('float_precision_mode',mode)
+def banks():
+    z=here.parent/'Zenith'
+    return ''.join((z/(name+'.ush')).read_text(encoding='utf8')+'\n' for name in ('Bank','Penumbra'))
+def atmospheric():
+    return dict(Air=bank(folder+'T_Z12_Air','LINEAR_COLOR'),Drift=rgb('Drift',(5.41,24.681,0)))
 begin('Coast')
 tiles={k:bank(k) for k in ['Sand','Grass','Rock']}
 tiles['Topo']=bank('Geodesy','LINEAR_COLOR')
 landargs=dict(XY=uv(),Grade=uv(1),Zone=uv(2),ZoneTint=rgb('ZoneTint',(.9,1.,.8)),Frost=scalar('Frost',0),
     Cabin=rgb('Cabin',(-8000,-8000,0)), Ground=scalar('Ground',0),Snow=bank('/Game/FirstLight/T_snow_03_Diffuse'))
-surface=shader(source('Coast'),dict(**tiles,**landargs),True)
+deck=dict(Berth=rgb('Berth',(-137.5,-497.,0.)),Hardpoint=rgb('Hardpoint',(106.5,88.5,29.31)))
+surface=shader(banks()+source('Coast'),dict(**tiles,**landargs,**atmospheric(),**deck,Sun=rgb('Sun',(-.46,.66,.594))),True)
 prop(mask(surface),'BASE_COLOR')
 prop(mask(surface,False),'ROUGHNESS')
 prop(shader(source('CoastNormal'),dict(XY=landargs['XY'],Grade=landargs['Grade'],Zone=landargs['Zone'],Frost=landargs['Frost'],
     **{k:bank(k+'N','NORMAL') for k in ('Grass','Sand','Rock')})),'NORMAL')
-prop(mul(mask(surface),rgb('SkyFill',(.087,.137,.171))),'EMISSIVE_COLOR')
+prop(shader(source('Beacons'),dict(XY=landargs['XY'],Colour=mask(surface),SkyFill=rgb('SkyFill',(.087,.137,.171)),
+    Landing=rgb('Landing',(0.,0.,0.)),**deck)),'EMISSIVE_COLOR')
 save()
 begin('Craft')
 shape=dict(Pigment=node('VertexColor'),UV=uv(),Coat=uv(1),Props=uv(2))
@@ -83,7 +90,7 @@ prop(shader(source('Polish'),dict(**shape,Eye=node('CameraVectorWS'),Norm=node('
 save()
 begin('Tide',False)
 p=dict(XY=uv(),DepthMap=uv(1),Clock=clock(),Sun=rgb('Sun',(-.46,.66,.594)),Wind=scalar('Wind',.46))
-prop(shader(source('Tide'),dict(**p,Eye=node('CameraVectorWS'),Craft=rgb('Wake',(-6000,-6000,0)),
+prop(shader(banks()+source('Tide'),dict(**p,**atmospheric(),Eye=node('CameraVectorWS'),Craft=rgb('Wake',(-6000,-6000,0)),
     VectorWake=rgb('WakeDir',(1,0,0)),Swell=bank('Swell','LINEAR_COLOR'),Temperature=rgb('Water',(.004,.103,.107)))),'EMISSIVE_COLOR')
 prop(shader(source('Swells'),p),'WORLD_POSITION_OFFSET')
 save()

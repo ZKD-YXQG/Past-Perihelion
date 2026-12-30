@@ -85,7 +85,7 @@ template<int Capacity> struct Plan {
         tryAt(p.x-w*.5f,ideal);
         if(best<.05f)return true;
         // Move left and right as well as vertically. Keep the second row
-        // close to the pin, even when a tall turbine needs extra clearance.
+        // close to the pin, even when the receiver needs extra clearance.
         for(float shift:{0.f,-.34f,.34f,-.67f,.67f}){
             const float x=p.x+w*(shift-.5f);
             tryAt(x,ideal);

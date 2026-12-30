@@ -9,7 +9,8 @@ if(FParse::Param(FCommandLine::Get(),TEXT("MeridianTour"))){
     auto* driver=device?device->GetAudioMixerPlatform():nullptr;
     if(!driver||!driver->IsNonRealtime()||!automatic){fail(TEXT("private non-realtime mixer required"));return;}
     if(automatic->GetInt())automatic->Set(0,ECVF_SetByConsole);
-    constexpr int frames=300*60;
+    const bool trial=FParse::Param(FCommandLine::Get(),TEXT("ZenithTrial"));
+    const int frames=(trial?55:300)*60;
     const bool parallel=!sample&&FParse::Param(FCommandLine::Get(),TEXT("MeridianParallel"));
     static FMeridianFrames output;
     const int f=TickCount-35;
@@ -28,7 +29,8 @@ if(FParse::Param(FCommandLine::Get(),TEXT("MeridianTour"))){
         if(parallel)output.Begin();
         UAudioMixerBlueprintLibrary::StartRecordingOutput(this,303.f);
         TapAssist=false;Tutorial=false;
-        Act(U::QuickMeridian);
+        if(trial){J={};Go(P::Checklist);}
+        else Act(U::QuickMeridian);
         // A stable fixture: 56 deg north in the same hemisphere as the exchange.
         J.BeginVoyage(12345*1440u+497u);
     }
@@ -37,7 +39,7 @@ if(FParse::Param(FCommandLine::Get(),TEXT("MeridianTour"))){
     if(f>=frames){
         if(f==frames){
             if(parallel&&!output.End(frames)){fail(TEXT("frame export"));return;}
-            if(n.Stage!=M11::Globe||n.Online()!=7||n.Service(0)!=0||n.Hop.Cleared!=7||n.Finds!=1){fail(TEXT("end state"));return;}
+            if(!trial&&(n.Stage!=M11::Globe||n.Online()!=7||n.Service(0)!=0||n.Hop.Cleared!=7||n.Finds!=1)){fail(TEXT("end state"));return;}
             UAudioMixerBlueprintLibrary::StopRecordingOutput(this,EAudioRecordingExportType::WavFile,
                 TEXT("MeridianMix"),FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()));
             UE_LOG(LogTemp,Display,TEXT("MERIDIAN_TOUR_OK frames=%d routes=%d votes=%d"),frames,n.Surveyed,n.Pacts);
@@ -49,12 +51,22 @@ if(FParse::Param(FCommandLine::Get(),TEXT("MeridianTour"))){
         const auto memory=FPlatformMemory::GetStats();
         if(memory.AvailablePhysical&&memory.AvailablePhysical<735ull*1024*1024){fail(TEXT("capture memory"));return;}
     }
+    if(trial){
+#include "ZenithTrial.inl"
+    }
     if(f==378||f==828||f==1308)issue(M11::Listen);
     if(f==1668)issue(M11::Adapt,1);
     if(f==1908)issue(M11::Adapt,0);
     if(f==2136)issue(M11::Adapt,1);
     if(f==2412)issue(M11::Manifest,2);
     if(f==2670)issue(M11::Lift);
+    if(n.Stage==M11::Transfer&&f%6==0){
+        const auto site=J.Impact();
+        const double arc=MeridianText::LengthKm(site.north/60.f,site.east/60.f);
+        const auto path=n.Hop.Track(arc);
+        UE_LOG(LogTemp,Display,TEXT("ZENITH_TRACK %d %.3f %.2f %.2f %.2f %.3f"),
+            f,n.Hop.Seconds,n.Hop.Height(),path.ToGo,path.Speed,path.Scale);
+    }
     if(f>2670&&f<3480){
         auto error=n.Hop.Error();
         DriveKeys.Gas=M11::Bound(error.Y*2.62f,-1,1);
@@ -95,7 +107,19 @@ if(FParse::Param(FCommandLine::Get(),TEXT("MeridianTour"))){
     if(f>=13981&&f<14009)DriveKeys.Turn=-.25f;
     if(f>=14010&&f<14194)DriveKeys.Stop=true;
     if(f==14113)Act(U::MeridianControl,2);
-    if(f==14263)issue(M11::Assist);
+    if(f==14263)ShowLocalChart(true);
+    if(f==14337)Act(U::MeridianControl,MeridianText::ScaleChart,1);
+    if(f==14403){
+        const auto size=ChartBounds.GetSize();
+        const auto goal=n.Aim();
+        const FVector2D off(goal.Y-ChartFocus.Y,ChartFocus.X-goal.X+37.);
+        Pointer=ChartBounds.GetCenter()+off*(ChartGain*size.X/3200.);
+        DropMarker();
+    }
+    if(f==14512){
+        if(!LocalChart||!MarkerSet){fail(TEXT("chart station"));return;}
+        ShowLocalChart(false);issue(M11::Assist);
+    }
     if(f>=14712&&f<15725){
         const float turn=M11::Ramp((f-14712)/271.f)*(1.f-M11::Ramp((f-15362)/363.f));
         EyeOffset=51.f*turn;EyeTilt=-8.67f*turn;DriveLatch=.4f;

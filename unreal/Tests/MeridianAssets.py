@@ -24,7 +24,7 @@ def mesh(path):
     raw = path.read_bytes()
     magic, total = struct.unpack_from('<8sI', raw)
     records = json.loads(path.with_suffix('.json').read_text('utf-8'))
-    check(magic == b'MRD11A01' and total == len(records) == 48, 'Fleet roster')
+    check(magic == b'MRD11A01' and total == len(records) == 108, 'Fleet roster')
     check(COLUMNS.itemsize == 28 and HEAD.size == 52, 'Game vertex layout')
     offset = 12
     sockets, boxes = {}, {}
@@ -57,7 +57,7 @@ def mesh(path):
         check(np.array_equal(sockets[f'Duct{k}'], sockets[f'Fan{k}']), 'Fan spindle')
         check(abs(sockets[f'Wheel{k}'][2]+boxes[f'Wheel{k}'][0][2]) < .15,'Wheel contact')
     check(sockets['Wheel0'][1] == -sockets['Wheel1'][1] and sockets['Wheel0'][1] < 0, 'Opposed wheels')
-    for name in ('Seaclock','WindHouse','WindRunner','RaftWorks'):
+    for name in ('Seaclock','PhaseHall','PilotArray','RaftWorks'):
         lo,hi = boxes[name]+sockets[name]
         check(lo[0] >= -14 and hi[0] <= 14 and lo[1] >= -14 and hi[1] <= 14 and hi[2] < 51,
               name+' service apron envelope')

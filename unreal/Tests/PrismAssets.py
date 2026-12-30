@@ -245,7 +245,20 @@ def scripts():
     check(tuple(Path(file).stem for file in REELS)==tuple(label+'_HD' for label,_ in segments),'HAP film index')
     for index,reel in enumerate(REELS):
         check(f"if (clip === {index+1}) {{ return $rawfile('uefiles/{reel}'); }}" in bridge,reel)
-    print('CAPTIONS',len(lines),'bilingual cues,',len(shots),'shots,',sum(times)*60,'frame slots')
+    sys.path.insert(0,str(root/'Art/Zenith'))
+    import Splice
+    from collections import Counter
+    check(list(Splice.REELS)==[q[0] for q in segments],'Edit order')
+    clock=[]
+    for name,seconds in zip(Splice.REELS,times):
+        roll=list(Splice.segments(name))
+        check(roll[-1][-1].out==seconds*60,name+' duration')
+        for first,samples,take in roll:
+            check(take.src+samples-1 <= (Splice.NEW[take.roll] if take.roll in Splice.NEW else length[take.roll]*60),take)
+            if take.roll=='Holdover':clock.append(name)
+    check(clock==['Approach','Front','Land'],'Reference clock continuity')
+    effects=Counter(take.method for reel in Splice.REELS.values() for take in reel if take.handle)
+    print('CAPTIONS',len(lines),'bilingual cues,',sum(map(len,Splice.REELS.values())),'shots,',sum(effects.values()),'overlaps,',sum(times)*60,'frame slots')
 
 def movies():
     for file in (MOVIE,*REELS):

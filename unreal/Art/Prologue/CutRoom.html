@@ -3,7 +3,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="pp-cut-room" content="0.1.1">
+<meta name="pp-cut-room" content="0.1.2">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: 'self' file:; media-src file: 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
@@ -77,7 +77,7 @@ body.feed #caption{bottom:auto;top:17%;max-width:83%;font-size:clamp(13px,1.19vw
 #player:fullscreen #viewer.compare #caption{font-size:clamp(14px,1vw,19px)}
 #identity{padding:18px 0;border-bottom:1px solid var(--hair);gap:18px;flex-wrap:wrap}
 #identity h2{font-weight:560;font-size:clamp(19px,1.7vw,29px);line-height:1.3}
-#slate{color:var(--teal);margin-bottom:5px;letter-spacing:.1em;font:13px var(--mono)}
+#slate{display:inline-block;color:var(--teal);text-decoration:none;}#slate:hover,#slate:focus-visible{text-decoration:underline}#slate{margin-bottom:5px;letter-spacing:.1em;font:13px var(--mono)}
 #identity .buttons{gap:9px;font-size:14px;flex-wrap:wrap}
 #identity a{color:#b3c7ca}
 #noteHead{padding:19px 0 11px}
@@ -146,7 +146,7 @@ body.feed .row img{aspect-ratio:16/9}
 <header class="flex space">
   <div class="brand flex">
     <svg class="logo" viewBox="0 0 54 50" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="26" cy="25" r="15.2"/><ellipse cx="26" cy="25" rx="27" ry="7.1" transform="rotate(-30 26 25)"/><path d="M18 30l9-17 7 18-7-5z" fill="currentColor" stroke-width=".7"/><circle cx="45" cy="10" r="2.3" stroke="#0d1114" fill="currentColor"/></svg>
-    <div><strong data-zh="近日点之后" data-en="PAST PERIHELION">近日点之后</strong><div class="eyebrow">MERIDIAN &nbsp; / &nbsp; 0.1.1</div></div>
+    <div><strong data-zh="近日点之后" data-en="PAST PERIHELION">近日点之后</strong><div class="eyebrow">ZENITH &nbsp; / &nbsp; 0.1.2</div></div>
     <span class="rule minor"></span><h1 class="dim minor" style="font-size:15px" data-zh="航程审阅" data-en="Voyage review"></h1>
   </div>
   <div class="right flex small">
@@ -155,12 +155,13 @@ body.feed .row img{aspect-ratio:16/9}
     <button id="language" class="chip">English</button>
   </div>
 </header>
-<nav id="edits" hidden aria-label="Meridian">
+<nav id="edits" hidden aria-label="Zenith">
   <button id="filmTab" aria-pressed="true"><span data-zh="过场影片" data-en="Cinematics"></span><time>04:46</time></button>
+  <button id="trialTab" aria-pressed="false"><span data-zh="轨道试航" data-en="Flight"></span><time>00:55</time></button>
   <button id="gameTab" aria-pressed="false"><span data-zh="实机演示" data-en="Gameplay"></span><time>05:00</time></button>
   <span class="notice" id="sourceInfo"></span>
 </nav>
-<nav id="highlights" hidden aria-label="0.1.1"></nav>
+<nav id="highlights" hidden aria-label="0.1.2"></nav>
 <main>
   <section id="workspace">
     <div id="player">
@@ -188,7 +189,7 @@ body.feed .row img{aspect-ratio:16/9}
       </div>
     </div>
     <div class="flex space" id="identity">
-      <div><div id="slate"></div><h2 id="title"></h2></div>
+      <div><a id="slate"></a><h2 id="title"></h2></div>
       <div class="buttons flex">
         <a id="raw" class="key" target="_blank" rel="noopener" data-zh="原始帧 ↗" data-en="Source frame ↗"></a>
         <button class="key" id="pin" aria-pressed="false"></button>
@@ -225,10 +226,19 @@ let last=data.frames-1;
 const readCuts=()=>data.shots.map(([key,reel,num,start,n,zh,en,jpg,offset=0,roll=n])=>({key,reel,num,start,n,zh,en,jpg,offset,roll}));
 let cuts=readCuts();
 const sourceNumber=(c,n)=>n-c.start+c.offset+1;
-const referencePath=(c,n)=>c.key==='ue'?'Gameplay60.mp4  @ '+tc(n):
+const singleAddress=(c,n)=>c.key==='trial'?'Flight60.mp4  @ '+tc(n):c.key==='ue'?'Gameplay60.mp4  @ '+tc(n):
   (c.key==='answer'?'interrupt':c.key)+'/'+pad(sourceNumber(c,n)+(c.key==='answer'?480:0),4)+'.jpg';
 const pad=(x,n=2)=>String(x).padStart(n,'0');
 const tc=f=>[Math.floor(f/3600),Math.floor(f/60)%60,f%60].map(x=>pad(x)).join(':');
+// Preserve both source exposures in notes taken inside a moving dissolve.
+function referencePath(c,n){
+ const match=data.optics?.find(([start,length])=>n>=start-length&&n<start+length);
+ if(!match)return singleAddress(c,n);
+ const [a,h,kind]=match,t=(n-a+h)/(2*h-1);
+ const left=cuts[index(a-1)],right=cuts[index(a)];
+ return kind+'  '+singleAddress(left,a-h+Math.round((h-1)*(2-t)*t))+
+   '  +  '+singleAddress(right,a+Math.round((h-1)*t*t));
+}
 const sourceFrame=(f)=>Math.min(last,Math.max(0,Math.round(f)));
 const index=f=>cuts.findIndex(c=>f>=c.start&&f<c.start+c.n);
 const time=f=>(f+.18)/fps;
@@ -273,12 +283,17 @@ function list(){
  if(!number)nav.append(make('p',txt('没有匹配的镜头。','No shots match.'),'dim'));
  lastRow=-1;paint(pos);
 }
+function fragment(n){
+ return '#view/'+(data===library?'film':data===library.trial?'trial':'game')+'/'+sourceFrame(n);
+}
 function paint(frame){
  pos=sourceFrame(frame);cursor=index(pos);const shot=cuts[cursor],k=sourceNumber(shot,pos);
  if(document.activeElement!==$('time'))$('time').value=tc(pos);
  $('seek').value=pos;$('seek').setAttribute('aria-valuetext',tc(pos));
  $('needle').style.left=(100*pos/last)+'%';
  $('slate').textContent=pad(shot.num)+'　/　'+shot.key.toUpperCase()+'　·　'+pad(k,4)+' / '+pad(shot.roll,4);
+ $('slate').href=fragment(pos);
+ $('slate').title=txt('此帧链接　','Link to this frame   ')+referencePath(shot,pos);
  $('liveClock').textContent='B  '+tc(pos);
  if(data.raw)$('raw').href=original(pos);
  const cue=captions&&data.subs.find(x=>x[0]<=pos/fps&&x[1]>pos/fps);
@@ -287,7 +302,7 @@ function paint(frame){
  if(cursor===lastRow)return;
  for(const button of $('highlights').children){
     const d=button.dataset;
-    const active=(data===library.demo)===(d.demo==='true')&&pos>=Number(d.first)&&pos<Number(d.end);
+    const active=Number(d.demo)===(data===library?0:data===library.trial?2:1)&&pos>=Number(d.first)&&pos<Number(d.end);
     button.setAttribute('aria-current',String(active));
  }
  lastRow=cursor;$('title').textContent=txt(shot.zh,shot.en);
@@ -406,9 +421,10 @@ function add(){
  $('draft').value='';draftChanged();noteList();
 }
 function report(){
- const rows=['Past Perihelion · 0.1.1  /  Meridian · '+(data===library?'Cinematics':'Gameplay'),'60 fps    MM:SS:FF    '+tc(last+1),''];
+ const rows=['Past Perihelion · 0.1.2  /  Zenith · '+(data===library?'Cinematics':data===library.trial?'Flight':'Gameplay'),'60 fps    MM:SS:FF    '+tc(last+1),''];
  for(const n of notes){
     const c=cuts[index(n.at)];
+    rows.push(fragment(n.at));
     rows.push(tc(n.at)+'   '+pad(c.num)+'   '+c.key+'   '+(en?c.en:c.zh)+'   '+referencePath(c,n.at));
     if(n.ref!==null){
        const a=cuts[index(n.ref)];
@@ -421,12 +437,12 @@ function report(){
 function download(){
  if(!notes.length)return;
  const url=URL.createObjectURL(new Blob(['\ufeff',report()],{type:'text/plain;charset=utf-8'}));
- const file=document.createElement('a');file.href=url;file.download=data===library?'Meridian-011-film.txt':'Meridian-011-gameplay.txt';
+ const file=document.createElement('a');file.href=url;file.download=data===library?'Zenith-012-film.txt':data===library.trial?'Zenith-012-trial.txt':'Zenith-012-gameplay.txt';
  document.body.append(file);file.click();file.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function localise(){
  document.documentElement.lang=en?'en':'zh-Hans';
- document.title=txt('近日点之后 · 子午线审阅','Past Perihelion · Meridian review');
+ document.title=txt('近日点之后 · 天穹审阅','Past Perihelion · Zenith review');
  $('sourceInfo').textContent=data===library?txt('六卷连映　/　含强光与撞击声','Six reels   /   Flashes and impact sounds'):txt('实机连录　/　CC 开关操作说明','Continuous take   /   CC for guidance');
  document.querySelectorAll('[data-zh]').forEach(el=>el.textContent=el.dataset[en?'en':'zh']);
  $('language').textContent=txt('English','简体中文');
@@ -473,7 +489,8 @@ function openReel(next,first=false){
  draftAt=page?.draftAt??null;draftRef=page?.draftRef??null;
  $('draft').value=page?.draft||'';$('filter').value=page?.filter||'';
  const isFilm=next===library;
- $('filmTab').setAttribute('aria-pressed',String(isFilm));$('gameTab').setAttribute('aria-pressed',String(!isFilm));
+ $('filmTab').setAttribute('aria-pressed',String(isFilm));$('gameTab').setAttribute('aria-pressed',String(next===library.demo));
+ $('trialTab').setAttribute('aria-pressed',String(next===library.trial));
  document.body.classList.toggle('feed',!isFilm);
  $('raw').hidden=!data.raw;$('duration').textContent='/ '+tc(last+1);$('seek').max=last;
  $('rail').replaceChildren();
@@ -484,7 +501,7 @@ $('edits').hidden=!library.demo;
 const jumpLinks=new Map();
 if(library.demo){
   for(const [i,[slug,game,start,end,zh,en]] of library.highlights.entries()){
-    const roll=game?library.demo:library;
+    const roll=game===2?library.trial:game?library.demo:library;
     const item=make('button',''),name=make('span','');
     name.dataset.zh=zh;name.dataset.en=en;
     item.dataset.demo=String(game);item.dataset.first=start;item.dataset.end=end;
@@ -496,12 +513,19 @@ if(library.demo){
   $('highlights').hidden=false;
 }
 function route(first=false){
+ const precise=/^#view\/(film|trial|game)\/(\d{1,6})$/.exec(location.hash);
+ if(precise){
+    const roll=precise[1]==='film'?library:precise[1]==='trial'?library.trial:library.demo;
+    const target=Number(precise[2]);
+    if(roll&&target<roll.frames){openReel(roll,first);go(target);return;}
+ }
  const link=jumpLinks.get(location.hash);
- openReel(link?.roll||(library.demo&&location.hash==='#gameplay'?library.demo:library),first);
+ openReel(link?.roll||(library.trial&&location.hash==='#trial'?library.trial:library.demo&&location.hash==='#gameplay'?library.demo:library),first);
  if(link)go(link.start);
 }
 $('filmTab').onclick=()=>openReel(library);
 $('gameTab').onclick=()=>openReel(library.demo);
+$('trialTab').onclick=()=>openReel(library.trial);
 v.onclick=play;v.onvolumechange=playIcon;
 v.onplay=()=>{playIcon();cancelAnimationFrame(task);task=requestAnimationFrame(loop);};
 v.onpause=()=>{playIcon();cancelAnimationFrame(task);};

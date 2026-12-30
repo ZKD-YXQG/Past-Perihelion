@@ -143,7 +143,13 @@ void APrismPawn::Act(int32 op,int32 arg,int32 aux){
             break;
         case U::Chart:if(J.PhaseId==P::Destination)Go(P::Handoff);break;
         case U::Standby:if(J.PhaseId==P::Handoff)Go(P::RingFilm);break;
-        case U::PilotCamera:if(J.IsFlight())PilotPlan=!PilotPlan;break;
+        case U::PilotCamera:
+            if(J.IsFlight()){
+                PilotPlan=!PilotPlan;
+                EyeOffset=EyeTilt=0;ManualView=false;FreshLook=true;
+                DollyGoal=Dolly=1.f;
+            }
+            break;
         case U::RetryBurn:if(J.Emergency()){++J.Retries;J.Change(P::LastBurn);PhaseAge=0;ResetEcho(false);}break;
         case U::SetLatch:
             if(J.PhaseId==P::Safing&&!J.Console.Closing&&(arg==0||arg==1)&&!(J.Interlocks&(1<<arg))){

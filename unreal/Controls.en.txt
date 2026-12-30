@@ -1,13 +1,16 @@
-PAST PERIHELION    0.1.1    MERIDIAN · LOCAL PREVIEW
+PAST PERIHELION    0.1.2    ZENITH · LOCAL PREVIEW
 
 The pioneers call
   Start Meridian directly or answer at either successful ice ending. Choose fittings with 1 or 2 and cargo with 1 to 3, then press F.
   W/S pitch. A/D steer. G guides. V changes camera. At Morrow, take Badger to the exchange to deliver the ship clock.
   WASD drives. Shift brakes. Hold F when stopped. G guides the approach. Steer to take over. Space climbs and C descends on Heron.
-  E scans for field notes. Stop on Badger, climb above 19 m AGL on Heron or slow below 48 km/h on Petrel. R recalls. Right drag looks around.
+  E scans for field notes. Stop on Badger, climb above 19 m AGL on Heron or slow below 48 km/h on Petrel. R recalls.
+  Move the mouse to look. Hold Alt for a pointer. Scroll zooms, middle click or Home centres and V switches between chase and onboard cameras.
+  M pauses on the local chart. Scroll to zoom, click to mark or right click to clear. Hand steering can follow markers. G follows the active job.
+  Cape Auster draws power from orbit. Follow tomorrow’s supply and build Second light with Brinewater before eclipses. Locate leads to a reachable relay.
   Tab switches views. Use 1 to 3 in the field to switch craft. On the globe use 1 to 6 for outposts, Q/E for pages and N for a day. F1 help. H hides the HUD.
   Assign a run and join the fleet camera in Routes. Select Joint works at a station for paired discoveries. Council tracks orbital goals.
-  Optionally close the game and run Import-010.cmd to copy 0.1.0 records to empty slots. See RELEASE-011.md.
+  Close the game before an optional import. Import-011.cmd copies 0.1.1 saves, Import-010.cmd copies 0.1.0 saves. Only vacant slots are used. See RELEASE-012.md.
 
 First contact
   A blue pulse outlines your hull. Wait for panels, Earth and the stars to resolve, then inspect your readings. V swaps the feeds in flight.
@@ -42,7 +45,7 @@ General controls
 From departure to impact
   V switches between the dorsal camera and a range reconstruction. D turns right by firing bow port and aft starboard. The opposite pair brakes on release. The small gold diamond predicts the stopping direction.
   Run the three checks in any order. Pressure tests nine sections. Drive & deflection fires six main drives, twelve attitude jets and four coils. Life support traces the tank, filters, air processor and nursery on each side. Select a completed row to replay it. F starts the next check or begins flight trials.
-  Use WASD, arrows or drag to steer. Hold Space or Burn once aligned. Hold F for assisted alignment and ignition.
+  Use WASD, arrows or left drag to steer. Right drag pans the lens. Scroll to zoom and middle click to centre. Hold Space or Burn once aligned. Hold F for assisted alignment and ignition.
   Each manually completed trial saves 5 kWh. Your course targets the mild, ice-free equator. Brake failure leads to a random northern crash site, retained on reload. The ridge adds 5 alloy. The shelf adds 8 kWh and 4 L of water, with air about 2°C warmer. Both regions support both endings.
   After the crew enter stasis, commit a course and hand the cruise to basic flight control. The watch handles deflection. The ring crossing flows directly into the radiation front. Make your final burn after the radiation wave. Retry if time runs out.
   When the bus overloads, emergency power keeps the main computer online for 30 seconds. Arm the ground restart, isolate the revival cell and hold F to shut down early, or let the circuit do both writes and cut power at zero. Pause freezes the timer. Choose a survivor after diagnostics and hold to revive.
@@ -52,7 +55,7 @@ Your first watch
   The clock starts paused. Select Bus coupler and send your first survivor to restore it. Send Rook 01 to Tail salvage. Enable Repeat before dispatch to keep bringing alloy back. Two or more units can work together.
   Locate on the bottom rail points to your next objective. After the bus is repaired, reconnect Power in the prism. Use Crew to revive a second survivor. They can help remotely from a separate compartment until the buried corridor opens.
   Mu Shen specialises in mechanics and electrical work, speeding up all rigs. Qiao Ye understands drilling and cultivation, increasing water and food production. Lan He can fly the drone and shortens transit times for the entire team.
-  Restore the Melt well for water. Retrieve food from Cargo spill. Build turbines, repair the corridor and restore the Server vault. Chapter Two lets you reconnect Life and revive the third survivor.
+  Restore the Melt well for water. Retrieve food from Cargo spill. Recover heat from the hull, repair the corridor and restore the Server vault. Chapter Two lets you reconnect Life and revive the third survivor.
 
 Field operations
   Space pauses or resumes the clock. Keys 1, 2, 3, 4 select 1x, 2x, 4x or 8x. At 1x, one local hour takes 24 seconds. Menus, prism travel and manual coupling pause dispatch time.

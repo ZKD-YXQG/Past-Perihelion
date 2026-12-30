@@ -228,14 +228,32 @@ void Frame::mStation(float x,float y,float w){
         end(state,x+w-41,y+273,15,tone,206,Book);
         diamond(x+w-17,y+283,over?5.f:3.f,tone,1.59f);
     }else{
-        const TCHAR* story=!linked?PP_WORD("超出短波范围。先从下方列出的邻站建立通信。","Beyond shortwave range. Reach a neighbour below first."):
+        const TCHAR* story=!linked?PP_WORD("暂时收不到短波。舰钟必须沿已恢复的中继逐站授时。","Outside shortwave range. Pass the ship time along the relay chain to reach this coast."):
             failed?PP_WORD("中继失电。派工程队恢复供电，或亲自驾驶当地载具重启。","The relay is dark. Dispatch a crew or drive out to restart it."):
             PP_WORD("收到短波应答。可以借用当地相机校准中继，也可以让工程队明天到站。","A neighbour answers on shortwave. Align the relay using their camera or send a crew for tomorrow.");
         wrap(story,x,y+218,w,17.5f,White,1.52f);
     }
     FString peers=PP_WORD("相邻","Peers");
     for(int i=0;i<6;++i)if(Almanac::On(n.Peers(id),i))peers+=TEXT("    ")+FString(PortLog::Port(i));
-    label(peers,x,y+326,15,Mute,w,Book,0,true);
+    if(id==1&&linked){
+        const bool dark=n.EclipsePhase()>=4&&!n.SecondLight();
+        const FString status=!online?PP_WORD("等待授时   /   阵列未并网","Awaiting time sync  /  offline"):
+            n.SecondLight()?PP_WORD("双星互补","Twin beams"):dark?PP_WORD("食季降载","In eclipse"):PP_WORD("轨道下行","Orbit link");
+        label(status,x,y+326,15,dark?Gold:Mute,w*.51f,Book,0,true);
+        if(online)end(PP_FORMAT("今日 %d  →  明日 %d","Today %d   /   next %d",n.Beam(),n.Beam(1)),x+w,y+326,15,Ivory,w*.55f,Book,true);
+    }else label(peers,x,y+326,15,Mute,w,Book,0,true);
+    if(!linked){
+        const int hop=n.FirstHop(id);
+        if(hop>=0){
+            const auto& relay=M11::Atlas[hop];
+            label(PP_WORD("可接入的下一站","Next reachable relay"),x,y+388,16,Mute,w,Book,0,true);
+            label(PortLog::Port(hop),x,y+425,25,Ivory,w*.523f,Strong,0,true);
+            end(PortLog::Craft(relay.Pilot),x+w,y+433,15,Gold,w*.48f,Book,true);
+            button(x,y+510,w,57,PP_FORMAT("定位   /   %s","Locate   /   %s",PortLog::Port(hop)),
+                U::MeridianControl,PortLog::PlotLink,Jade,true);
+        }
+        return;
+    }
     if(online){
         mAction(x,y+381,w,45,up?PP_WORD("撤回优先专线","Release priority"):n.Lines(id)?PP_WORD("停止复航，改为优先生产","Replace route with priority"):PP_WORD("优先调度该站","Prioritise exports"),M11::Lead,0,Jade,false,up);
         FString title=expand?FString(PP_WORD("已扩建","Expanded")):PP_FORMAT("扩建    %s","Expand    %s",*PortLog::Cost(n.Price(M11::Develop)));
@@ -246,7 +264,6 @@ void Frame::mStation(float x,float y,float w){
     }
     const int craft=online&&n.Took==id?n.Car.Frame:site.Pilot;
     FString field=PP_FORMAT("驾驶    %s","Pilot    %s",PortLog::Craft(craft));
-    if(!linked)field=PP_WORD("等待相邻前哨在线","Waiting for a neighbour");
     mAction(x,y+510,w,57,field,M11::Field,craft,Jade,true,true);
 }
 }

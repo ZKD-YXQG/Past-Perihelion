@@ -4,6 +4,12 @@
 #include "MeridianStage.h"
 #if PLATFORM_WINDOWS
 #include "Engine/Texture2D.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "InputCoreTypes.h"
+#if WITH_EDITOR
+#include "TextureCompiler.h"
+#endif
 #include "Components/StaticMeshComponent.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -39,10 +45,10 @@ void Tick(APrismPawn& game){
         P::Checklist,P::Checklist,P::Pilotage,P::SleepFilm,P::RingFilm,P::FlareFilm,P::LastBurn,P::HullFilm,
         P::Safing,P::Safing,P::DescentFilm,P::SelfCheck,P::Field,P::Field,P::Field,P::Field};
     static_assert(UE_ARRAY_COUNT(steps)==Lost+1);
-    static const FString dir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Install011"));
+    static const FString dir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Install012"));
     static int stage=0,plate=0;
     static double start=FPlatformTime::Seconds();
-    static FString report=TEXT("Past Perihelion 0.1.1\n");
+    static FString report=TEXT("Past Perihelion 0.1.2\n");
     static FString picture;
     static bool stopped=false;
     if(stopped)return;
@@ -58,12 +64,96 @@ void Tick(APrismPawn& game){
     // isolated verification mode. Use the production simulation to cruise
     // between screenshots, and the normal actions for every transition.
     if(stage==UE_ARRAY_COUNT(steps)){
-        static int spot=0;
+        static int spot=0,approach=0;
         auto& n=game.J.Planet;
         auto* world=game.MeridianArt.Get();
-        if(!world||!world->Ready||!world->Heaven||!world->Port||world->Models.Library.Num()<48||
+        if(!world||!world->Ready||!world->Heaven||!world->Port||world->Models.Library.Num()!=108||
             !n.Valid()||FPlatformTime::Seconds()-start>26.){
             finish(TEXT("Missing Meridian scene"),31);return;
+        }
+        if(!world->RescueDrive.Installed||!world->CloudDeck||!world->Firmament||!world->Cirrus){
+            finish(TEXT("Zenith surface bank"),40);return;
+        }
+        // Feed cooked UE through the local viewport. This exercises key
+        // routing, PlayerInput, the seat switch, Alt, map and gimbal without
+        // grabbing the desktop or moving the real system pointer.
+        static int seat=-1;
+        if(n.Driving()&&(spot==2||spot==4||spot==5)&&seat!=spot){
+            if(game.Inhibit>0||FPlatformTime::Seconds()-start<.31)return;
+            auto* client=game.GetWorld()->GetGameViewport();
+            if(!client||!client->Viewport){finish(TEXT("No game viewport"),42);return;}
+            auto device=FInputDeviceId::CreateFromInternalId(0);
+            auto axis=[&](FKey key,float value){
+                client->InputKey(FInputKeyEventArgs(client->Viewport,device,key,value,
+                    1.f/60,1,FPlatformTime::Cycles64()));
+            };
+            auto key=[&](FKey button,bool down){
+                client->InputKey(FInputKeyEventArgs(client->Viewport,device,button,
+                    down?IE_Pressed:IE_Released,down?1.f:0.f,false,FPlatformTime::Cycles64()));
+            };
+            static int k=0;
+            ++k;
+            game.Handle(1.f/60);
+            if(k>=3&&k<10){axis(EKeys::MouseX,32);axis(EKeys::MouseY,-12);}
+            if(k==11){
+                report+=FString::Printf(TEXT("PAN frame=%d yaw=%.3f pitch=%.3f\n"),n.Car.Frame,game.EyeOffset,game.EyeTilt);
+                if(!game.PilotCaptured||game.EyeOffset<20.||game.EyeTilt>-6.||
+                   FMath::Abs(game.DriveKeys.Turn)+FMath::Abs(game.DriveKeys.Gas)>.001f){
+                    finish(TEXT("Drive and lens not independent"),42);return;
+                }
+                key(EKeys::LeftAlt,true);
+            }
+            if(k==14){
+                if(game.PilotCaptured){finish(TEXT("Alt did not release"),42);return;}
+                key(EKeys::LeftAlt,false);
+            }
+            if(k==17)key(EKeys::MiddleMouseButton,true);
+            if(k==18)key(EKeys::MiddleMouseButton,false);
+            if(k==20){
+                if(!game.PilotCaptured||FMath::Abs(game.EyeOffset)+FMath::Abs(game.EyeTilt)>.01){
+                    finish(TEXT("Centre or recapture failed"),42);return;
+                }
+                key(EKeys::M,true);
+            }
+            if(k==21||k==25)key(EKeys::M,false);
+            if(k==24){
+                if(!game.LocalChart||game.PilotCaptured){finish(TEXT("Local chart binding"),42);return;}
+                key(EKeys::M,true);
+            }
+            if(k==29){
+                if(game.LocalChart||!game.PilotCaptured){finish(TEXT("Chart exit"),42);return;}
+                report+=FString::Printf(TEXT("VIEWPORT_OK frame=%d alt=1 centre=1 chart=1\n"),n.Car.Frame);
+                seat=spot;k=0;game.SetPilotLook(false);
+            }
+            return;
+        }
+        // Settle the new coast in the cooked renderer, then watch the
+        // actual flight through the cloud deck, flare and deployment.
+        constexpr float crossings[]={39.8f,42.65f,47.2f,52.94f};
+        if(spot==1&&approach>0&&picture.IsEmpty()){
+            if(FPlatformTime::Seconds()-start<.32)return;
+            if(n.Stage!=M11::Transfer||!world->Cirrus->IsVisible()||!world->AirOptics.IsValid()||
+                    world->Boosters[0].Shell->IsVisible()||world->Boosters[1].Shell->IsVisible()){
+                finish(TEXT("Missing approach optics or engine cutoff"),43);return;
+            }
+            if(approach==2)for(const auto& pod:world->Downdraft){
+                if(!pod.Shell->IsVisible()||pod.Shell->GetRelativeRotation().Vector().X<.33){
+                    finish(TEXT("Approach nozzle did not vector"),43);return;
+                }
+            }
+            if(approach==4){
+                if(n.Hop.Height()>.02f){finish(TEXT("Approach did not settle"),43);return;}
+                for(const auto& hinge:world->Landing)if(!hinge.Shoe->IsVisible()||hinge.Stroke<37.7){
+                    finish(TEXT("Incomplete undercarriage"),43);return;
+                }
+            }
+            const auto site=game.J.Impact();
+            const auto leg=n.Hop.Track(MeridianText::LengthKm(site.north/60.f,site.east/60.f));
+            picture=dir/FString::Printf(TEXT("Air-%02d.png"),approach);
+            FScreenshotRequest::RequestScreenshot(picture,false,false,false,FIntRect(),true);
+            report+=FString::Printf(TEXT("AIR_OK crossing=%d height=%.2f distance=%.2f\n"),
+                approach,n.Hop.Height(),leg.ToGo);
+            return;
         }
         if(picture.IsEmpty()){
             if(FPlatformTime::Seconds()-start<.83)return;
@@ -74,11 +164,21 @@ void Tick(APrismPawn& game){
         }
         if(FScreenshotRequest::IsScreenshotRequested()||disk.FileSize(*picture)<1)return;
         start=FPlatformTime::Seconds();picture.Reset();
+        if(spot==1&&approach<int(UE_ARRAY_COUNT(crossings))){
+            const float target=crossings[approach++];
+            for(int j=0;j<240&&n.Stage==M11::Transfer&&n.Hop.Seconds<target-.001f;++j)
+                n.Update(FMath::Min(.166f,target-n.Hop.Seconds),{});
+            if(n.Stage!=M11::Transfer||FMath::Abs(target-n.Hop.Seconds)>.01f){
+                finish(TEXT("Approach sampling missed a gate"),43);return;
+            }
+            return;
+        }
         auto order=[&](int op,int arg=0){game.Act(U::MeridianAct,op,arg);};
         switch(++spot){
         case 1:
             for(int j=0;j<3;++j)order(M11::Listen);
-            for(int j=0;j<3;++j)order(M11::Adapt,0);
+            game.MeridianStep(5.85f);
+            for(int j=0;j<3;++j){order(M11::Adapt,0);game.MeridianStep(4.6f);}
             order(M11::Lift);order(M11::Assist);
             for(int j=0;j<85;++j)n.Update(.226f,{});
             if(n.Stage!=M11::Transfer){finish(TEXT("Flight unavailable"),31);return;}
@@ -219,7 +319,7 @@ void Tick(APrismPawn& game){
             TEXT("daymap"),TEXT("nightmap"),TEXT("clouds"),TEXT("Stars"),TEXT("Shear"),TEXT("Rifts")
         };
         constexpr const TCHAR* materials[]={
-            TEXT("Echo"),TEXT("RelayCore"),TEXT("RelayShell"),TEXT("RelayField"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),
+            TEXT("Echo"),TEXT("RelayCore"),TEXT("RelayShell"),TEXT("RelayField"),TEXT("Vacuum"),TEXT("BlueMarble"),TEXT("Z12Orbit"),TEXT("Z12Alloy"),TEXT("Z12Plume"),TEXT("Facet"),TEXT("Aurora"),TEXT("SurveyIce"),
             TEXT("SurveyFar"),TEXT("LandingIce"),TEXT("Stillwater"),TEXT("ReturnGlass"),TEXT("Expedition")
         };
         auto binding=[&](const UObject* value,const TCHAR* prefix,const TCHAR* key){
@@ -243,6 +343,30 @@ void Tick(APrismPawn& game){
         }
         report+=FString::Printf(TEXT("ASSETS_OK textures=%d materials=%d\n"),
             int32(UE_ARRAY_COUNT(textures)),int32(UE_ARRAY_COUNT(materials)));
+        for(const TCHAR* key:{TEXT("Z12Strata"),TEXT("Z12Sky")}){
+            const FString path=FString::Printf(TEXT("/Game/Prism/M_%s.M_%s"),key,key);
+            if(!binding(LoadObject<UMaterialInterface>(nullptr,*path),TEXT("M_"),key)){
+                finish(TEXT("Atmosphere missing"),39);return;
+            }
+        }
+        for(int j=0;j<=6;++j){
+            const FString key=j==6?TEXT("Z12_Air"):FString::Printf(TEXT("Z12_Chart%d"),j);
+            const FString path=FString::Printf(TEXT("/Game/Prism/T_%s.T_%s"),*key,*key);
+            auto* image=LoadObject<UTexture2D>(nullptr,*path);
+#if WITH_EDITOR
+            // Editor GetSizeX/Y returns the placeholder dimensions during asynchronous DDC loads.
+            // Only wait inside the explicit install check. Shipping must report its actual cooked size.
+            if(image&&image->IsCompiling())FTextureCompilingManager::Get().FinishCompilation({image});
+#endif
+            const bool valid=binding(image,TEXT("T_"),*key)&&image->GetSizeX()==(j==6?2048:1536)
+                &&image->GetSizeY()==(j==6?1024:1536);
+            if(!valid){
+                report+=FString::Printf(TEXT("Invalid %s (%d x %d)\n"),*key,
+                    image?image->GetSizeX():0,image?image->GetSizeY():0);
+                finish(TEXT("Air field or chart missing"),39);return;
+            }
+        }
+        report+=TEXT("ZENITH_OK air=1 charts=6 sky=2\n");
         constexpr const TCHAR* signals[]={
             TEXT("Carrier"),TEXT("Failure"),TEXT("Fuse"),TEXT("Grit"),TEXT("Light"),
             TEXT("Open"),TEXT("Scan"),TEXT("Shape"),TEXT("Stable"),TEXT("Strike"),TEXT("Vitals"),
@@ -294,6 +418,9 @@ void Tick(APrismPawn& game){
         if(t<offsets[stage-Pressure])return;
         if(!game.ReliefBuilt||game.InspectionParts.Num()!=19||game.GlassActive!=(row!=1)){
             finish(TEXT("Missing cutaway"),21);return;
+        }
+        if(stage==Main&&(!game.OrbitalDrive||!game.OrbitalDrive->Installed||game.Jets.Num()!=24)){
+            finish(TEXT("No drive hardware"),41);return;
         }
         if(stage==Main)for(int i=0;i<6;i++)if(!game.Jets[4*i]->IsVisible()){
             finish(TEXT("Missing main exhaust"),21);return;

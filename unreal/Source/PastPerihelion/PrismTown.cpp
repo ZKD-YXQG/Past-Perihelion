@@ -5,6 +5,7 @@
 #include "RiftParticles.h"
 #include "CollisionQueryParams.h"
 #include "PrismClearance.h"
+#include "MeridianStage.h"
 #include "PPShip.h"
 #include "VigilCrew.h"
 #include "ProceduralMeshComponent.h"
@@ -82,10 +83,21 @@ void APrismPawn::BuildTown(){
         AActor* block=Group(base,SiteArt);Buildings.Add(block);
         auto* expansion=i>0?Ship->MountModel(block,TEXT("SiteExpansion")):nullptr;
         Extensions.Add(expansion);
-        if(i>0)Ship->MountModel(block,FString::Printf(TEXT("SiteQuarter%02d"),i));
-        if(i==P::Wind){
-            auto* part=Ship->MountModel(block,TEXT("SiteWindRotor"));
-            part->SetRelativeLocation({0,-169,1326});Tools7.Add(part);
+        if(i>0&&i!=P::Thermion)Ship->MountModel(block,FString::Printf(TEXT("SiteQuarter%02d"),i));
+        if(i==P::Thermion){
+            M11Art::Rig equipment;
+            if(!equipment.Load(true)){
+                UE_LOG(LogTemp,Error,TEXT("MERIDIAN_MESH_MISSING ZThermion"));return;
+            }
+            auto* finish=Mat7(TEXT("Z12Alloy"));
+            for(const TCHAR* piece:{TEXT("ZThermion"),TEXT("ZColdSide")}){
+                M11Art::CoastBatch geometry;
+                equipment.Stamp(geometry,piece);
+                auto* item=Triangles(block,finish);
+                geometry.Send(item,true);
+                item->SetRelativeLocation(equipment.Socket(piece)*100.);
+                if(FCString::Strcmp(piece,TEXT("ZColdSide"))==0)Tools7.Add(item);
+            }
         }
         if(i==P::Hangar){
             auto* skiff=Ship->MountModel(block,TEXT("Skiff"));
@@ -209,7 +221,7 @@ void APrismPawn::TownTick(float dt){
             bool present=d.Tier||work;
             Buildings[i]->SetActorHiddenInGame(!present);
             if(Extensions[i])Extensions[i]->SetVisibility(d.Tier>=2);
-            if(work)Buildings[i]->SetActorLocation(PanelPosition(i)-FVector(0,0,(1.-ratio)*(i==P::Wind?1427.:i==P::Relay?1291.:527.)));
+            if(work)Buildings[i]->SetActorLocation(PanelPosition(i)-FVector(0,0,(1.-ratio)*(i==P::Thermion?1427.:i==P::Relay?1291.:527.)));
             else if(present)Buildings[i]->SetActorLocation(PanelPosition(i));
             if(i>0)Paths[i-1]->SetActorHiddenInGame(!present);
             Cables[i]->SetVisibility(present&&Ribbon);
@@ -236,7 +248,8 @@ void APrismPawn::TownTick(float dt){
         LastClock=clock;
     }
     if(Tools7.Num()==2){
-        if(state.On(P::Wind)&&flow.Storm<.946f&&!Page)Tools7[0]->AddLocalRotation(FRotator(dt*(74.f+202.f*flow.Storm),0.,0.));
+        const double extension=state.On(P::Thermion)?1.-.73*FMath::SmoothStep(.58,1.,double(flow.Storm)):0.;
+        Tools7[0]->SetRelativeRotation(FRotator(0,0,13.+extension*49.));
         Tools7[1]->SetVisibility(state.AirTime==0);
     }
     for(int32 i=0;i<P::Sites;++i){
@@ -337,8 +350,10 @@ void APrismPawn::TownTick(float dt){
         const double macro=1.-FMath::SmoothStep(161.,389.,double(RigGap()));
         eye=RigPoint+forward*48.+FVector(0,0,136.);
         aim=RigPoint+forward*(461.-305.*macro)+FVector(0,0,64.);
+        const FRotator mast=(aim-eye).Rotation();
+        aim=eye+FRotator(FMath::Clamp(mast.Pitch+EyeTilt,-81.,81.),mast.Yaw+EyeOffset,0).Vector()*293.;
         Members[Remote]->SetActorHiddenInGame(true);
-        Look(eye,aim,79.f);
+        Look(eye,aim,FMath::Clamp(79.f*Dolly,51.f,102.f));
     }else if(FlightCamera){
         DirectSource=true;
         eye=Surveyor->GetActorLocation()-FVector(0.,0.,112.);
@@ -474,8 +489,8 @@ void APrismPawn::Drift(float gust,float sunlight){
     for(int i=1;i<P::Sites;++i){
         if(!J.S.On(i))continue;
         const FVector a=PanelPosition(i);
-        const double wid=i==P::Passage?1146.:(i==P::Wind||i==P::Garden||i==P::Forecast)?721.:851.;
-        const double back=i==P::Wind||i==P::Forecast||i==P::Geothermal||i==P::Recorder?828.:666.;
+        const double wid=i==P::Passage?1146.:(i==P::Thermion||i==P::Garden||i==P::Forecast)?721.:851.;
+        const double back=i==P::Thermion||i==P::Forecast||i==P::Geothermal||i==P::Recorder?828.:666.;
         const bool hot=i==P::Switchyard||i==P::Melt||i==P::Garden||i==P::Geothermal||i==P::Battery;
         if(hot){
             const FVector stack=a+FVector(-wid,back-121,794);

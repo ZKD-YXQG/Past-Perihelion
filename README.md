@@ -4,9 +4,15 @@
 
 ## 简体中文
 
-**0.1.1「子午线」· 本地预览**　[试玩说明](unreal/RELEASE-011.md)　[版本清单](docs/project/releases.json)
+**0.1.2「天穹」· 本地预览**　[试玩说明](unreal/RELEASE-012.md)　[版本清单](docs/project/releases.json)
 
-![初阳港接入时的曙光与六站网络](docs/meridian/Desk.jpg)
+![赤道进近时的游戏实机画面](docs/zenith/Arrival.jpg)
+
+**看地球，试一次点火**　从「新的远航」进入。船坞的检修光圈慢慢打开，第一缕蓝光来自地球。[舰背镜头](docs/zenith/Optics.jpg)可以独立环视。按住右键移动，滚轮变焦，中键回正，左拖或 WASD 转向。切换到测距重建后试着按住空格，再松开。主机喷管先响应，[背部百叶](docs/zenith/Cooling.jpg)要等余热散去才合拢。
+
+**看懂一条新任务**　留意穿越碎石环前的[舰钟](docs/zenith/Chronograph.jpg)，以及过载后亮起的 HOLDOVER。回到赤道时，[岩獾上的同一台设备](docs/zenith/Clock.jpg)要用光纤给失步的交换机授时。冰原可回收舰体余热。南风岬的[轨道受电场](docs/zenith/Orbit.jpg)有食季，接通盐湾可以筹建第二路导频。
+
+**操作载具**　直接移动鼠标观察，按住 Alt 用指针。按 M 暂停并打开当地海图，滚轮缩放，左键留标，右键清除。星图上点选远端前哨可以定位下一座可修复的中继。 [驾驶与检查](docs/project/ZENITH.md) · [可编辑镜头与制作说明](unreal/Art/Zenith/README.md)
 
 让七号舰的主控智能听见曙光上的第一声回电。先遣船早到了十一年。恒星风暴过后，六座前哨的钟再也对不上。两艘工程拖船从赤道出发，想请你把舰钟带回去。
 
@@ -16,7 +22,7 @@
 
 **片头配乐**　《子午线》贯穿六卷过场。进入试航或检查时，音乐会等你操作，碎石环和冲击波之间共用一段连续演奏。影片保留原有对白、机械声和环境声。
 
-[岩獾与复航](docs/meridian/Convoy.jpg) · [白鹭](docs/meridian/Heron.jpg) · [海燕](docs/meridian/Petrel.jpg) · [联合工程](docs/meridian/Direct.jpg) · [制作与验收](docs/project/MERIDIAN.md)
+[岩獾](docs/zenith/Badger.jpg) · [白鹭](docs/zenith/Orbit.jpg) · [海燕](docs/zenith/Petrel.jpg) · [接驳](docs/zenith/Sonar.jpg) · [联合工程](docs/meridian/Direct.jpg) · [子午线开发记录](docs/project/MERIDIAN.md)
 
 在开普勒船坞，星舰将最后三项验收交给你。挑一项开始。你可以透过外壳看九个耐压区逐个保压，看六台主机低功率试车，再沿循环水路找到维生舱的净化泵。三项完成后，按 **F** 接管试航。试航时按 **V** 切换舰背镜头和测距重建。
 
@@ -24,19 +30,20 @@
 
 [六机试车](docs/relay/Drive.png) · [偏转场](docs/relay/Field.png) · [维生回路](docs/relay/Life.png) · [应急供电](docs/relay/Reserve.png) · [工程与验收](docs/project/RELAY.md)
 
-**本地预览文件**　完整解压后双击 **Start-HD.cmd**。远航和子午线各有一个自动档。把两段影片和审片页放在一起就能离线对照。演示是编辑器固定步长的连续操作记录，使用游戏内混音。当前试玩包适用于 Windows。
+**本地预览文件**　完整解压后双击 **Start-HD.cmd**。远航和子午线各有一个自动档。把三个 MP4 和审片页放在一起就能离线对照。演示是编辑器固定步长的连续操作记录，使用游戏内混音。当前试玩包适用于 Windows。
 
 | 用途 | 文件名 |
 | --- | --- |
-| Windows 高清试玩 | `PastPerihelion-0.1.1-Win64-HD.zip` |
-| 5 分钟 UE 实机连录 | `Meridian-0.1.1-Gameplay60.mp4` |
-| 六卷过场连映 | `Meridian-0.1.1-HD60.mp4` |
-| 双语审片页 | `Meridian-0.1.1-Review.html` |
-| 可编辑船坞、载具与设备清单 | `Meridian-0.1.1-Shipyard.zip` |
-| 本地源码快照 | `PastPerihelion-0.1.1-Source.zip` |
-| 中文字幕 | `Meridian-0.1.1.zh.srt` |
-| 英文字幕 | `Meridian-0.1.1.en.srt` |
-| SHA-256 清单 | `SHA256SUMS-v0.1.1.txt` |
+| Windows 高清试玩 | `PastPerihelion-0.1.2-Win64-HD.zip` |
+| 55 秒 UE 检查与轨道试航 | `Zenith-0.1.2-Flight60.mp4` |
+| 5 分钟 UE 实机连录 | `Zenith-0.1.2-Gameplay60.mp4` |
+| 六卷过场连映 | `Zenith-0.1.2-HD60.mp4` |
+| 双语审片页 | `Zenith-0.1.2-Review.html` |
+| 可编辑船坞、载具与设备清单 | `Zenith-0.1.2-Shipyard.zip` |
+| 本地源码快照 | `PastPerihelion-0.1.2-Source.zip` |
+| 中文字幕 | `Zenith-0.1.2.zh.srt` |
+| 英文字幕 | `Zenith-0.1.2.en.srt` |
+| SHA-256 清单 | `SHA256SUMS-v0.1.2.txt` |
 
 ### 上一公开版本
 
@@ -136,9 +143,15 @@
 
 ## English
 
-**0.1.1 Meridian · Local preview**　[Playtest notes](unreal/RELEASE-011.md#english)　[File registry](docs/project/releases.json)
+**0.1.2 Zenith · Local preview**　[Playtest notes](unreal/RELEASE-012.md#english)　[File registry](docs/project/releases.json)
 
-![Eos and its six stations when Morrow joins the network](docs/meridian/Desk-en.jpg)
+![Approach to the equator in the running game](docs/zenith/Arrival.jpg)
+
+**Look back at Earth and try a burn**　Choose New voyage. Light from Earth enters the dock through the opening inspection iris. Hold the right button to pan the [dorsal camera](docs/zenith/Optics.jpg). Scroll to zoom, middle click to centre. Steer with a left drag or WASD. In the ranging view hold Space and release it. The nozzles respond first. The [dorsal shutters](docs/zenith/Cooling.jpg) close as the metal cools.
+
+**Follow a mission through the film**　Look for the [ship clock](docs/zenith/Chronograph.jpg) on the way to the debris ring, then the HOLDOVER light when the grid fails. At the equator, [the same reference on Badger](docs/zenith/Clock.jpg) must deliver a time signal over fibre to an isolated switch. The ice shelter recovers waste heat. The Cape’s [orbital receivers](docs/zenith/Orbit.jpg) lose output in eclipses. Connect Brinewater to work on a second pilot beam.
+
+**Field cameras**　Move the mouse to look. Hold Alt for a pointer. M pauses the craft and opens a chart. Scroll to zoom, click to mark and right click to clear. Select a distant outpost on the globe to locate a reachable relay. [Driving and checks](docs/project/ZENITH.md#english) · [Editable shots and production notes](unreal/Art/Zenith/README.md#english)
 
 As Seven’s primary AI, hear a voice answer from Eos. The pioneers arrived eleven years before you. A stellar storm left six outposts with clocks that disagree. Two tugs have set out from the equator to bring your clock home.
 
@@ -148,7 +161,7 @@ As Seven’s primary AI, hear a voice answer from Eos. The pioneers arrived elev
 
 **Overture**　Meridian spans the six opening films. Music adapts to time spent flying or running checks. The debris ring and shock front use one continuous performance. Dialogue, machinery and environmental effects remain in the mix.
 
-[Badger on a fleet run](docs/meridian/Convoy.jpg) · [Heron](docs/meridian/Heron.jpg) · [Petrel](docs/meridian/Petrel.jpg) · [Joint works](docs/meridian/Direct-en.jpg) · [Making and testing](docs/project/MERIDIAN.md#english)
+[Badger](docs/zenith/Badger.jpg) · [Heron](docs/zenith/Orbit.jpg) · [Petrel](docs/zenith/Petrel.jpg) · [Sonar](docs/zenith/Sonar.jpg) · [Joint works](docs/meridian/Direct-en.jpg) · [Meridian development notes](docs/project/MERIDIAN.md#english)
 
 Kepler Yard leaves the last three acceptance checks to you. Pick any one. Watch nine pressure zones hold in turn, run six main drives at low power, or trace the water loop to the filters in life support. Press **F** for the flight trials once all three pass. During the trials, **V** switches between the dorsal camera and ranging view.
 
@@ -156,19 +169,20 @@ After impact, watch the top bar during diagnostics. Send an awakened crew member
 
 [Drive test](docs/relay/Drive.png) · [Deflection field](docs/relay/Field.png) · [Life support](docs/relay/Life.png) · [Emergency supply](docs/relay/Reserve.png) · [Engineering and tests](docs/project/RELAY.md#english)
 
-**Local preview files**　Extract the entire archive and launch **Start-HD.cmd**. Voyage and Meridian have separate autosaves. Keep the two videos and viewer together for offline review. The continuous gameplay take uses fixed editor steps and the game mix. The current playtest targets Windows.
+**Local preview files**　Extract the entire archive and launch **Start-HD.cmd**. Voyage and Meridian have separate autosaves. Keep the three videos and viewer together for offline review. The continuous gameplay take uses fixed editor steps and the game mix. The current playtest targets Windows.
 
 | Purpose | Filename |
 | --- | --- |
-| Windows HD playtest | `PastPerihelion-0.1.1-Win64-HD.zip` |
-| Five minutes of continuous UE gameplay | `Meridian-0.1.1-Gameplay60.mp4` |
-| Six cinematics | `Meridian-0.1.1-HD60.mp4` |
-| Bilingual viewer | `Meridian-0.1.1-Review.html` |
-| Editable yard, vehicles and inventory | `Meridian-0.1.1-Shipyard.zip` |
-| Local source snapshot | `PastPerihelion-0.1.1-Source.zip` |
-| Chinese subtitles | `Meridian-0.1.1.zh.srt` |
-| English subtitles | `Meridian-0.1.1.en.srt` |
-| SHA-256 manifest | `SHA256SUMS-v0.1.1.txt` |
+| Windows HD playtest | `PastPerihelion-0.1.2-Win64-HD.zip` |
+| 55 seconds of UE checks and flight | `Zenith-0.1.2-Flight60.mp4` |
+| Five minutes of continuous UE gameplay | `Zenith-0.1.2-Gameplay60.mp4` |
+| Six cinematics | `Zenith-0.1.2-HD60.mp4` |
+| Bilingual viewer | `Zenith-0.1.2-Review.html` |
+| Editable yard, vehicles and inventory | `Zenith-0.1.2-Shipyard.zip` |
+| Local source snapshot | `PastPerihelion-0.1.2-Source.zip` |
+| Chinese subtitles | `Zenith-0.1.2.zh.srt` |
+| English subtitles | `Zenith-0.1.2.en.srt` |
+| SHA-256 manifest | `SHA256SUMS-v0.1.2.txt` |
 
 ### Latest public release
 

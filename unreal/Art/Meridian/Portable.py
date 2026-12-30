@@ -13,16 +13,20 @@ def check(test, why):
     if not test:
         raise ValueError(why)
 
-def verify(raw):
+def verify(raw,role='Fleet'):
     data=zstd.decompress(raw)
     check(data.startswith(b'BLENDER'), 'Unknown Blender scene')
-    check(b'WindRunner' in data and b'BadgerEye' in data and b'RaftWorks' in data, 'Not a fleet master')
+    names={'Fleet':(b'PilotArray',b'BadgerEye',b'RaftWorks',b'ZChrono'),
+           'IrisC':(b'Contact head',b'Lamp skate'),
+           'Departure':(b'Flight hardware',b'Jack jaws'),
+           'Holdover':(b'Master time and the second source',b'ZChrono')}
+    check(all(name in data for name in names[role]),'Not a '+role+' master')
     home=re.compile(rb'(?i)(?:[a-z]:/+users/|/(?:home|users)/)[^/\x00\r\n]{1,100}/')
     clean=data.replace(b'\\',b'/')
     check(not home.search(clean) and not home.search(clean.replace(b'\x00',b'')), 'Review external paths before distributing')
     return data
 
-def publish(source,dest):
+def publish(source,dest,role='Fleet'):
     raw=source.read_bytes()
     check(not dest.exists() and dest.suffix=='.blend' and not dest.is_symlink(), 'Choose a new .blend destination')
     check(raw[-4:]==bytes.fromhex('b1ea928f') and raw[-5]==0,'Expected the factory seekable archive')
@@ -56,14 +60,15 @@ def publish(source,dest):
         table+=struct.pack('<II',len(block),size)
     check(off==start and processed in (0,1),'Only a single factory directory may be changed')
     out+=raw[start:start+8]+table+raw[-9:]
-    verify(bytes(out))
+    verify(bytes(out),role)
     with dest.open('xb') as f:
         f.write(out)
-    print('PORTABLE_FLEET_OK documents fields updated',processed,'chunks',n)
+    print('PORTABLE_OK',role,'document fields corrected',processed,'chunks',n)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('source',type=Path)
     p.add_argument('dest',type=Path)
+    p.add_argument('--role',choices=['Fleet','IrisC','Departure','Holdover'],default='Fleet')
     args=p.parse_args()
-    publish(args.source,args.dest)
+    publish(args.source,args.dest,args.role)

@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MIT
+float3 c=pow(abs(Pigment.rgb),2.2);
+float3 n=normalize(Norm);
+float3 v=normalize(Eye);
+float3 r=reflect(-v,n);
+float fres=1.-saturate(abs(dot(n,v)));
+float sky=smoothstep(-.12,.55,r.z);
+float horizon=exp(-abs(r.z+.051)*18.7);
+float day=Telemetry.z;
+float3 environment=lerp(float3(.028,.043,.064),float3(.357,.604,.937),sky);
+float3 glint=environment*(.41+.59*day)+float3(.343,.437,.492)*horizon;
+float rim=pow(fres,4.7);
+float spec=pow(saturate(dot(r,normalize(Sun.rgb))),83.);
+float kick=saturate(Telemetry.x);
+float temp=saturate(Telemetry.y);
+float kind=Coat.x;
+if(abs(kind-3.)<.14){
+    float notch=.57+.43*smoothstep(.08,.39,frac(UV.x*.171+UV.y*.279));
+    return (.142+.528*rim)*glint+float3(.13,.172,.188)*horizon*notch+Tint.rgb*.003+1.67*spec;
+}
+if(abs(kind-4.)<.14)return c*Tint.rgb*(1.582+.121*sin(Clock*2.774+UV.x*2));
+if(abs(kind-6.)<.14){
+    float axial=.82+.18*sin(Clock*1.475-UV.x*1.93-.49*UV.y);
+    float conductor=smoothstep(.29,.57,c.r);
+    float flux=lerp(kick*2.51+temp*.622,temp*(.98+kick*1.714),conductor);
+    return c*(.044+axial*flux)+pow(temp,3.)*float3(.072,.034,.017);
+}
+if(kind>9.5)return c*(.481+Control.z*(2.91+.83*sin(Clock*13.7-UV.x*8.81)));
+if(kind>8.5)return c*(.285+Control.y*5.27+Control.x*.277);
+if(kind>6.5){
+    float k=saturate(dot(n,normalize(Sun.rgb)));
+    return c*float3(.214,.286,.321)*(.783+.441*k);
+}
+float3 bounce=lerp(float3(.069,.106,.141),float3(.108,.157,.209),day);
+float3 field=float3(.033,.157,.263)*kick*saturate(-n.x*.53+.278);
+return c*(bounce*(.81+.36*n.z)+field)+glint*Props.x*(.098+.52*rim)*(.938-Coat.y)+spec*.427*(1.-Coat.y);

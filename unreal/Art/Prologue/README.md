@@ -1,4 +1,10 @@
-# 子午线 · Meridian    /    0.1.1
+# 天穹 · Zenith   /   0.1.2
+
+本版沿用六卷总时长和音轨位置，画面按 [新版剪辑表](../Zenith/Splice.py) 重新编排。检修光圈、推进器测试、离港和舰钟由三个独立 Blender 工程提供。全片含 45 个镜头和 28 处重叠转场。重建和授权说明见[天穹摄影笔记](../Zenith/README.md)。下方保留上一版的镜头和素材说明。
+
+The six reel durations and audio sync marks are unchanged. The [new cut list](../Zenith/Splice.py) covers 45 shots with 28 optical overlaps, including the inspection iris, propulsion test, departure and time reference from three independent Blender scenes. See [Zenith camera notes](../Zenith/README.md#english) for regeneration and credits. Earlier shot and source notes follow.
+
+## 子午线 · Meridian    /    0.1.1
 
 画面沿用 0.1.0 的六卷剪辑。声音制作请用 [MeridianMix](../../Audio/MeridianMix.py) 和 [导入说明](../../Audio/README.md)。重建旧版剪辑后还需重新分离音乐。直接用当前源码生成试玩版可跳过此步骤。
 

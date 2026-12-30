@@ -32,7 +32,7 @@ const TCHAR* Node(int32 i){
 }
 const TCHAR* Region(int32 i){
     static const Pair a[]={P7PAIR("救生舱群","Lifeboat gallery"),P7PAIR("断路站","Bus coupler"),P7PAIR("尾段拆解场","Tail salvage"),
-        P7PAIR("融冰井","Melt well"),P7PAIR("风机阵列","Wind bank"),P7PAIR("坍塌走廊","Buried corridor"),
+        P7PAIR("融冰井","Melt well"),P7PAIR("温差电堆","Heat recovery"),P7PAIR("坍塌走廊","Buried corridor"),
         P7PAIR("独立机房","Server vault"),P7PAIR("盐脉采场","Brine quarry"),P7PAIR("育种舱","Seed nursery"),
         P7PAIR("赤道信标","Equator relay"),P7PAIR("测风桅","Weather mast"),P7PAIR("无人机坞","Drone bay"),
         P7PAIR("地热孔","Thermal bore"),P7PAIR("储能舱","Battery hold"),P7PAIR("散落货舱","Cargo spill"),
@@ -45,7 +45,7 @@ const TCHAR* Plant(int32 i){
         P7PAIR("重启备用发电机，接回供电通道后输出 6.6 kW。","Cold-start the reserve generator. Link Power for 6.6 kW."),
         P7PAIR("回收尾舱隔板。首批约 11 份合金，五批后降至约 7 份。","Strip aft bulkheads. About 11 alloy, falling to 7 after five loads."),
         P7PAIR("加热冰层并过滤盐分。基础产水 0.71 L/h，蓄满后降载。","Melt and filter 0.71 L/h. Idles when the tank is full."),
-        P7PAIR("把散热翼改造成风机。风暴顶峰会收桨以保护传动轴。","Convert radiators to turbines. Blades furl in severe wind."),
+        P7PAIR("用启动热源的余热发电。翅片结霜会减小温差，加装护套能保住出力。","Recover heat from the starter cells. A jacket limits ice on the cold fins."),
         P7PAIR("清出穿过断层的加压管道。完工后船员才能见面。","Clear a pressurised path. Survivors can finally meet."),
         P7PAIR("独立冷却与供电。连接算力通道后开放四条计算线程。","Independent coolant. Connect Compute to reach four threads."),
         P7PAIR("盐脉下有富铁夹层，采收约 18 份合金，可开凿地热孔。","Mine an iron seam for 18 alloy. Unlock the thermal bore."),
@@ -171,8 +171,8 @@ const TCHAR* Event(int32 i,int32 part){
          P7PAIR("追踪冰晶   −3 L   ＋8 合金   南下成本降至 8","Trace ice drift   −3 L   +8 alloy   trek cost 8"),
          P7PAIR("吃顿热饭   ＋3 口粮   ＋4 信任","Cook a hot meal   +3 meals   +4 trust")},
         {P7PAIR("白风之前","Before the whiteout"),
-         P7PAIR("天边的山一座接一座消失。风机将被迫收桨。现在还能把装甲铺到三处管道上，或者拆掉隔间，把热量留在一起。","Mountains disappear one by one. The turbines will furl. There is time to armour three pipe runs or open the dividers and share heat."),
-         P7PAIR("保护风机、水井、地热孔   −9 合金   ＋37 kWh","Protect wind, water and heat   −9 alloy   +37 kWh"),
+         P7PAIR("山脊消失在雪里，电堆的冷端开始结霜。现在还能把装甲铺到三处管道上，或者拆掉隔间，把热量留在一起。","The ridge disappears. Rime is building up on the cold fins. There is time to armour three pipe runs or open the dividers and share heat."),
+         P7PAIR("保护电堆、水井、地热孔   −9 合金   ＋37 kWh","Protect cells, water and heat   −9 alloy   +37 kWh"),
          P7PAIR("拆除隔间   ＋2.3°C   疲劳 ＋8   −3 信任","Open the dividers   +2.3°C   +8 fatigue   −3 trust")},
         {P7PAIR("一张空椅子","An empty chair"),
          P7PAIR("白风过去了。餐桌上还空着一张椅子。有人把一只杯子推到镜头前，说这是给我的。","The whiteout has passed. Someone sets a cup by the camera, in front of the empty chair. They tell me it is mine."),

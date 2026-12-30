@@ -13,22 +13,22 @@ void Frame::mCharter(float x,float y,float w){
     const TCHAR* request[]={
         PP_WORD("“别再把两头的钟都挂在天上了。港外还有一段旧海缆。等长夜台下一次仰起头来，替我对一对秒针。”",
             "“Let’s keep one clock on the seabed. There’s an old cable outside the port. Match its pulse to the next time Vigil looks up.”"),
-        PP_WORD("“岬角的风机快停了。盐湾的人说，湾口那条看不见的路，一整年都能把一只空箱子托起来。”",
-            "“The Cape turbines are wearing out. Folks at the bay say there’s a road in the air that will carry an empty crate all year.”"),
+        PP_WORD("“供能星进了食季。岬角旧阵列的相位表埋在沙下，盐湾在夜里听见了第二束导频。”",
+            "“Our power satellite is entering eclipse. Its phase table lies under the Cape. The bay heard a second pilot tone last night.”"),
         PP_WORD("“春潮淹了半个苗圃。西河口的种子能漂一个月。熔线那边有没有能织成网、又不怕水的东西？”",
             "“Spring tide took half the nursery. Seeds from the delta float for weeks. Does Cinder have anything we can weave that won’t rot?”")
     };
     const TCHAR* outcome[]={
         PP_WORD("短波里一片寂静。值班员拔掉收音机，墙上那三只钟仍在一起跳动。海底的线路接通了。",
             "The operator unplugs the radio. Three clocks on the wall keep ticking together. The old cable is carrying time again."),
-        PP_WORD("第一箱海藻抵达岬角时，风机还没修完。陶翼上的小中继一路捎来了盐湾孩子们的欢呼声。",
-            "The first crate of kelp arrives before repairs finish. The relay on the ceramic wing carries a cheer from the bay."),
+        PP_WORD("岬角的接收阵列转过七度。主星落入阴影那一刻，盐湾的信号接上了。育苗室的灯第一次亮了一整夜。",
+            "The Cape turns its array seven degrees. As the satellite enters shadow, the bay picks up the second beam. The nursery stays lit all night."),
         PP_WORD("潮水把田抬高了一米。熔线的工人沿着玄武岩纤维铺好光缆，垂园发来了第一张发芽的照片。",
             "The tide lifts the fields a metre. Fibre runs through the basalt weave. The Terraces send a picture of the first shoot.")
     };
     const TCHAR* benefits[]={
         PP_WORD("跨洋授时   /   每日测绘 +3","Ocean clock   /   +3 data daily"),
-        PP_WORD("高空风电   /   每日电力 +4","Wind lift   /   +4 power daily"),
+        PP_WORD("双星供能  /  每日 +4，补齐食季缺口","Twin beams   /   +4 daily, cover eclipses"),
         PP_WORD("浮田工坊   /   每日补给 +3   合金 +1","Raft works   /   +3 stores, +1 alloy daily")
     };
     label(MeridianText::Charter(job),x,y,28,Ivory,w-111,Title,0,true);
