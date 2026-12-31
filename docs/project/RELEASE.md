@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-**0.1.1「子午线」为本地预览，应用版本码为 11。** 公开基线保持在 0.0.8。本地运行包、两段影片、审片页、字幕、源码和船坞工程按 [当前清单](releases.json) 校验。以下移动端发布记录只适用于公开版本。预览没有公开标签。
+**0.0.9 至 0.1.2 已发布 Windows 高清测试版。** 参见[逐版下载清单](PUBLISHED.md)。每个标签对应原始试玩提交。制作和测试 0.1.2 请先看[天穹验收步骤](ZENITH.md)。以 0.1.2 为例，下载十项文件到同一空目录，用 `python tools/edition.py verify <目录>` 核对。安装游戏只需要 Windows 版 ZIP。下面的跨平台流程和旧附件数仅说明 0.0.8。
 
 
 **0.0.8 公开测试，应用版本码为 8。** 版本清单记录公开标签、本地预览、六段影片顺序和交付文件名。发布者在干净分支上更新清单、UE 配置、鸿蒙导出、菜单、文档和脚本。只用高清版时，克隆本仓库即可取得游戏素材。制作新镜头和完整母版另见[影片手册](../../unreal/Art/Prologue/)。
@@ -58,7 +58,7 @@ python tools/edition.py verify $dist
 
 ## English
 
-**0.1.1 Meridian is a local preview with application code 11.** The public baseline is still 0.0.8. Verify the local build, both films, viewer, captions, source and shipyard kit against the [current registry](releases.json). The mobile distribution notes below apply to published builds only. The preview has no public tag.
+**0.0.9 through 0.1.2 are Windows HD test releases.** See [downloads by tag](PUBLISHED.md). Each tag preserves its original playtest commit. Start with the [Zenith checks](ZENITH.md#english) for 0.1.2. To verify the complete 0.1.2 set, download all ten files to one empty folder and run `python tools/edition.py verify <folder>`. Playing only requires the Windows ZIP. The cross-platform workflow and earlier file counts below describe 0.0.8.
 
 
 **Public test 0.0.8, application code 8.** The registry tracks public tags, local previews, reel order and delivery names. Update the registry, UE settings, HarmonyOS export, menus, documentation and scripts together on a clean branch. A clone includes the playable HD assets. See [film production](../../unreal/Art/Prologue/) for new shots and full-resolution work.

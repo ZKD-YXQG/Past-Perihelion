@@ -54,10 +54,13 @@ def check():
     require(any(r["stage"] == "published" for r in editions), "Missing published baseline")
     require(editions[-1]["stage"] != "local" or editions[-1]["tag"] is None, "Local builds have no public tag")
     common={"windows","hd","zh","en","source"}
-    if editions[-1]["stage"]=="local":
+    # Echo to Zenith shipped as standalone Windows HD editions.
+    # Their full release includes the gameplay reel and the source kit.
+    pc_hd = VERSION in {"0.0.9","0.1.0","0.1.1","0.1.2"}
+    if editions[-1]["stage"]=="local" or pc_hd:
         previews={"shipyard","viewer","demo"}
         if "Zenith" in FILES.get("shipyard",""):previews.add("trial")
-        require(set(FILES)==common|previews, "Unexpected local preview set")
+        require(set(FILES)==common|previews, "Unexpected Windows HD set")
     else:
         required=common|{"android","harmony","suite","portable"}
         extras=set(FILES)-required

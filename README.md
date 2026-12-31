@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-**0.1.2「天穹」· 本地预览**　[试玩说明](unreal/RELEASE-012.md)　[版本清单](docs/project/releases.json)
+**[下载 0.1.2「天穹」· Windows 高清版](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/PastPerihelion-0.1.2-Win64-HD.zip)**　[试玩说明](unreal/RELEASE-012.md)　[版本清单](docs/project/releases.json)
 
 ![赤道进近时的游戏实机画面](docs/zenith/Arrival.jpg)
 
@@ -30,22 +30,28 @@
 
 [六机试车](docs/relay/Drive.png) · [偏转场](docs/relay/Field.png) · [维生回路](docs/relay/Life.png) · [应急供电](docs/relay/Reserve.png) · [工程与验收](docs/project/RELAY.md)
 
-**本地预览文件**　完整解压后双击 **Start-HD.cmd**。远航和子午线各有一个自动档。把三个 MP4 和审片页放在一起就能离线对照。演示是编辑器固定步长的连续操作记录，使用游戏内混音。当前试玩包适用于 Windows。
+**获取游戏和制作素材**　完整解压后双击 **Start-HD.cmd**。远航和子午线各有一个自动档。把三个 MP4 和审片页放在一起就能离线对照。演示是编辑器固定步长的连续操作记录，使用游戏内混音。当前试玩包适用于 Windows。
 
 | 用途 | 文件名 |
 | --- | --- |
-| Windows 高清试玩 | `PastPerihelion-0.1.2-Win64-HD.zip` |
-| 55 秒 UE 检查与轨道试航 | `Zenith-0.1.2-Flight60.mp4` |
-| 5 分钟 UE 实机连录 | `Zenith-0.1.2-Gameplay60.mp4` |
-| 六卷过场连映 | `Zenith-0.1.2-HD60.mp4` |
-| 双语审片页 | `Zenith-0.1.2-Review.html` |
-| 可编辑船坞、载具与设备清单 | `Zenith-0.1.2-Shipyard.zip` |
-| 本地源码快照 | `PastPerihelion-0.1.2-Source.zip` |
-| 中文字幕 | `Zenith-0.1.2.zh.srt` |
-| 英文字幕 | `Zenith-0.1.2.en.srt` |
-| SHA-256 清单 | `SHA256SUMS-v0.1.2.txt` |
+| Windows 高清试玩 | [PastPerihelion-0.1.2-Win64-HD.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/PastPerihelion-0.1.2-Win64-HD.zip) |
+| 55 秒 UE 检查与轨道试航 | [Zenith-0.1.2-Flight60.mp4](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-Flight60.mp4) |
+| 5 分钟 UE 实机连录 | [Zenith-0.1.2-Gameplay60.mp4](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-Gameplay60.mp4) |
+| 六卷过场连映 | [Zenith-0.1.2-HD60.mp4](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-HD60.mp4) |
+| 双语审片页 | [Zenith-0.1.2-Review.html](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-Review.html) |
+| 可编辑船坞、载具与设备清单 | [Zenith-0.1.2-Shipyard.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-Shipyard.zip) |
+| 带提交标识的源码 | [PastPerihelion-0.1.2-Source.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/PastPerihelion-0.1.2-Source.zip) |
+| 中文字幕 | [Zenith-0.1.2.zh.srt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2.zh.srt) |
+| 英文字幕 | [Zenith-0.1.2.en.srt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2.en.srt) |
+| SHA-256 清单 | [SHA256SUMS-v0.1.2.txt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/SHA256SUMS-v0.1.2.txt) |
 
-### 上一公开版本
+### 版本档案
+
+[0.0.9 回声](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.9)　·　[0.1.0 接力](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.0)　·　[0.1.1 子午线](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.1)　·　[0.1.2 天穹](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.2)
+
+四个标签保留各版试玩时的源文件。「本地预览」是当时的构建标记。现在四版都已公开，分别包含 Windows 高清运行包、源码、Blender 工程、影片、双语字幕、审片页和 SHA-256 清单。每版解压到单独目录，请运行同一目录下的 `Start-HD.cmd`。移动端此前的实验包见 0.0.8。
+
+### 早期跨平台版本
 
 **[下载 0.0.8 · 开普勒船坞](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.8)**　[更新说明](unreal/RELEASE-008.md) · [试飞和分舱图册](unreal/Art/Prologue/Shipyard.md)
 
@@ -143,7 +149,7 @@
 
 ## English
 
-**0.1.2 Zenith · Local preview**　[Playtest notes](unreal/RELEASE-012.md#english)　[File registry](docs/project/releases.json)
+**[Download 0.1.2 Zenith · Windows HD](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/PastPerihelion-0.1.2-Win64-HD.zip)**　[Playtest notes](unreal/RELEASE-012.md#english)　[File registry](docs/project/releases.json)
 
 ![Approach to the equator in the running game](docs/zenith/Arrival.jpg)
 
@@ -169,22 +175,28 @@ After impact, watch the top bar during diagnostics. Send an awakened crew member
 
 [Drive test](docs/relay/Drive.png) · [Deflection field](docs/relay/Field.png) · [Life support](docs/relay/Life.png) · [Emergency supply](docs/relay/Reserve.png) · [Engineering and tests](docs/project/RELAY.md#english)
 
-**Local preview files**　Extract the entire archive and launch **Start-HD.cmd**. Voyage and Meridian have separate autosaves. Keep the three videos and viewer together for offline review. The continuous gameplay take uses fixed editor steps and the game mix. The current playtest targets Windows.
+**Game and production files**　Extract the entire archive and launch **Start-HD.cmd**. Voyage and Meridian have separate autosaves. Keep the three videos and viewer together for offline review. The continuous gameplay take uses fixed editor steps and the game mix. The current playtest targets Windows.
 
 | Purpose | Filename |
 | --- | --- |
-| Windows HD playtest | `PastPerihelion-0.1.2-Win64-HD.zip` |
-| 55 seconds of UE checks and flight | `Zenith-0.1.2-Flight60.mp4` |
-| Five minutes of continuous UE gameplay | `Zenith-0.1.2-Gameplay60.mp4` |
-| Six cinematics | `Zenith-0.1.2-HD60.mp4` |
-| Bilingual viewer | `Zenith-0.1.2-Review.html` |
-| Editable yard, vehicles and inventory | `Zenith-0.1.2-Shipyard.zip` |
-| Local source snapshot | `PastPerihelion-0.1.2-Source.zip` |
-| Chinese subtitles | `Zenith-0.1.2.zh.srt` |
-| English subtitles | `Zenith-0.1.2.en.srt` |
-| SHA-256 manifest | `SHA256SUMS-v0.1.2.txt` |
+| Windows HD playtest | [PastPerihelion-0.1.2-Win64-HD.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/PastPerihelion-0.1.2-Win64-HD.zip) |
+| 55 seconds of UE checks and flight | [Zenith-0.1.2-Flight60.mp4](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-Flight60.mp4) |
+| Five minutes of continuous UE gameplay | [Zenith-0.1.2-Gameplay60.mp4](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-Gameplay60.mp4) |
+| Six cinematics | [Zenith-0.1.2-HD60.mp4](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-HD60.mp4) |
+| Bilingual viewer | [Zenith-0.1.2-Review.html](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-Review.html) |
+| Editable yard, vehicles and inventory | [Zenith-0.1.2-Shipyard.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2-Shipyard.zip) |
+| Source at this tag | [PastPerihelion-0.1.2-Source.zip](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/PastPerihelion-0.1.2-Source.zip) |
+| Chinese subtitles | [Zenith-0.1.2.zh.srt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2.zh.srt) |
+| English subtitles | [Zenith-0.1.2.en.srt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/Zenith-0.1.2.en.srt) |
+| SHA-256 manifest | [SHA256SUMS-v0.1.2.txt](https://github.com/ZKD-YXQG/Past-Perihelion/releases/download/v0.1.2/SHA256SUMS-v0.1.2.txt) |
 
-### Latest public release
+### Release archive
+
+[0.0.9 Echo](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.9)　·　[0.1.0 Relay](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.0)　·　[0.1.1 Meridian](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.1)　·　[0.1.2 Zenith](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.2)
+
+The four tags preserve the original playtest files. “Local preview” in an archived file describes its build stage. Each release includes Windows HD, source, editable Blender projects, films, subtitles, an offline viewer and checksums. Extract each build to a separate directory and run its own `Start-HD.cmd`. The earlier experimental mobile packages are under 0.0.8.
+
+### Earlier cross-platform build
 
 **[Download 0.0.8 · Kepler Yard](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.8)**　[Release notes](unreal/RELEASE-008.md#english) · [Flight and deck guide](unreal/Art/Prologue/Shipyard.md#english)
 

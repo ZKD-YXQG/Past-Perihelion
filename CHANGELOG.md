@@ -6,24 +6,24 @@
 
 Dates use China Standard Time (UTC+8). Public editions have Git tags. Local previews are marked separately.
 
-## [0.1.2 · 天穹 / Zenith](unreal/RELEASE-012.md) · 本地预览 / Local preview
+## [0.1.2 · 天穹 / Zenith](unreal/RELEASE-012.md) · [公开测试 / Release](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.2)
 
 - 地球大气和近地云海分层绘制。六台主机的喷管与舰背热百叶响应实际推力。工程拖船扶正残舰，支脚在八个点位落地。
 - 新增光圈、离港和舰钟摄影工程。三台载具可独立环视，六张海图可缩放和留标。南风岬加入轨道受电时段和食季。旧档可以选择性复制。
 - Atmospheric limb and local cloud layers, moving nozzle petals and dorsal shutters. Two tugs right the hull before the lift pods deploy eight shoes.
 - Three new editable camera masters, independent vehicle cameras and six local charts. Cape Auster draws power from orbit and experiences eclipses. Import older records only on request.
 
-## [0.1.1 · 子午线 / Meridian](unreal/RELEASE-011.md) · 本地预览 / Local preview
+## [0.1.1 · 子午线 / Meridian](unreal/RELEASE-011.md) · [公开测试 / Release](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.1)
 
 - 重写序曲并统一六卷的配乐时间线。冰原两条结局都能前往赤道。校准时钟、接入六站、亲身勘探、传授复航路线并推进联合工程。新章可单独开局，进度独立。
 - One score spans all six films. Both ice endings lead to the equator. Synchronise clocks, link six outposts, survey by land, air and sea, teach fleet routes and commission joint works. A separate chapter entry has its own autosave.
 
-## [0.1.0 · 接力 / Relay](unreal/RELEASE-010.md) · 本地预览 / Local preview
+## [0.1.0 · 接力 / Relay](unreal/RELEASE-010.md) · [公开测试 / Release](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.1.0)
 
 - 总装镜头重做 CP-171 接头和散热翼。离坞前能透视保压、试车、追踪维生回路。撞击触发单束光唤醒，电网过载后有 30 秒应急供电。新增无动力下降衔接，精简操控和地表菜单。
 - New CP-171 coupling and radiator motion, live preflight cutaways, opposed thrust tests, a single wake pulse, a 30-second reserve and a continuous coast into entry. Revised control and surface menus.
 
-## [0.0.9 · 回声 / Echo](unreal/RELEASE-009.md) · 本地预览 / Local preview
+## [0.0.9 · 回声 / Echo](unreal/RELEASE-009.md) · [公开测试 / Release](https://github.com/ZKD-YXQG/Past-Perihelion/releases/tag/v0.0.9)
 
 - 船坞缩至 36 秒，重做推进器工装、分段吊装和焊接节拍。进入主控后从回波重建开始，失推和撞击会破坏信号。船员合闸、棱镜供电和现场勘察决定可见范围。新版独立保存。
 - The 36-second assembly revises drive tooling, lifting, welding and timing. The first handoff builds vision from ranging returns. Thrust loss and strikes disrupt the feed. Crew intervention, routing and local cameras govern recovery. New saves use separate slots.
