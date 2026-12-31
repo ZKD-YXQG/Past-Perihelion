@@ -319,7 +319,7 @@ void FMeridianStage::Shore(){
     const V spacing=M11Ferry::Pads[3]-M11Ferry::Pads[0];
     Earth->SetVectorParameterValue(TEXT("Berth"),RGB(float(datum.X),float(datum.Y),Region==0?1.f:0.f));
     Earth->SetVectorParameterValue(TEXT("Hardpoint"),RGB(float(.5*spacing.X),
-        float(.5*spacing.Y+2.5),float(M11Ferry::Shoulder+M11Ferry::Reach)));
+        float(.5*spacing.Y+2.5),float(M11Ferry::Shoulder+M11Ferry::OutriggerSpan)));
     Earth->SetScalarParameterValue(TEXT("Ground"),cold?0:1.f);
     Earth->SetScalarParameterValue(TEXT("Frost"),cold?1.f:0);
     Earth->SetVectorParameterValue(TEXT("SkyFill"),cold?RGB(.193f,.303f,.474f):RGB(.107f,.154f,.197f));

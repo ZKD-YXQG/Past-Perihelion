@@ -48,13 +48,13 @@ void FMeridianStage::Legs(int pod,V centre,float spread,bool shore,bool visible)
         const V surface=Footprint(pod,side);
         const double deck=M11Landscape::Contact(shore?0:-1,surface.X,surface.Y);
         const double height=Plane+Pads[pod].Z+JournalZ-deck-ToeZ;
-        const double stopped=FMath::Sqrt(height*height+Reach*Reach);
+        const double stopped=FMath::Sqrt(height*height+OutriggerSpan*OutriggerSpan);
         const V pivot=centre+mounting.RotateVector(V(side*Shoulder,2.5,JournalZ));
         // Avoid the plume throughout the sweep. Rotate outward about the
         // shoulder before extending the three nested sleeves. Reverse on stow.
         const double unfold=Blend(spread,.021f,.697f);
         const double extension=Blend(spread,.446f,1.f);
-        const double cant=FMath::Lerp(Radians(79.86),FMath::Atan2(Reach,height),unfold);
+        const double cant=FMath::Lerp(Radians(79.86),FMath::Atan2(OutriggerSpan,height),unfold);
         const FQuat arm=mounting*FQuat(V::RightVector,-side*cant);
         const V axis=arm.RotateVector(-V::UpVector);
         const double length=FMath::Lerp(25.73,stopped,extension);
